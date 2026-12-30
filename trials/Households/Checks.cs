@@ -82,9 +82,9 @@ static class Checks
             foreach(var parent in kids[0].Parents) p.Toward(parent).Trust=30;
         alone.AdvanceHomes(2*World.Day);
         Require(kids.All(c=>c.Guardian==null && c.HungryTicks>0),"no invented rescuer");
-        foreach(var c in kids) c.Trust["C01-0001-2"]=65;
+        kids.Single(c=>c.Age>=6).Trust["C01-0001-2"]=32;
         alone.AdvanceHomes(World.Day);
-        Require(kids.All(c=>c.Guardian!=null),"trusted neighbour can intervene later");
+        Require(kids.Any(c=>c.Memories.Any(m=>m.Event=="Asked for shelter")) && kids.All(c=>c.Guardian!=null),"trusted neighbour can intervene later");
         alone.Audit();
         Console.WriteLine("Guardianship checks passed.");
     }
@@ -190,3 +190,4 @@ static class Checks
         Console.WriteLine("All checks passed.");
     }
 }
+

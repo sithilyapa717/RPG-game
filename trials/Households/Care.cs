@@ -16,7 +16,7 @@ namespace Aldermere.Town
         public Dictionary<string,int> Trust=new Dictionary<string,int>();
         public Person Guardian;
         public bool Missing, Bereaved;
-        public int Joined, Distress, LastComfort=-1440;
+        public int LastChat=-1440, Joined, Distress, LastComfort=-1440;
     }
 
     public sealed partial class World
@@ -70,6 +70,26 @@ namespace Aldermere.Town
                 if(c.Full>=60 && c.Attention>=60 && Clock%360==0)
                     c.Distress=Bound(c.Distress-1);
             }
+            // A caregiver introduces a child to a neighbour. Later requests depend on that acquaintance.
+            if(Clock==1020 || Clock==480)
+            foreach(var c in Children.Where(x=>x.Campus=="" && x.Age>=6 && x.LastChat+720<=Now))
+            {
+                bool asking=(c.Missing || c.Bereaved) && c.Guardian==null;
+                var friend=People.Where(p=>Adults.Contains(p.Id) && !p.Asleep && !p.Travelling &&
+                    p!=c.Guardian && !c.Parents.Contains(p) && p.Full>=35 &&
+                    (asking ? c.Trust.ContainsKey(p.Id) : c.Parents.Any(q=>People.Contains(q) &&
+                    !q.Travelling && q.At==p.At && q.Toward(p).Trust>=50)))
+                    .OrderByDescending(p=>c.Trust.TryGetValue(p.Id,out int t)?t:p.Generous/4)
+                    .ThenBy(p=>p.Id,StringComparer.Ordinal).FirstOrDefault();
+                if(friend==null) continue;
+                c.LastChat=Now;
+                bool kind=friend.Generous+Lives[friend.Id].Care>=100;
+                Remember(c,asking?(kind?"Asked for shelter":"Refused shelter"):(kind?"Encouraged by neighbour":"Brief greeting"),
+                    friend,kind?-3:2,kind?12:-3);
+                c.Attention=Bound(c.Attention+(kind?6:0));
+                friend.Company=Bound(friend.Company+3);
+                Note(c.Name+" spoke with "+friend.Name);
+            }
             if(Clock<420 || Clock>=1200) return;
             foreach(var group in Children.Where(c=>(c.Missing || c.Bereaved) && c.Guardian==null && c.Campus=="")
                 .GroupBy(c=>c.Home).ToList())
@@ -80,7 +100,7 @@ namespace Aldermere.Town
                     Children.Count(c=>c.Home==p.Household)+kids.Count<=4 &&
                     Portions(p)+Math.Max(0,Spare(p,"meal"))>=Children.Count(c=>c.Home==p.Household)+kids.Count)
                     .Select(p=>new { Adult=p, Bond=kids[0].Parents.Max(parent=>p.Toward(parent).Trust),
-                        Familiarity=kids.Min(c=>c.Trust.TryGetValue(p.Id,out int t)?t:0) })
+                        Familiarity=kids.Max(c=>c.Trust.TryGetValue(p.Id,out int t)?t:0) })
                     .Where(x=>(x.Bond>=55 || x.Familiarity>=40) &&
                         x.Adult.Generous+Lives[x.Adult.Id].Care+x.Bond+x.Familiarity>=160)
                     .OrderByDescending(x=>x.Bond+x.Familiarity+Lives[x.Adult.Id].Care)
@@ -109,3 +129,4 @@ namespace Aldermere.Town
         }
     }
 }
+

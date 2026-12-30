@@ -19,18 +19,38 @@ namespace Aldermere.Land
             Zenith = Shader.PropertyToID("_LandZenith"), Horizon = Shader.PropertyToID("_LandHorizon"),
             Glow = Shader.PropertyToID("_LandGlow"), Night = Shader.PropertyToID("_LandNight");
 
+        public Aldermere.Town.LandSession Session { get; private set; }
+        int controlledFrame=-1;
+        public void Bind(Aldermere.Town.LandSession session)
+        {
+            Session=session;
+            Sync();
+        }
+        public void Sync()
+        {
+            controlledFrame=Time.frameCount;
+            var town=Session.Town;
+            day=town.Today+1;
+            hour=(float)((town.Clock+Session.Second/60)/60);
+            Apply();
+        }
+
         void OnEnable() => Apply();
         void OnValidate() => Apply();
         void Update()
         {
-            if (Application.isPlaying && running) Later(Time.deltaTime * Rate / 3600);
+            if (Application.isPlaying && running && controlledFrame!=Time.frameCount)
+            {
+                if(Session!=null) { Session.AdvanceSeconds(Time.deltaTime * Rate); Sync(); return; }
+                Later(Time.deltaTime * Rate / 3600);
+            }
             Apply();
         }
 
         /// <summary>World seconds that pass in one real second.</summary>
         public float Rate { get => 1440 / minutesPerDay; set => minutesPerDay = 1440 / Mathf.Max(value, .01f); }
-        public string Clock => Mathf.FloorToInt(hour).ToString("00") + ":" + Mathf.FloorToInt(hour % 1 * 60).ToString("00");
-        public void Later(float hours) { hour += hours; while (hour >= 24) { hour -= 24; day++; } }
+        public string Clock => Session!=null ? $"{Session.Town.Clock/60:00}:{Session.Town.Clock%60:00}" : Mathf.FloorToInt(hour).ToString("00") + ":" + Mathf.FloorToInt(hour % 1 * 60).ToString("00");
+        public void Later(float hours) { if(Session!=null){ Session.AdvanceSeconds(hours*3600d); Sync(); return; } hour += hours; while (hour >= 24) { hour -= 24; day++; } }
 
         void Apply()
         {

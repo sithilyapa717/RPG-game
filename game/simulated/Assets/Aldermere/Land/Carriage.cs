@@ -1,4 +1,5 @@
 using System.Linq;
+using Aldermere.Town;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,87 +9,212 @@ namespace Aldermere.Land
     /// Ask a driver to take you somewhere. The carriage follows the real road for its whole length while the ride and the world clock both run faster.
     /// Nothing is skipped: every metre of road and every hour of the day still passes.
     /// </summary>
+    [DefaultExecutionOrder(-50)]
     public sealed class Carriage : MonoBehaviour
     {
         public LandWorld world; public DayCycle time; public FlyCamera walker;
         [Tooltip("A public carriage covers 6 km in an hour.")] public float kmPerHour = 6;
-        [Tooltip("World seconds per real second while riding.")] public float rideRate = 60;
-        [Tooltip("Used while the carriage waits for the night.")] public float nightRate = 600;
         public float hoursPerDay = 9, nightHours = 10, seatHeight = 2.6f;
         [Tooltip("Your own carriage model can go here later. It is moved along the road.")] public Transform model;
 
         public LandPath Road { get; private set; } public float Along { get; private set; }
-        public LandPlace Bound { get; private set; } public bool Slow { get; set; }
-        float driven, rest, yaw, pitch; bool menu, waiting; Vector2 scroll; LandPlace here; float look;
+        public LandPlace Bound { get; private set; }
+        float rest, yaw, pitch; bool menu; Vector2 scroll; LandPlace here; float look;
+        RidePlan ride;
+        double started;
+        long charged;
+        float normalRate;
+        bool wasRunning;
+        string notice="";
+        bool journal;
+        int departed, beforeDelivered;
+        Vector2 newsScroll;
+        string FileName => System.IO.Path.Combine(Application.persistentDataPath,"land-v1.save");
+
+        void Start()
+        {
+            if(world==null || world.Map==null || time==null || walker==null) { enabled=false; return; }
+            var folder=System.IO.Path.Combine(Application.streamingAssetsPath,"Town");
+            var session=new LandSession(folder,1459);
+            session.Connect(world.Map.Route(LandSession.Village,LandSession.City).Length);
+            // Honour the designed scene start. Town begins at 06:00.
+            session.AdvanceSeconds(System.Math.Max(0,((time.day-1)*24+time.hour-6)*3600d));
+            time.Bind(session);
+        }
 
         void Update()
         {
-            var k = Keyboard.current; if (world == null || world.Map == null || k == null) return;
-            look -= Time.unscaledDeltaTime; if (look <= 0) { look = .3f; here = world.Map.PlaceAt(world.True(walker.transform.position), 1.4f); }
-            if (k.tKey.wasPressedThisFrame && Road == null) time.Later(1);
-            if (Road == null) { if (here == null) menu = false; else if (k.cKey.wasPressedThisFrame) menu = !menu; return; }
-            if (k.cKey.wasPressedThisFrame) Slow = !Slow;
-            if (k.xKey.wasPressedThisFrame) { GetOff(); return; }
-            Ride(Time.deltaTime);
+            var k=Keyboard.current;
+            if(Road!=null)
+            {
+                Ride();
+                if(Road!=null && k!=null && k.xKey.wasPressedThisFrame) GetOff();
+                return;
+            }
+            look-=Time.unscaledDeltaTime;
+            if(look<=0) { look=.25f; Locate(); }
+            if(k==null) return;
+            if(k.jKey.wasPressedThisFrame) { journal=!journal; menu=false; newsScroll=Vector2.zero; }
+            if(k.tKey.wasPressedThisFrame) time.Later(1);
+            if(k.f5Key.wasPressedThisFrame) Store(false);
+            if(k.f9Key.wasPressedThisFrame) Store(true);
+            if(here==null) menu=false;
+            else if(k.cKey.wasPressedThisFrame) { menu=!menu; journal=false; }
+            if(k.hKey.wasPressedThisFrame && !menu)
+            {
+                Locate(); notice=time.Session.Carry(here?.Id);
+            }
+            if(k.gKey.wasPressedThisFrame && !menu)
+            {
+                Locate();
+                if(time.Session.DrainField(here?.Id)) { time.Sync(); notice="Four hours spent draining fields."; }
+                else notice="No flooded fields here.";
+            }
         }
-        public bool Board(string from, string to)
+        void Locate() => here=world.Map.PlaceAt(world.True(walker.transform.position),1.4f);
+
+        void Store(bool load)
         {
-            var road = world.Map.Route(from, to); if (road == null) return false;
-            Road = road; Along = driven = rest = yaw = 0; pitch = 4; Bound = world.Map.Places[to]; Slow = menu = false; walker.enabled = false; world.Riding = this; Place(); return true;
+            try
+            {
+                if(load)
+                {
+                    if(!System.IO.File.Exists(FileName)) { notice="No land save yet."; return; }
+                    var saved=LandSession.Load(FileName);
+                    time.Bind(saved);
+                    walker.enabled=false;
+                    walker.transform.SetPositionAndRotation(new Vector3(saved.X,saved.Y,saved.Z)-world.Origin,Quaternion.Euler(saved.Pitch,saved.Yaw,0));
+                    walker.enabled=true; Locate(); menu=false;
+                    notice="Estate restored.";
+                }
+                else
+                {
+                    var p=world.True(walker.transform.position); var session=time.Session;
+                    session.X=p.x; session.Y=p.y; session.Z=p.z;
+                    session.Yaw=walker.transform.eulerAngles.y; session.Pitch=walker.transform.eulerAngles.x;
+                    session.Save(FileName);
+                    notice="Estate saved.";
+                }
+            }
+            catch(System.Exception e) { notice="Save or load failed. See console."; Debug.LogException(e); }
+        }
+        public bool Board(string from,string to)
+        {
+            if(Road!=null || time.Session==null || from==to) return false;
+            Locate();
+            if(here?.Id!=from || !world.Map.Places.ContainsKey(to)) return false;
+            var road=world.Map.Route(from,to);
+            if(road==null || road.Length<=0) return false;
+            ride=new RidePlan(road.Length,kmPerHour,hoursPerDay,nightHours);
+            departed=time.Session.Town.Now; beforeDelivered=time.Session.Delivered;
+            normalRate=time.Rate; wasRunning=time.running; time.running=false;
+            Road=road; Along=rest=yaw=0; pitch=4; Bound=world.Map.Places[to];
+            menu=false; walker.enabled=false; world.Riding=this; charged=0;
+            started=Time.realtimeSinceStartupAsDouble; Place(); return true;
         }
         public void GetOff()
         {
-            Road = null; world.Riding = null; time.running = true; var p = walker.transform.position; p.y = world.Ground(p) + 1.7f; walker.transform.position = p; walker.enabled = true;
+            if(Road==null) return;
+            int passed=time.Session.Town.Now-departed;
+            notice=$"Trip took {passed/60} h {passed%60} min. Millbrook delivered {time.Session.Delivered-beforeDelivered} rations.";
+            Road=null; world.Riding=null; time.Rate=normalRate; time.running=wasRunning;
+            var p=walker.transform.position; p.y=world.Ground(p)+walker.clearance;
+            walker.transform.position=p; walker.enabled=true; Locate();
         }
-        void Ride(float dt)
+        void Ride()
         {
-            // never drive onto land that is not there yet: the road and the clock both wait
-            waiting = !world.Detailed(LandMap.On(Road, Mathf.Min(Road.Length, Along + 40)) - world.Origin); time.running = !waiting;
-            float rate = Slow ? 1 : rest > 0 ? nightRate : rideRate; time.Rate = rate;
-            if (!waiting)
-            {
-                float hours = dt * rate / 3600;
-                if (rest > 0) { rest -= hours; if (rest <= 0) driven = 0; }
-                else { Along += hours * kmPerHour * 1000; driven += hours; if (driven >= hoursPerDay && Along < Road.Length) rest = nightHours; }
-            }
+            double elapsed=Time.realtimeSinceStartupAsDouble-started;
+            double hours=ride.Sample(elapsed,out var metres,out var remaining);
+            long target=(long)System.Math.Round(hours*3600000000d);
+            time.Session.AdvanceMicros(target-charged);
+            charged=target; time.Sync(); Along=(float)metres; rest=(float)remaining;
+            // Ground() samples the far map while detailed tiles are streaming.
             var m = Mouse.current; if (m != null && m.rightButton.isPressed) { var d = m.delta.ReadValue() * .12f; yaw += d.x; pitch = Mathf.Clamp(pitch - d.y, -80, 80); }
-            Place(); if (Along >= Road.Length) GetOff();
+            Place(); if (elapsed >= RidePlan.Seconds) GetOff();
         }
         void Place()
         {
-            Along = Mathf.Min(Along, Road.Length); float reach = Slow ? 14 : 70;
+            Along = Mathf.Min(Along, Road.Length); float reach = 70;
             Vector3 a = LandMap.On(Road, Mathf.Max(0, Along - reach * .4f)), b = LandMap.On(Road, Mathf.Min(Road.Length, Along + reach)), at = LandMap.On(Road, Along); at.y = (a.y + b.y + at.y * 2) / 4;
             var way = b - a; way.y *= .6f; if (way.sqrMagnitude < 1) way = walker.transform.forward; var face = Quaternion.LookRotation(way); var local = at - world.Origin; float ground = world.Ground(local); if (ground > local.y) local.y = ground;
             if (model != null) model.SetPositionAndRotation(local, face);
             walker.transform.position = local + Vector3.up * seatHeight; var turn = Quaternion.Euler(pitch, face.eulerAngles.y + yaw, 0);
-            walker.transform.rotation = Road != null && Along > 0 && !Slow ? Quaternion.Slerp(walker.transform.rotation, turn, 1 - Mathf.Exp(-5 * Time.deltaTime)) : turn;
+            walker.transform.rotation = Road != null && Along > 0 ? Quaternion.Slerp(walker.transform.rotation, turn, 1 - Mathf.Exp(-5 * Time.deltaTime)) : turn;
         }
 
         static string Hours(float h) => Mathf.FloorToInt(h) + " h " + Mathf.FloorToInt(h % 1 * 60).ToString("00") + " min";
         void OnGUI()
         {
-            if (world == null || world.Map == null) return; float s = Mathf.Max(1, Screen.height / 900f); GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1)); float w = Screen.width / s, h = Screen.height / s;
-            GUI.Box(new Rect(12, 12, 300, 64), ""); string place = here != null ? here.Name : "Open country";
+            if (world == null || world.Map == null || time.Session==null) return; float s = Mathf.Min(Mathf.Max(1, Screen.height / 900f),Screen.width/540f,Screen.height/480f); GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1)); float w = Screen.width / s, h = Screen.height / s;
+            string place=Road!=null ? "To "+Bound.Name : here?.Name ?? "Open country";
+            GUI.Box(new Rect(12,12,300,64),"");
             GUI.Label(new Rect(24, 18, 280, 24), "Day " + time.day + ", " + time.Clock + "     " + place);
-            GUI.Label(new Rect(24, 42, 280, 24), "World clock runs " + (waiting ? "0" : time.Rate.ToString("0")) + "x");
+            GUI.Label(new Rect(24, 42, 280, 24), Road==null ? "Clock "+time.Rate.ToString("0")+"x    T +1h    F5 save    F9 load" : "Travelling at "+(ride.Hours*360).ToString("0")+"x");
             if (Road != null)
             {
                 float left = (Road.Length - Along) / 1000; GUI.Box(new Rect(w / 2 - 230, h - 104, 460, 88), "");
                 GUI.Label(new Rect(w / 2 - 215, h - 98, 430, 24), rest > 0 ? "The horses rest for the night. " + Hours(rest) + " until morning" : "Riding to " + Bound.Name + ": " + left.ToString("0.0") + " km left, about " + Hours(left / kmPerHour) + " on the road");
                 GUI.HorizontalSlider(new Rect(w / 2 - 215, h - 72, 430, 16), Along, 0, Road.Length);
-                if (GUI.Button(new Rect(w / 2 - 215, h - 50, 210, 28), Slow ? "Ride on (C)" : "Slow to normal time (C)")) Slow = !Slow;
+                GUI.Label(new Rect(w / 2 - 215, h - 50, 210, 28), "Arrival in "+Mathf.CeilToInt(Mathf.Max(0,10-(float)(Time.realtimeSinceStartupAsDouble-started)))+" s");
                 if (GUI.Button(new Rect(w / 2 + 5, h - 50, 210, 28), "Get off here (X)")) GetOff(); return;
             }
-            if (here == null) return; if (!menu) { GUI.Box(new Rect(w / 2 - 150, h - 52, 300, 32), "C: ask for a carriage"); return; }
+            if(!menu) EstatePanel(w,h);
+            if (here == null || journal) return; if (!menu) { GUI.Box(new Rect(w / 2 - 150, h - 52, 300, 32), "C: ask for a carriage"); return; }
             var list = world.Map.Places.Values.Where(p => p != here && (p.Kind == "city" || p.Kind == "town" || p.Kind == "village")).OrderBy(p => (p.At - here.At).sqrMagnitude).ToList();
             GUI.Box(new Rect(w / 2 - 250, h / 2 - 220, 500, 440), "Where to?"); scroll = GUI.BeginScrollView(new Rect(w / 2 - 240, h / 2 - 190, 480, 400), scroll, new Rect(0, 0, 455, list.Count * 32));
             for (int i = 0; i < list.Count; i++)
             {
-                float km = Length(list[i].Id) / 1000, drive = km / kmPerHour; int nights = Mathf.Max(0, Mathf.CeilToInt(drive / hoursPerDay) - 1); float real = drive * 60 / rideRate + nights * nightHours * 60 / nightRate;
-                if (GUI.Button(new Rect(0, i * 32, 455, 28), list[i].Name + "     " + km.ToString("0") + " km     world time " + Hours(drive + nights * nightHours) + "     you wait " + real.ToString("0") + " min")) { Board(here.Id, list[i].Id); break; }
+                float metres=Length(list[i].Id); if(metres<=0) continue;
+                float km=metres/1000;
+                var plan=new RidePlan(metres,kmPerHour,hoursPerDay,nightHours);
+                if (GUI.Button(new Rect(0, i * 32, 455, 28), list[i].Name + "     " + km.ToString("0") + " km     world time " + Hours((float)plan.Hours) + "     you wait " + RidePlan.Seconds + " s")) { Board(here.Id, list[i].Id); break; }
             }
             GUI.EndScrollView();
         }
+        void EstatePanel(float w,float h)
+        {
+            var session=time.Session;
+            var town=session.Town;
+            var region=town.EstateRegion;
+            float width=Mathf.Min(510,w-24);
+            GUI.Box(new Rect(12,80,width,144),"");
+            GUILayout.BeginArea(new Rect(24,86,width-24,134));
+            string summary="J   Estate journal";
+            if(here!=null && region.Areas.TryGetValue(here.Id,out var people))
+            {
+                int locals=here.Id==LandSession.City ? town.People.Count+town.Children.Count-town.LocalDeaths : 0;
+                summary+="     "+(people.Count(c=>c.Death==0)+locals)+" residents     "+region.Markets[here.Id].Stored+" rations";
+            }
+            GUILayout.Label(summary);
+            GUILayout.Label(session.Dispatch);
+            string job=session.Pack>0 ? "H   Deliver 12 rations in Aldermere" : here?.Id==LandSession.Village ? "H   Collect 12 rations for Aldermere" : "Freight available in Millbrook";
+            GUILayout.Label($"{session.Purse} copper     {job}");
+            if(here!=null && region.Floods.TryGetValue(here.Id,out var flood) && flood.Lost>flood.Repaired)
+                GUILayout.Label($"G   Drain a field (4 h)     {flood.Lost-flood.Repaired} flooded");
+            else GUILayout.Label(notice);
+            GUILayout.EndArea();
+            if(!journal) return;
+            float height=Mathf.Max(100,h-242);
+            GUI.Box(new Rect(12,228,width,height),"");
+            GUILayout.BeginArea(new Rect(24,236,width-24,height-16));
+            newsScroll=GUILayout.BeginScrollView(newsScroll);
+            GUILayout.Label($"Millbrook to Aldermere     {session.Delivered+session.HandDelivered} delivered     {session.Held} held departures");
+            if(session.Driver!=null)
+            {
+                var driver=region.Residents[session.Driver];
+                string phase=session.Returning ? "rest and return" : session.Cargo+" rations on the road";
+                GUILayout.Label($"{driver.Name}    {phase}    {session.NextEvent-town.Now} min left");
+            }
+            if(here!=null && region.Councils.TryGetValue(here.Id,out var council))
+                GUILayout.Label(here.Name+" council    "+council.Last);
+            GUILayout.Label("Estate news    "+region.Births+" births    "+region.Deaths+" deaths outside Old Ford");
+            for(int i=region.News.Count-1;i>=0;i--) GUILayout.Label(region.News[i]);
+            GUILayout.Label("Old Ford");
+            for(int i=town.Log.Count-1;i>=Mathf.Max(0,town.Log.Count-12);i--) GUILayout.Label(town.Log[i]);
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
         string measuredFrom; readonly System.Collections.Generic.Dictionary<string, float> lengths = new System.Collections.Generic.Dictionary<string, float>();
         float Length(string to) { if (measuredFrom != here.Id) { measuredFrom = here.Id; lengths.Clear(); } if (!lengths.TryGetValue(to, out float v)) lengths[to] = v = world.Map.Route(here.Id, to)?.Length ?? 0; return v; }
     }

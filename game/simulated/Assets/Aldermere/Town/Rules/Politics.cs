@@ -39,7 +39,7 @@ namespace Aldermere.Town
             c.Skill=Roll(c.Id,75,50)+(c.Job=="guard" || c.Job=="warden"?30:0);
         }
 
-        bool Free(Citizen c)=>c.Death==0 && c.Jail<=Days && c.ReturnDay==0 && c.DrainUntil<=Days && c.ProjectDue==0 && c.Health>=50;
+        bool Free(Citizen c)=>Haul?.Driver!=c.Id && c.Death==0 && c.Jail<=Days && c.ReturnDay==0 && c.DrainUntil<=Days && c.ProjectDue==0 && c.Health>=50;
         bool Eligible(Citizen c)=>Free(c) && c.Age>=18 && c.Partner==null && c.Betrothed==null &&
             c.Due==0 && c.Mourning<=Days;
 

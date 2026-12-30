@@ -15,30 +15,32 @@ namespace Aldermere.Town
     {
         const string Mark = "ALDERMERE-TOWN-1";
 
-        public void Save(string file)
+        public void Save(string file) => WriteState(file,this);
+        internal static void WriteState<T>(string file,T state)
         {
             string temp = file + ".new";
-            using (var w = new BinaryWriter(File.Create(temp), Encoding.UTF8)) { w.Write(Mark); w.Write(Shape()); new Out(w).Value(typeof(World), this); w.Write(Mark); }
+            using (var w = new BinaryWriter(File.Create(temp), Encoding.UTF8)) { w.Write(Mark); w.Write(Shape(typeof(T))); new Out(w).Value(typeof(T), state); w.Write(Mark); }
             if (File.Exists(file)) File.Replace(temp, file, null); else File.Move(temp, file); // an interrupted save leaves the old one intact
         }
-        public static World Load(string file)
+        public static World Load(string file) => ReadState<World>(file);
+        internal static T ReadState<T>(string file)
         {
             using (var r = new BinaryReader(File.OpenRead(file), Encoding.UTF8))
             {
                 if (r.ReadString() != Mark) throw new InvalidDataException("This is not an Aldermere save.");
-                if (r.ReadString() != Shape()) throw new InvalidDataException("This save was made by a different version of the rules.");
-                var world = (World)new In(r).Value(typeof(World));
+                if (r.ReadString() != Shape(typeof(T))) throw new InvalidDataException("This save was made by a different version of the rules.");
+                var state = (T)new In(r).Value(typeof(T));
+                var world = state is LandSession land ? land.Town : (World)(object)state;
                 if (r.ReadString() != Mark) throw new InvalidDataException("This save is incomplete.");
-                world.journeys = new Dictionary<string, Dictionary<string, KeyValuePair<int, string>>>(); world.Audit(); return world;
+                world.journeys = new Dictionary<string, Dictionary<string, KeyValuePair<int, string>>>(); world.Audit(); return state;
             }
         }
 
         static FieldInfo[] Fields(Type t) => t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
             .Where(f => !f.IsDefined(typeof(RebuiltAttribute), false)).OrderBy(f => f.Name, StringComparer.Ordinal).ToArray();
-        static string shape;
-        static string Shape()
+
+        static string Shape(Type root)
         {
-            if (shape != null) return shape;
             var seen = new List<Type>(); var b = new StringBuilder(); Action<Type> visit = null;
             visit = t =>
             {
@@ -46,7 +48,7 @@ namespace Aldermere.Town
                 if (t.Namespace != typeof(World).Namespace || t.IsEnum || seen.Contains(t)) return;
                 seen.Add(t); foreach (var f in Fields(t)) { b.Append(t.Name).Append('.').Append(f.Name).Append(':').Append(f.FieldType.Name).Append(';'); visit(f.FieldType); }
             };
-            visit(typeof(World)); return shape = b.ToString();
+            visit(root); return b.ToString();
         }
         static bool Plain(Type t) => t == typeof(int) || t == typeof(bool) || t == typeof(float) || t == typeof(long) || t.IsEnum;
         static bool Pair(Type t) => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(KeyValuePair<,>);

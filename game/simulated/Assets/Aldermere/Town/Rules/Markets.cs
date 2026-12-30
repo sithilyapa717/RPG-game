@@ -91,6 +91,7 @@ namespace Aldermere.Town
             int keep=Surplus<live*35L?3:21;
             foreach(var m in Markets.Values)
             {
+                if(Haul!=null && m==Markets[LandSession.Village]) continue;
                 long load=Math.Min(capacity,Math.Max(0,m.Stored-m.Population*(long)keep));
                 trade+=load; m.Stored-=load; capacity-=load;
             }
@@ -114,7 +115,7 @@ namespace Aldermere.Town
             }
             Reserve+=trade;
             long cap=live*190L;
-            Surplus=Reserve;
+            Surplus=Reserve+(Haul?.Cargo ?? 0)+(Haul?.Pack ?? 0);
             foreach(var m in Markets.Values) Surplus+=m.Stored;
             if(Surplus>cap)
             {

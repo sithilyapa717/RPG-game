@@ -19,7 +19,7 @@ The estate spans 120 by 100 km. The census counts 4,800 at the crossing, 1,500 i
 
 **Walk the estate.** Budget seven moving hours per day. At 28 km/day a traveler reaches Larkwell after 27 km, then reaches Willow's Rest after 25 more on day two. The hamlet's 56 people live in ten households of 6, 5, 7, 5, 6, 5, 8, 4, 5 and 5. They pool grain rent for a collector who visits from Larkwell. Neighboring independent farms have separate leases. Woodhaven and Eastmere each take two days. Ashcombe takes three at 84 km. From West Bar via Market Cross to East Post allow 142.5 km, finishing on day six. Add overnight costs, short winter daylight and fatigue. Loaded wagons need their own pace. The external routes to Cinder Tor and Selwick include the internal journey through Ironhold or Southport respectively. Never add an entire second external trip at the boundary.
 
-**Time compression.** At [ordinary 6×](travel.md), a 56 km walk takes 140 real minutes of movement. A 60× route advance reduces that to 14, plus meals, camp and interruptions. Preserve duties and arrivals through every stop. Regional and local distances have separate scales. The same segment never charges both. A coach, private carriage or mounted journey uses an actual team, freight limit and route. The three charged passenger stations are Stone Court in Aldermere, the Assay Yard in Ironhold and Customs Hall in Southport. Any pair costs 96 copper and one charged ringstone per traveler, with a half-hour estate cycle. No gate carries a harvest cart.
+**True size.** The land is built at 1:1. One map kilometre is 1,000 walkable metres. In open country the clock runs in real time, so a 56 km walk takes 14 real hours of movement. A 60× [carriage ride or route advance](travel.md) reduces walking pace to 14 real minutes, plus meals, camp and interruptions, while the whole world lives through the same 14 hours. Preserve duties and arrivals through every stop. A coach, private carriage or mounted journey uses an actual team, freight limit and route. The three charged passenger stations are Stone Court in Aldermere, the Assay Yard in Ironhold and Customs Hall in Southport. Any pair costs 96 copper and one charged ringstone per traveler, with a half-hour estate cycle. No gate carries a harvest cart.
 
 ### Gaps
 Road centre points, smallholding coordinates and service catchments are proposed positions. Test slopes, watershed boundaries, accessible plots, collision-free buildings and river crossings before treating them as parcel surveys. Population totals are fixed at the first bell alone.
@@ -71,7 +71,7 @@ Measure along usable paths. A visible destination across the water can be a long
 - Compare [river crossing](photos/201.jpg) and [narrow street](photos/211.jpg) from the [photo register](photos/credits.csv).
 
 ### Inferences
-Use 1.25 scenic metres per real second on foot and 0.8 with a loaded handcart. The table gives real movement seconds during ordinary play, rounded to the nearest second. Multiply by six for estate seconds. Add queues, door unlocking and loading separately.
+Inside the town use 1.25 metres per real second on foot and 0.8 with a loaded handcart. The table gives real movement seconds during ordinary play, rounded to the nearest second. Multiply by six for estate seconds. Add queues, door unlocking and loading separately.
 
 |Trip by map number|Trial path|Walk|Loaded cart|
 |---|---:|---:|---:|

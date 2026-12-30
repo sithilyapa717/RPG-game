@@ -14,7 +14,7 @@ At the east steps a dog avoids the water. A glassback rattles in a trapped moori
 
 ## The last safe line
 
-**Hard cutoff.** At 06:00 on 18 Reaping 418 the deep balancing chamber discharges automatically. Eight estate days equal 32 active real hours at ordinary [sixfold time](travel.md), less with sleep or accelerated journeys. The date is fixed at world creation. Never start or reset it when the letter is opened. Give the designer a test clock. Show the player only the time they know and any deadline they have learned.
+**Hard cutoff.** At 06:00 on 18 Reaping 418 the deep balancing chamber discharges automatically. Eight estate days equal 32 active real hours at the [sixfold time](travel.md) used in settlements, more when walking open country in person and less with sleep or accelerated journeys. The date is fixed at world creation. Never start or reset it when the letter is opened. Give the designer a test clock. Show the player only the time they know and any deadline they have learned.
 
 The old counterweight is sealed behind an already pressurized wall. Canceling the inspection keeps workers away. It cannot prevent that discharge. Tavia is trapped by a jammed brace in the dry loft, below a faded blue safety line. A cistern and survey rations last through the interval. She taps when machinery pauses, tries to lift the brace and records the rising gauge. Every effort and sound depends on her actual condition. She cannot lift it from the low side. The flood destroys that pocket even if workers vent the upper gallery. The later Bridge Fair vote concerns another cycle.
 

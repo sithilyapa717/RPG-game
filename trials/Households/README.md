@@ -30,3 +30,11 @@ Test the same road and traveller with relief available, relief refused and a deb
 ## Residential trial update
 
 The normal report now enables both schools. See the [childhood plan](../../research_notes/Aldermere%20world%20design/childhood.md) for rules and next milestones. The home-only assumptions and totals above describe the original regression scenario, still run by check. The report includes preferred school, terms, returns, progress and current residence. Run for five days to inspect boarding or seven for vacation. Save files from before the school fields were added have a different schema.
+
+## Patronage and examination trial
+
+Run dotnet run -c Release -- 6 court for the contested Mere term. This temporary scenario moves Walter to Mere and treats him as a noble ward of the Crown. His permanent family record is unchanged. Without court the normal trial uses open tutoring. Run check for matched cohorts with both policies off and on.
+
+Each campus offers one hour at 16:00 each teaching day. Days one and four allow Crown nominations, days two and five favour noble pupils, and days three and six stay open. Unclaimed slots go to the strongest eligible pupil, breaking ties by fewer invitations then ID. Invitations accumulate across terms. A skipped place wastes the tutor hour. Displacements count only changes from the open choice. At vacation each campus ranks cumulative specialty times three plus learned intelligence, sharing equal places. Zero rank means no result yet. This is a score proxy for a practical exam.
+
+Future institutional problems should have named decision makers. For example, a house might offer winter kitchen supplies for an extra place. Record the promised goods, governor vote, affected pupil and witnesses. A refusal only causes shortages if the kitchens actually run low. Allow teachers to appeal to the founding deed and families to complain. Keep published honours separate from demonstrated ability if officials later intervene in grading. These negotiations and the political consequences are planned.

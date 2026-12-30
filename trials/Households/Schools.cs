@@ -32,6 +32,7 @@ namespace Aldermere.Town
             int day=Now/Day%Cycle;
             if(day==TermDays)
             {
+                GradeTerm();
                 foreach(var c in Children.Where(x=>x.Campus!=""))
                 {
                     Note(c.Name+" returned for vacation from "+c.Campus);
@@ -62,7 +63,7 @@ namespace Aldermere.Town
             }
         }
 
-        void Learn(Child c)
+        void Learn(Child c,bool tutorial=false)
         {
             if(c.Age<6 || c.Activity=="Sleeping") return;
             bool boarding=c.Campus!="";
@@ -72,7 +73,8 @@ namespace Aldermere.Town
                 if(Clock==1020) c.Attention=Bound(c.Attention+16);
             }
             if(Now<c.SkippingUntil) { c.Activity="Skipping study"; return; }
-            if(Clock!=540 && !(boarding && Clock==840)) return;
+            if(Now<c.TutorialUntil) c.Activity="Special tutorial";
+            if(!tutorial && Clock!=540 && !(boarding && Clock==840)) return;
             int support=(int)c.Parents.Average(p=>Lives[p.Id].Care)/5+c.Attention/5;
             int chance=Bound(c.Focus/2+support+(boarding?12:0)-(c.Full<40?35:0)-(100-c.Health)/2);
             if(Roll(100,c.Parents[0],"lesson:"+c.Id+":"+Now)>=chance)
@@ -82,6 +84,7 @@ namespace Aldermere.Town
                 c.Activity="Skipping study";
                 return;
             }
+            if(tutorial) c.Tutorials++;
             c.Lessons++;
             c.Intelligence=Bound(c.Intelligence+1);
             if(!boarding) return;

@@ -67,7 +67,7 @@ static class Checks
         foreach(var c in boarders)
         {
             Require(c.Campus==c.Preference && c.BoardMeals==c.Meals && c.Meals>0 && c.SharedMeals==0,"term residence");
-            Require(c.Lessons+c.Skipped==12 && c.Intelligence==20+c.Lessons,"study");
+            Require(c.Lessons+c.Skipped==12+c.Invitations && c.Intelligence==20+c.Lessons,"study");
             Require((c.Campus=="Sword"?c.Sword:c.Magic)==2*c.Lessons,"specialty");
         }
         Require(boarders.Any(c=>c.Skipped>0),"skipping");
@@ -93,6 +93,23 @@ static class Checks
     public static void Run()
     {
         SchoolChecks();
+        var open=Program.New();
+        open.EnableSchools();
+        open.CourtScenario();
+        open.NoblePressure=open.RoyalOrder=false;
+        var court=Program.New();
+        court.EnableSchools();
+        court.CourtScenario();
+        foreach(var city in new[]{open,court})
+        {
+            city.AdvanceHomes(World.TermDays*World.Day);
+            city.Audit();
+            var ward=city.Children.Single(c=>c.Noble);
+            Console.WriteLine($"Ward invited {ward.Invitations} rank {ward.LastRank}, displaced {city.Displacements}");
+            Require(city.Children.Sum(c=>c.Invitations)==6,"one tutor");
+        }
+        Require(court.Displacements>0 && court.Children.Single(c=>c.Noble).Invitations>open.Children.Single(c=>c.Noble).Invitations,"patrons matter");
+        Require(court.Children.Single(c=>c.Noble).LastRank>1 && court.Children.Any(c=>!c.Noble && c.LastRank==1),"open victory");
         var trial=Program.New();
         var parent=trial.ById["C01-0001-2"];
         var life=trial.Lives[parent.Id];

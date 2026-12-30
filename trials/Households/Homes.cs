@@ -238,6 +238,7 @@ namespace Aldermere.Town
                 if(Clock==360) { Morning(); if(Schools) SchoolMorning(); }
                 Visitors();
                 if(Now%Tick==0) Needs();
+                if(Schools && Clock==960) TutorialsAtFour();
                 foreach(var p in People) FinishAtHome(p);
                 if(Now%5==0) foreach(var p in People) if(!p.Travelling && !p.Asleep) Notice(p);
                 if(Now%Tick==0) Deadlines();

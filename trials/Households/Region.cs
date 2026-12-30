@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Aldermere.Town
+{
+    public sealed class Citizen
+    {
+        public string Id,Name,Home,Area,Job,A,B,Partner;
+        public int Age,Birthday,Coins,Due,RestUntil,Death,Food=4,Hunger,Health=100;
+        public List<string> Kin=new List<string>();
+    }
+
+    public sealed partial class Region
+    {
+        public Dictionary<string,Citizen> Residents=new Dictionary<string,Citizen>();
+        public List<Citizen> List=new List<Citizen>();
+        public int Days,Births,Deaths,Treasury,Seed;
+        public List<string> News=new List<string>();
+        public int Roll(string id,int salt,int sides)
+        {
+            uint h=unchecked((uint)(Seed+salt*7919));
+            foreach(char c in id) h=unchecked((h^c)*16777619);
+            h=unchecked((h^(uint)Days)*2654435761u);
+            return (int)((h^(h>>16))%(uint)sides);
+        }
+        void Tell(string s)
+        {
+            if(News.Count>=48) News.RemoveAt(0);
+            News.Add(Days+" "+s);
+        }
+        public void Init(string directory,int seed)
+        {
+            Seed=seed;
+            foreach(var f in Table.Rows(directory,"Residents"))
+            {
+                var c=new Citizen{Id=f[0],Name=f[4],Age=int.Parse(f[3]),Area=f[1],Home=f[2],Job=f[6],A=f[7],B=f[8],
+                    Birthday=1+Roll(f[0],7,365),Coins=5+Roll(f[0],12,36)};
+                Residents.Add(c.Id,c); List.Add(c);
+            }
+            foreach(var c in List)
+            {
+                if(Residents.TryGetValue(c.A,out var a)) a.Kin.Add(c.Id);
+                if(Residents.TryGetValue(c.B,out var b)) b.Kin.Add(c.Id);
+                if(a!=null && b!=null && a!=b && a.Home==b.Home && a.Partner==null && b.Partner==null)
+                { a.Partner=b.Id; b.Partner=a.Id; }
+            }
+        }
+        public void Die(Citizen c)
+        {
+            if(c.Death!=0) return;
+            c.Death=Days+1; c.Health=0; Deaths++;
+            var heirs=c.Kin.Select(k=>Residents[k]).Where(x=>x.Death==0).ToList();
+            if(c.Partner!=null && Residents[c.Partner].Death==0) heirs.Add(Residents[c.Partner]);
+            for(int i=0;i<heirs.Count;i++)
+            {
+                int share=c.Coins/(heirs.Count-i);
+                heirs[i].Coins+=share; c.Coins-=share;
+            }
+            Treasury+=c.Coins; c.Coins=0;
+            Tell(c.Name+" died. Living heirs "+heirs.Count);
+        }
+        void Family(Citizen c)
+        {
+            if(c.Due==0 && (c.Partner==null || string.CompareOrdinal(c.Id,c.Partner)>=0)) return;
+            var p=Residents[c.Partner];
+            if(c.Due!=0)
+            {
+                if(c.Due>Days) return;
+                c.Due=0; c.RestUntil=Days+365;
+                var child=new Citizen{Id="born-"+(++Births),Name="Infant of "+c.Name,Area=c.Area,Home=c.Home,
+                    Job="dependent",A=c.Id,B=p.Id,Birthday=(Days-1)%365+1,Food=0};
+                c.Kin.Add(child.Id); p.Kin.Add(child.Id);
+                List.Add(child); Residents.Add(child.Id,child);
+                Tell(child.Name+" born in "+child.Area);
+            }
+            else if(p.Death==0 && Days>=c.RestUntil && c.Age>=20 && p.Age>=20 && c.Age<=42 && p.Age<=45 &&
+                c.Health>=75 && p.Health>=75 && c.Coins+p.Coins>=24 && c.Kin.Count<6 && Roll(c.Id,9,1500)==0)
+                c.Due=Days+270;
+        }
+        public void Step()
+        {
+            Days++;
+            int n=List.Count;
+            for(int i=0;i<n;i++)
+            {
+                var c=List[i];
+                if(c.Death!=0) continue;
+                if((Days-1)%365+1==c.Birthday)
+                {
+                    c.Age++;
+                    if(c.Age==18 && (c.Job=="learner" || c.Job=="dependent")) c.Job="labourer";
+                    if(c.Age>=105 || (c.Age>=65 && Roll(c.Id,21,1000)<(c.Age-64)*3)) { Die(c); continue; }
+                }
+                Family(c);
+            }
+        }
+        public long Money()=>List.Sum(x=>(long)x.Coins)+Treasury;
+    }
+}

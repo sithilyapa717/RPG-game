@@ -1,0 +1,18 @@
+id,label,skill,level,place,needs,minutes,heavy,cure,tool,inputs,outputs,mends
+herd,tend the flock,husbandry,1,pasture,,120,1,0,1,,provision:10,
+shear,shear a sheep,husbandry,1,pasture,,60,0,0,1,,fleece:2,
+forage,search the riverbank for food,,0,riverbank,,120,0,0,0,,provision:3,
+cook,cook for the shop,cook,1,,cook;trade,60,0,0,1,provision:6,meal:6,
+host,cook for guests,host,1,,cook;trade,45,0,0,1,provision:4,meal:4,
+hearth,cook at home,,0,,cook,45,0,0,0,provision:2,meal:2,
+dig,dig iron,mine,1,quarry,,180,1,0,1,,iron:3,
+nail,make rivets,smith,1,,heat;shape,45,1,0,1,iron:1,rivet:4,
+salvage,melt scrap for rivets,smith,1,,heat;shape,75,0,0,1,scrap:1,rivet:2,
+tools,forge a working tool,smith,1,,heat;shape;bind,75,1,0,1,iron:1;rivet:1,tool:1,
+improvise,hammer out a rough tool with a stone,smith,1,,heat;shape,150,1,0,0,iron:1,tool:1,
+weave,weave cloth,weave,1,,weave,150,0,0,1,fleece:1,cloth:1,
+write,write letters,letters,1,,write,90,0,0,1,,letter:1,
+stand,stand watch,arms,1,gate,watch,240,0,0,0,,watch:1,
+carry,shift sacks for pay,,0,yard,,90,1,0,0,,load:1,
+rim,refit the shield rim,smith,2,,shape;bind,75,0,2400,1,rivet:2,,2
+bind,bind the shield with cloth,weave,1,,bind,60,0,0,1,cloth:1,,1

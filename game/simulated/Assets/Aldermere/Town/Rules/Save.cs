@@ -1,0 +1,114 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.Serialization;
+using System.Text;
+
+namespace Aldermere.Town
+{
+    // Saves the complete world, including half-finished work, beliefs, debts and who is on which road.
+    // Every field is found automatically, so a new rule cannot be forgotten. Loading then continues exactly.
+    public sealed partial class World
+    {
+        const string Mark = "ALDERMERE-TOWN-1";
+
+        public void Save(string file)
+        {
+            string temp = file + ".new";
+            using (var w = new BinaryWriter(File.Create(temp), Encoding.UTF8)) { w.Write(Mark); w.Write(Shape()); new Out(w).Value(typeof(World), this); w.Write(Mark); }
+            if (File.Exists(file)) File.Replace(temp, file, null); else File.Move(temp, file); // an interrupted save leaves the old one intact
+        }
+        public static World Load(string file)
+        {
+            using (var r = new BinaryReader(File.OpenRead(file), Encoding.UTF8))
+            {
+                if (r.ReadString() != Mark) throw new InvalidDataException("This is not an Aldermere save.");
+                if (r.ReadString() != Shape()) throw new InvalidDataException("This save was made by a different version of the rules.");
+                var world = (World)new In(r).Value(typeof(World));
+                if (r.ReadString() != Mark) throw new InvalidDataException("This save is incomplete.");
+                world.journeys = new Dictionary<string, Dictionary<string, KeyValuePair<int, string>>>(); world.Audit(); return world;
+            }
+        }
+
+        static FieldInfo[] Fields(Type t) => t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(f => !f.IsDefined(typeof(RebuiltAttribute), false)).OrderBy(f => f.Name, StringComparer.Ordinal).ToArray();
+        static string shape;
+        static string Shape()
+        {
+            if (shape != null) return shape;
+            var seen = new List<Type>(); var b = new StringBuilder(); Action<Type> visit = null;
+            visit = t =>
+            {
+                if (t.IsGenericType) { foreach (var x in t.GetGenericArguments()) visit(x); return; }
+                if (t.Namespace != typeof(World).Namespace || t.IsEnum || seen.Contains(t)) return;
+                seen.Add(t); foreach (var f in Fields(t)) { b.Append(t.Name).Append('.').Append(f.Name).Append(':').Append(f.FieldType.Name).Append(';'); visit(f.FieldType); }
+            };
+            visit(typeof(World)); return shape = b.ToString();
+        }
+        static bool Plain(Type t) => t == typeof(int) || t == typeof(bool) || t == typeof(float) || t.IsEnum;
+        static bool Pair(Type t) => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(KeyValuePair<,>);
+
+        sealed class Out
+        {
+            readonly BinaryWriter w; readonly Dictionary<object, int> known = new Dictionary<object, int>(new Same());
+            public Out(BinaryWriter w) { this.w = w; }
+            public void Value(Type t, object v)
+            {
+                if (t == typeof(int)) { w.Write((int)v); return; }
+                if (t == typeof(bool)) { w.Write((bool)v); return; }
+                if (t == typeof(float)) { w.Write((float)v); return; }
+                if (t.IsEnum) { w.Write((int)v); return; }
+                if (Pair(t)) { var a = t.GetGenericArguments(); Value(a[0], t.GetProperty("Key").GetValue(v)); Value(a[1], t.GetProperty("Value").GetValue(v)); return; }
+                if (v == null) { w.Write(-1); return; }
+                if (t == typeof(string)) { w.Write(0); w.Write((string)v); return; }
+                if (known.TryGetValue(v, out int id)) { w.Write(id); return; }
+                known.Add(v, id = known.Count + 1); w.Write(id);
+                if (t.IsGenericType)
+                {
+                    var items = ((IEnumerable)v).Cast<object>().ToList(); w.Write(items.Count); var item = Element(t);
+                    foreach (var x in items) Value(item, x);
+                }
+                else foreach (var f in Fields(t)) Value(f.FieldType, f.GetValue(v));
+            }
+        }
+        sealed class In
+        {
+            readonly BinaryReader r; readonly Dictionary<int, object> known = new Dictionary<int, object>();
+            public In(BinaryReader r) { this.r = r; }
+            public object Value(Type t)
+            {
+                if (t == typeof(int)) return r.ReadInt32();
+                if (t == typeof(bool)) return r.ReadBoolean();
+                if (t == typeof(float)) return r.ReadSingle();
+                if (t.IsEnum) return Enum.ToObject(t, r.ReadInt32());
+                if (Pair(t)) { var a = t.GetGenericArguments(); var k = Value(a[0]); return Activator.CreateInstance(t, k, Value(a[1])); }
+                int id = r.ReadInt32(); if (id == -1) return null;
+                if (t == typeof(string)) return r.ReadString();
+                if (known.TryGetValue(id, out var old)) return old;
+                if (!t.IsGenericType)
+                {
+                    var o = FormatterServices.GetUninitializedObject(t); known.Add(id, o);
+                    foreach (var f in Fields(t)) f.SetValue(o, Value(f.FieldType)); return o;
+                }
+                bool sorted = t.GetGenericTypeDefinition() == typeof(SortedDictionary<,>);
+                var c = sorted ? Activator.CreateInstance(t, StringComparer.Ordinal) : Activator.CreateInstance(t); known.Add(id, c);
+                var item = Element(t); int n = r.ReadInt32(); var list = c as IList; var map = c as IDictionary; var add = list == null && map == null ? t.GetMethod("Add") : null;
+                for (int i = 0; i < n; i++)
+                {
+                    var x = Value(item);
+                    if (list != null) list.Add(x); else if (map != null) map.Add(item.GetProperty("Key").GetValue(x), item.GetProperty("Value").GetValue(x)); else add.Invoke(c, new[] { x });
+                }
+                return c;
+            }
+        }
+        static Type Element(Type t) { var a = t.GetGenericArguments(); return a.Length == 2 ? typeof(KeyValuePair<,>).MakeGenericType(a) : a[0]; }
+        sealed class Same : IEqualityComparer<object>
+        {
+            bool IEqualityComparer<object>.Equals(object a, object b) => ReferenceEquals(a, b);
+            int IEqualityComparer<object>.GetHashCode(object o) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o);
+        }
+    }
+}

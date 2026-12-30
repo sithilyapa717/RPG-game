@@ -20,7 +20,7 @@ Working miners can uncover star iron and crystal. These are estate-level materia
 | New spell | Warden with mastery 78 and one crystal | 21 days | Quality at least 75 |
 | Sword footwork | Guard with mastery 78 | 21 days | Quality at least 75 |
 
-A blade passes to the most skilled living heir or becomes unclaimed. Discoveries can reach six students of the creator's profession through monthly instruction. Effects modify regional checks. The current system selects from six authored patterns, with variable strength and provenance. It does not synthesize arbitrary spell logic. A teacher's death stops direct lessons. Later work can add copied manuscripts, rediscovery, rival claims and independent schools.
+A blade passes to the most skilled living heir or becomes unclaimed. Monthly instruction normally caps the circle at six living practitioners. Vacancies can reopen after a death. Effects modify regional checks. The current system selects from six authored patterns, with variable strength and provenance. It does not synthesize arbitrary spell logic. Practitioners with mastery 60 can carry on teaching after a founder dies. Later work can add copied manuscripts, rival claims and independent schools.
 
 ## Future low-poly asset briefs
 
@@ -37,4 +37,20 @@ These are model keys and art direction. No mesh files are shipped in this phase.
 
 ## Verification and scene
 
-Run dotnet run -c Release -- plans in trials/Households. The exceptional craft fixture deliberately grants maximum mastery and rare supplies after checking that a missing ingredient blocks production. The separate yearly run allows projects to arise naturally. The N panel displays the latest work and flood status. This is a designer view, including events the player has not personally witnessed. Save files use estate-v5.save. Earlier economy reports remain historical comparisons.
+Run dotnet run -c Release -- plans in trials/Households. The exceptional craft fixture deliberately grants maximum mastery and rare supplies after checking that a missing ingredient blocks production. The separate yearly run allows projects to arise naturally. The N panel displays the latest work and flood status. This is a designer view, including events the player has not personally witnessed. Save files use estate-v6.save. Earlier economy reports remain historical comparisons.
+
+## Daily plans and changing evidence
+
+A regional adult considers urgent household hunger, debt and periodic opportunities to improve a craft. The planner searches reachable combinations of cash, available food and goal completion. Step costs include estimated risk and effort. It commits to one step at a time. A plan cannot conjure a meal, a wage or a willing teacher. Every transfer rechecks current availability. Failure changes insight and discourages repeating the unsuccessful action for seven days. Each adult retains up to twelve dated decision notes. These are internal records, separate from the player journal.
+
+The available actions include withdrawing savings, paid carrying, asking a friend, seeking public relief, buying a portion, foraging, feeding the household, repaying debt, studying with a mentor and practising alone. Carrying is an abstract paid day job against the treasury. It does not simulate a specific consignment. Weather response, school admission, marriage and crime still have their own rules. The neighbourhood continues to use its finer-grained decision system.
+
+The plans test removes a friend's food after the request is planned. The person tries relief next, then eats. A later debt prompts paid work followed by repayment. The test advances individual decisions directly to isolate those choices.
+
+## Passing down discoveries
+
+Creations now have dated entries, a model key, an aspect and possibly a predecessor. A practitioner who invents within a known discipline can improve on it. Local danger influences spell specialisation. Temperament influences footwork. Blade quality determines its material treatment. These parameters can increase defence, scouting or insight. Effects are combinations of authored mechanics. They are not arbitrary generated code, animation or 3D geometry.
+
+A fatal expedition or forest encounter leaves a blade in its last district. An unclaimed blade can also be lost. Successful returning adventurers can recover it there. Transfer does not overwrite authorship. The plans test checks inheritance, loss, single recovery, teaching succession and persistence of the archive.
+
+At a stationary stop, I reads one previously unseen entry. The forge covers blade creation, the west gate covers loss and recovery, and the letter office carries inheritance and teaching records. J toggles notes. Page Up and Page Down browse them. The archive is an abstract service across the estate. It does not simulate the time needed to transport physical records. N remains a designer overview with spoilers.

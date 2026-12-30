@@ -10,7 +10,8 @@ namespace Aldermere.Town.Scene
         TownCamera view;
         Transform avatar;
         Material coat;
-        bool showCouncil;
+        bool showCouncil,showJournal;
+        int page;
 
         void Start()
         {
@@ -43,7 +44,11 @@ namespace Aldermere.Town.Scene
             avatar.position=start;
             if(k!=null && !town.Looking && !town.Paused)
             {
-                if(k.nKey.wasPressedThisFrame) showCouncil=!showCouncil;
+                if(k.nKey.wasPressedThisFrame){ showCouncil=!showCouncil; showJournal=false; }
+                if(k.iKey.wasPressedThisFrame){ town.Say(w.Investigate()); page=0; }
+                if(k.jKey.wasPressedThisFrame){ showJournal=!showJournal; showCouncil=false; page=0; }
+                if(showJournal && k.pageDownKey.wasPressedThisFrame && (page+1)*4<w.FieldNotes.Count) page++;
+                if(showJournal && k.pageUpKey.wasPressedThisFrame && page>0) page--;
                 if(k.homeKey.wasPressedThisFrame) view.Follow=avatar;
                 var dir=new Vector3(k.rightArrowKey.isPressed?1:k.leftArrowKey.isPressed?-1:0,0,
                     k.upArrowKey.isPressed?1:k.downArrowKey.isPressed?-1:0);
@@ -83,6 +88,13 @@ namespace Aldermere.Town.Scene
             var w=town.World;
             var r=w.EstateRegion;
             if(r==null) return;
+            if(showJournal)
+            {
+                var notes=w.FieldNotes.AsEnumerable().Reverse().Skip(4*page).Take(4);
+                string body=w.FieldNotes.Count==0?"Press I at the gate, forge or letter office to investigate.":string.Join("\n",notes);
+                GUI.Box(new Rect((Screen.width-700)/2,Screen.height-240,700,150),
+                    "Discoveries   •   Page "+(page+1)+"   •   Page Up / Page Down\n\n"+body);
+            }
             if(showCouncil && r.Councils.TryGetValue("C01",out var c))
             {
                 var last=r.Works.LastOrDefault();
@@ -97,7 +109,7 @@ namespace Aldermere.Town.Scene
             }
             GUI.Box(new Rect((Screen.width-540)/2,Screen.height-82,540,74),
                 $"Traveller   •   {w.Stop}   •   {w.Count("traveller","meal")} meals   •   {w.Count("traveller",World.Copper)}c   •   {r.List.Count-r.Deaths+w.Children.Count+w.People.Count} residents\n"+
-                "Arrows walk   /   T talk   /   G give   /   B buy   /   N council   /   Home follow\n"+
+                "Arrows walk  ·  T talk  ·  G give  ·  B buy  ·  I investigate  ·  J notes  ·  N council\n"+
                 (r.News.LastOrDefault()??"Old Ford • West road"));
         }
     }

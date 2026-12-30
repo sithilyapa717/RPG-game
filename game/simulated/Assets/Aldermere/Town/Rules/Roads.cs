@@ -60,7 +60,8 @@ namespace Aldermere.Town
                 foreach(var c in area)
                 {
                     if(c.Death!=0 || c.Age<18 || !Free(c)) continue;
-                    if(c.Debt>0 && c.Coins>0){ c.Debt--; c.Coins--; Treasury++; }
+                    ThinkDay(c);
+                    if(c.Death!=0) continue;
                     if(Roll(c.Id,22,1000)>=(c.Bandit?100:4)) continue;
                     var victim=area[Roll(c.Id,23,area.Count)];
                     var witness=Roll(c.Id,24,2)==0?null:area[Roll(c.Id,25,area.Count)];

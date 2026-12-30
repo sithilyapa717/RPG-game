@@ -9,6 +9,32 @@ namespace Aldermere.Town
         public string Stop="gate", Destination="";
         public float Walked;
         public Dictionary<string,int> Rapport=new Dictionary<string,int>();
+        public List<string> FieldNotes=new List<string>();
+        public HashSet<string> ReadRecords=new HashSet<string>();
+        public string Investigate()
+        {
+            if(EstateRegion==null || Destination!="") return "Finish walking first.";
+            if(Stop!="office" && Stop!="forge" && Stop!="gate") return "Try the letter office, forge or west gate.";
+            foreach(var w in EstateRegion.Works)
+            for(int i=0;i<w.History.Count;i++)
+            {
+                var e=w.History[i];
+                string source=e.Event.StartsWith("Lost") || e.Event=="Recovered"?"gate":
+                    w.Kind=="Blade" && i==0?"forge":"office";
+                string key=w.Id+"/"+i;
+                if(source!=Stop || !ReadRecords.Add(key)) continue;
+                var actor=EstateRegion.Residents[e.Actor];
+                string action=e.Event;
+                foreach(string prefix in new[]{"Learned from ","Inherited from "})
+                    if(action.StartsWith(prefix) && EstateRegion.Residents.TryGetValue(action.Substring(prefix.Length),out var teacher))
+                        action=prefix+teacher.Name;
+                string line="Day "+e.Day+" • "+w.Title+" • "+actor.Name+" • "+action;
+                FieldNotes.Add(line);
+                return line;
+            }
+            return "No unread records here.";
+        }
+
         public void StartEstate(string folder,int seed)
         {
             SetUpHomes(folder);

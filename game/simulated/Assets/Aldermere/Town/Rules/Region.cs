@@ -64,8 +64,7 @@ namespace Aldermere.Town
             {
                 if(work.Kind!="Blade" || work.Holder!=c.Id) continue;
                 var bearer=heirs.OrderByDescending(x=>x.Skill).FirstOrDefault();
-                work.Holder=bearer?.Id;
-                if(bearer!=null) ApplyWork(bearer,work);
+                PassRelic(work,c,bearer,cause);
             }
             for(int i=0;i<heirs.Count;i++)
             {

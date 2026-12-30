@@ -19,8 +19,38 @@ static class PlanningChecks
         return r;
     }
 
+    static void Choices()
+    {
+        var r=EstateChecks.New();
+        var actor=r.Areas["C01"].First(x=>x.Age>=21 && x.Job=="porter");
+        var friend=r.Areas["C01"].First(x=>x.Age>=21 && x.Id!=actor.Id);
+        r.Days=1;
+        actor.Intelligence=98;
+        actor.Coins=actor.Food=actor.Savings=0;
+        actor.Friend=friend.Id; actor.Trust=99; actor.Hunger=2;
+        r.Reserve=0; r.Markets[actor.Area].Stored=0;
+        r.Consider(actor);
+        Expect(actor.Agenda.First()=="ask friend","choose help");
+        friend.Food=0;
+        r.ThinkDay(actor);
+        Expect(actor.Avoid=="ask friend" && actor.Agenda.Count==0,"learn from refusal");
+        r.Days++; r.Reserve=2;
+        r.ThinkDay(actor);
+        Expect(actor.Food==1 && r.Reserve==1,"replan for relief");
+        r.Days++; r.ThinkDay(actor);
+        Expect(actor.Hunger==0 && actor.Food==0 && r.Consumed==1,"consume relief");
+        r.Days++; actor.Debt=2; r.Treasury=4;
+        long money=r.Money();
+        r.ThinkDay(actor);
+        Expect(actor.Coins==2 && actor.Agenda.Single()=="repay loan","earn wages");
+        r.Days++; r.ThinkDay(actor);
+        Expect(actor.Debt==0 && money==r.Money(),"settle debt");
+        Console.WriteLine(string.Join(" | ",actor.Diary));
+    }
+
     public static void Run()
     {
+        Choices();
         var slow=new Citizen{Intelligence=20};
         var sharp=new Citizen{Intelligence=90};
         int low=0,high=0;
@@ -67,7 +97,35 @@ static class PlanningChecks
         r.Die(owner,"work accident");
         Expect(blade.Creator==owner.Id && blade.Holder!=null && blade.Holder!=owner.Id &&
             r.Residents[blade.Holder].Scouting+r.Residents[blade.Holder].Defence>=blade.Strength,"blade succession");
+        var heir=r.Residents[blade.Holder];
+        r.Die(heir,"expedition");
+        var rescuer=r.Areas[heir.Area].First(x=>x.Age>=18 && x.Death==0 && x.ReturnDay==0 && x.ProjectDue==0 && x.DrainUntil<=r.Days && x.Health>=50 && x.Jail<=r.Days);
+        Expect(blade.Holder==null && r.Recover(rescuer,blade) && !r.Recover(rescuer,blade),"recover once");
+        Expect(blade.History.Count==4 && blade.Creator==owner.Id,"provenance");
+        var art=r.Works.Single(x=>x.Creator==makers[2].Id);
+        var successor=r.Residents[art.Teachers[1]];
+        successor.Mastery=80;
+        r.Die(makers[2],"age");
+        int taught=art.Students;
+        for(int i=0;i<30;i++) r.Step();
+        Expect(art.Students>taught && art.History.Last().Event=="Learned from "+successor.Id,"teacher succession");
         Expect(r.Money()==cash,"inheritance balance");
+        var town=Program.New();
+        town.EstateRegion=r;
+        town.Stop="forge"; town.Investigate();
+        town.Stop="gate"; town.Investigate(); town.Investigate();
+        town.Stop="office";
+        for(int i=0;i<50;i++) town.Investigate();
+        Expect(town.FieldNotes.Count==r.Works.Sum(x=>x.History.Count),"discoverable provenance");
+        var file=System.IO.Path.GetTempFileName();
+        try
+        {
+            town.Save(file);
+            var replay=World.Load(file);
+            Expect(replay.FieldNotes.SequenceEqual(town.FieldNotes) && replay.Investigate()=="No unread records here." &&
+                replay.EstateRegion.Works.Single(x=>x.Id==blade.Id).Holder==rescuer.Id,"saved history");
+        }
+        finally { System.IO.File.Delete(file); System.IO.File.Delete(file+".new"); }
         for(int i=90;i<365;i++) active.Step();
         Console.WriteLine($"Natural projects {active.Trials} finished {active.Works.Count} failed {active.Failures}");
     }

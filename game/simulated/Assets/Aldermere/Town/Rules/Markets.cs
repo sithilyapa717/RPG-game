@@ -132,17 +132,6 @@ namespace Aldermere.Town
 
         void Feed(Citizen c, Granary market)
         {
-            if(market.Stored==0 && c.Food==0 && c.Age>=18 && Free(c) && Roll(c.Id,411,100)<30)
-            {
-                ForestTrips++;
-                var town=Councils[c.Area];
-                if(Monsters && Roll(c.Id,412,1000)<town.Danger)
-                {
-                    Hurt(c,"forest encounter",8);
-                    if(c.Death!=0) return;
-                }
-                else if(Roll(c.Id,413,100)<60){ c.Food+=2; Harvest+=2; Foraged+=2; }
-            }
             var donor=market.Stored>0?null:c.Food>0?c:Homes[c.Home].Find(x=>x.Food>0);
             if(market.Stored>0 || donor!=null)
             {

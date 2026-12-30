@@ -8,7 +8,7 @@ The current playable entry is Assets/Scenes/Neighbourhood.unity. Use Play in the
 
 Use Right Arrow from the gate to reach the main street. At junction a go north for the smithy, or continue east to b and go north to the food shop. Arrows follow world directions, including diagonals. Each press commits to a road segment. Hold to continue. Locks and closed roads restrict movement. WASD pans, Q and E turn, the wheel zooms and Home follows your traveller again.
 
-At a stop press T to speak to an awake resident, G to give one of six meals or B to buy from an available trader or cook with spare food. Select a resident to prefer them for conversation or gifts. Traveller purchases cost the local meal price and start from 20 copper. Gifts affect inventory and a simple rapport score. The message line reports outcomes. Save and load use estate-v5.save, leaving the earlier file untouched. No conversion of old saves is provided.
+Press I at the forge, gate or letter office to investigate discoveries. J opens the journal. At a stop press T to speak to an awake resident, G to give one of six meals or B to buy from an available trader or cook with spare food. Select a resident to prefer them for conversation or gifts. Traveller purchases cost the local meal price and start from 20 copper. Gifts affect inventory and a simple rapport score. The message line reports outcomes. Save and load use estate-v6.save, leaving the earlier file untouched. No conversion of old saves is provided.
 
 ## What runs
 

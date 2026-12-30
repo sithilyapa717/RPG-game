@@ -12,7 +12,7 @@ namespace Aldermere.Town
         public bool HealingArt,WardArt;
     }
 
-    public sealed class Creation
+    public sealed partial class Creation
     {
         public string Id,Title,Kind,Creator,Area,Model,Holder,Effect;
         public int Day,Quality,Students,Strength;
@@ -80,6 +80,7 @@ namespace Aldermere.Town
             var work=new Creation{Id=id,Title=idea+" of "+c.Name,Creator=c.Id,Kind=kind,Area=c.Area,
                 Day=Days,Quality=quality,Holder=c.Id,Model=model,Effect=effect,
                 Strength=(kind=="Blade"?6:2)+Math.Max(0,quality-75)/5};
+            RegisterWork(work,c);
             Works.Add(work); c.KnownWork=id;
             c.Intention="Demonstrate "+work.Title;
             ApplyWork(c,work);
@@ -89,6 +90,9 @@ namespace Aldermere.Town
 
         static void ApplyWork(Citizen c,Creation work)
         {
+            if(work.Aspect=="Pathfinding" || work.Aspect=="Vanguard") c.Scouting+=2;
+            if(work.Aspect=="Escort" || work.Aspect=="Oathsteel") c.Defence+=2;
+            if(work.Aspect=="Restoration") c.Insight=Math.Min(12,c.Insight+2);
             if(work.Effect=="expedition survival") c.Defence+=work.Strength;
             if(work.Effect=="expedition avoidance") c.Scouting+=work.Strength;
             if(work.Effect=="treatment capacity") c.HealingArt=true;
@@ -113,17 +117,7 @@ namespace Aldermere.Town
                     BeginWork(c,c.Job=="smith"?"Blade":c.Job=="warden"?"Spell":"Footwork");
             }
             if(!month) return;
-            foreach(var work in Works)
-            {
-                if(work.Kind=="Blade" || work.Students>=6) continue;
-                var teacher=Residents[work.Creator];
-                if(!Free(teacher)) continue;
-                var student=Areas[teacher.Area].FirstOrDefault(c=>c.Job==teacher.Job && c.Age>=18 &&
-                    c.KnownWork==null && Free(c) && c.Id!=teacher.Id);
-                if(student==null) continue;
-                student.KnownWork=work.Id; work.Students++;
-                ApplyWork(student,work);
-            }
+            foreach(var work in Works) ContinueTeaching(work);
         }
     }
 }

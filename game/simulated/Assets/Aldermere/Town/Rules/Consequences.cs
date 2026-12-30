@@ -105,6 +105,8 @@ namespace Aldermere.Town
                     return;
                 }
                 c.Skill=Math.Min(95,c.Skill+3); Victories++;
+                var relic=Works.FirstOrDefault(w=>w.LostAt==c.Area);
+                if(relic!=null && Roll(c.Id,681,100)<10+c.Skill/3) Recover(c,relic);
                 town.Danger=Math.Max(5,town.Danger-3);
                 int reward=Math.Min(3,Treasury);
                 Treasury-=reward; c.Coins+=reward;

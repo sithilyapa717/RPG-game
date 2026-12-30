@@ -12,6 +12,8 @@ static class Program
     }
     static void Main(string[] args)
     {
+        if(args.FirstOrDefault()=="season"){NetworkChecks.Season(args.Length>1?int.Parse(args[1]):120);return;}
+        if(args.FirstOrDefault()=="network"){NetworkChecks.Run();return;}
         if(args.FirstOrDefault()=="land"){LandChecks.Run();return;}
         if(args.FirstOrDefault()=="plans"){PlanningChecks.Run();return;}
         if(args.FirstOrDefault()=="decade"){EstateChecks.Decade(args.Length>1?int.Parse(args[1]):1459,args.Length>2?int.Parse(args[2]):10);return;}

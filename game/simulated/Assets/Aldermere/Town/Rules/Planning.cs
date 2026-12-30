@@ -38,6 +38,8 @@ namespace Aldermere.Town
             if(plots==0) return;
             var plan=new FloodPlan{Area=area,Lost=(plots*percent+99)/100,Start=Days,End=Days+90};
             Floods.Add(area,plan); Plans.Add(plan);
+            if(Haul?.Network==true && percent>=25 && Haul.Roads.ContainsKey(area))
+                Haul.CloseRoad(area,1440+percent*12);
             Tell("Flood in "+area+". Farmers are checking their fields.");
         }
 
@@ -59,7 +61,7 @@ namespace Aldermere.Town
             {
                 f.Decision="Recruit"; f.Ordered=hires;
             }
-            else if(Reserve>0)
+            else if(Reserve>0 && (Haul?.Network!=true || f.Area==LandSession.City))
             {
                 long food=Math.Min(Reserve,estimate*(long)growing*11);
                 Reserve-=food; Markets[f.Area].Stored+=food; Released+=food;

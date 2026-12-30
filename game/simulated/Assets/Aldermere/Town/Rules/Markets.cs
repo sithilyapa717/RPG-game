@@ -71,6 +71,7 @@ namespace Aldermere.Town
                 routes+=m.Merchants;
                 demand+=Math.Max(0,m.Population*14L-m.Stored);
             }
+            if(Haul?.Network==true) { AccountStocks(live); return; }
             // Send loaded carts first to districts below a fortnight of food.
             long capacity=routes*55L;
             // Municipal carts supplement regular routes when fewer than two days can move.
@@ -114,8 +115,13 @@ namespace Aldermere.Town
                 demand-=shortfall; trade-=sent; m.Stored+=sent;
             }
             Reserve+=trade;
+            AccountStocks(live);
+        }
+
+        void AccountStocks(int live)
+        {
             long cap=live*190L;
-            Surplus=Reserve+(Haul?.Cargo ?? 0)+(Haul?.Pack ?? 0);
+            Surplus=Reserve+(Haul?.InTransit ?? 0)+(Haul?.Cargo ?? 0)+(Haul?.Pack ?? 0);
             foreach(var m in Markets.Values) Surplus+=m.Stored;
             if(Surplus>cap)
             {

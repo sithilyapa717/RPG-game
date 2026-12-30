@@ -26,10 +26,14 @@ namespace Aldermere.Town
             remainder=total%60000000;
             while(minutes>0)
             {
-                int part=TripMinutes==0 ? minutes : Math.Min(minutes,NextEvent-Town.Now);
+                int part=TripMinutes==0 ? minutes : Math.Min(minutes,NextStop()-Town.Now);
                 if(part<=0) throw new InvalidOperationException("Freight schedule is behind the clock");
                 Town.Advance(part); minutes-=part;
-                if(TripMinutes>0 && Town.Now==NextEvent) MarketEvent();
+                if(Network) Arrivals();
+                if(TripMinutes>0 && Town.Now==NextEvent)
+                {
+                    if(Network) Exchange(); else MarketEvent();
+                }
             }
         }
         public void Save(string file) => World.WriteState(file,this);

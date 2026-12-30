@@ -29,17 +29,25 @@ namespace Aldermere.Land
         bool journal;
         int departed, beforeDelivered;
         Vector2 newsScroll;
-        string FileName => System.IO.Path.Combine(Application.persistentDataPath,"land-v1.save");
+        string FileName => System.IO.Path.Combine(Application.persistentDataPath,"land-v2.save");
 
+        LandSession original;
+        Vector3 originalPosition;
+        Quaternion originalRotation;
+        bool originalFlying;
+        string folder;
+        EstateRoad[] graph;
         void Start()
         {
             if(world==null || world.Map==null || time==null || walker==null) { enabled=false; return; }
-            var folder=System.IO.Path.Combine(Application.streamingAssetsPath,"Town");
+            folder=System.IO.Path.Combine(Application.streamingAssetsPath,"Town");
             var session=new LandSession(folder,1459);
-            session.Connect(world.Map.Route(LandSession.Village,LandSession.City).Length);
+            graph=world.Map.Roads.Values.Select(p=>new EstateRoad{From=p.Id,To=p.To,Metres=p.Length}).ToArray();
+            session.MapEstate(graph);
             // Honour the designed scene start. Town begins at 06:00.
             session.AdvanceSeconds(System.Math.Max(0,((time.day-1)*24+time.hour-6)*3600d));
             time.Bind(session);
+            gameObject.AddComponent<EstateView>().carriage=this;
         }
 
         void Update()
@@ -55,9 +63,11 @@ namespace Aldermere.Land
             if(look<=0) { look=.25f; Locate(); }
             if(k==null) return;
             if(k.jKey.wasPressedThisFrame) { journal=!journal; menu=false; newsScroll=Vector2.zero; }
+            if(k.f8Key.wasPressedThisFrame) { ToggleTrial(); return; }
+            if(k.yKey.wasPressedThisFrame && journal) time.Later(24);
             if(k.tKey.wasPressedThisFrame) time.Later(1);
-            if(k.f5Key.wasPressedThisFrame) Store(false);
-            if(k.f9Key.wasPressedThisFrame) Store(true);
+            if(k.f5Key.wasPressedThisFrame && original==null) Store(false);
+            if(k.f9Key.wasPressedThisFrame && original==null) Store(true);
             if(here==null) menu=false;
             else if(k.cKey.wasPressedThisFrame) { menu=!menu; journal=false; }
             if(k.hKey.wasPressedThisFrame && !menu)
@@ -72,6 +82,28 @@ namespace Aldermere.Land
             }
         }
         void Locate() => here=world.Map.PlaceAt(world.True(walker.transform.position),1.4f);
+
+        void ToggleTrial()
+        {
+            walker.enabled=false;
+            if(original==null)
+            {
+                original=time.Session;
+                originalPosition=world.True(walker.transform.position); originalRotation=walker.transform.rotation;
+                originalFlying=walker.flying;
+                time.Bind(LandSession.FloodTrial(folder,graph));
+                var p=world.Map.Places[LandSession.Village].At-world.Origin;
+                p.y=world.Ground(p)+walker.clearance; walker.transform.position=p; walker.flying=false;
+                notice="Flood trial. T advances an hour, Y advances a day.";
+            }
+            else
+            {
+                time.Bind(original); original=null;
+                walker.transform.SetPositionAndRotation(originalPosition-world.Origin,originalRotation);
+                walker.flying=originalFlying; notice="Returned to the main estate.";
+            }
+            walker.enabled=true; Locate(); journal=true; menu=false; newsScroll=Vector2.zero;
+        }
 
         void Store(bool load)
         {
@@ -116,7 +148,7 @@ namespace Aldermere.Land
         {
             if(Road==null) return;
             int passed=time.Session.Town.Now-departed;
-            notice=$"Trip took {passed/60} h {passed%60} min. Millbrook delivered {time.Session.Delivered-beforeDelivered} rations.";
+            notice=$"Trip took {passed/60} h {passed%60} min. Estate delivered {time.Session.Delivered-beforeDelivered} rations.";
             Road=null; world.Riding=null; time.Rate=normalRate; time.running=wasRunning;
             var p=walker.transform.position; p.y=world.Ground(p)+walker.clearance;
             walker.transform.position=p; walker.enabled=true; Locate();
@@ -179,14 +211,14 @@ namespace Aldermere.Land
             float width=Mathf.Min(510,w-24);
             GUI.Box(new Rect(12,80,width,144),"");
             GUILayout.BeginArea(new Rect(24,86,width-24,134));
-            string summary="J   Estate journal";
+            string summary=original==null?"J   Journal    F8   Trial":"TRIAL    F8 return";
             if(here!=null && region.Areas.TryGetValue(here.Id,out var people))
             {
-                int locals=here.Id==LandSession.City ? town.People.Count+town.Children.Count-town.LocalDeaths : 0;
+                int locals=town.People.Count(p=>p.Id.StartsWith(here.Id+"-"))+town.Children.Count(c=>c.Died==0 && c.Id.StartsWith(here.Id+"-"));
                 summary+="     "+(people.Count(c=>c.Death==0)+locals)+" residents     "+region.Markets[here.Id].Stored+" rations";
             }
             GUILayout.Label(summary);
-            GUILayout.Label(session.Dispatch);
+            GUILayout.Label(session.Network ? session.Contracts+" contracts    "+session.InTransit+" rations moving    "+session.Competing+" contested" : session.Dispatch);
             string job=session.Pack>0 ? "H   Deliver 12 rations in Aldermere" : here?.Id==LandSession.Village ? "H   Collect 12 rations for Aldermere" : "Freight available in Millbrook";
             GUILayout.Label($"{session.Purse} copper     {job}");
             if(here!=null && region.Floods.TryGetValue(here.Id,out var flood) && flood.Lost>flood.Repaired)
@@ -198,13 +230,7 @@ namespace Aldermere.Land
             GUI.Box(new Rect(12,228,width,height),"");
             GUILayout.BeginArea(new Rect(24,236,width-24,height-16));
             newsScroll=GUILayout.BeginScrollView(newsScroll);
-            GUILayout.Label($"Millbrook to Aldermere     {session.Delivered+session.HandDelivered} delivered     {session.Held} held departures");
-            if(session.Driver!=null)
-            {
-                var driver=region.Residents[session.Driver];
-                string phase=session.Returning ? "rest and return" : session.Cargo+" rations on the road";
-                GUILayout.Label($"{driver.Name}    {phase}    {session.NextEvent-town.Now} min left");
-            }
+            DrawReport(session);
             if(here!=null && region.Councils.TryGetValue(here.Id,out var council))
                 GUILayout.Label(here.Name+" council    "+council.Last);
             GUILayout.Label("Estate news    "+region.Births+" births    "+region.Deaths+" deaths outside Old Ford");
@@ -213,6 +239,43 @@ namespace Aldermere.Land
             for(int i=town.Log.Count-1;i>=Mathf.Max(0,town.Log.Count-12);i--) GUILayout.Label(town.Log[i]);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
+        }
+
+        int reportMinute=-1;
+        LandSession reportOwner;
+        string census,distress;
+        void DrawReport(LandSession session)
+        {
+            var town=session.Town;
+            var r=town.EstateRegion;
+            if(reportMinute!=town.Now || reportOwner!=session)
+            {
+                reportMinute=town.Now; reportOwner=session;
+                int alive=r.List.Count-r.Deaths+town.People.Count+town.Children.Count-town.LocalDeaths;
+                var hungry=r.List.Where(c=>c.Death==0 && c.Hunger>0).ToList();
+                census=$"{alive:N0} living     {hungry.Count} hungry outside the detailed households     {session.Carts.Count} drivers away";
+                distress=string.Join("   ",hungry.GroupBy(c=>c.Area).OrderByDescending(g=>g.Count()).Take(4)
+                    .Select(g=>world.Map.Places[g.Key].Name+" "+g.Count()));
+            }
+            GUILayout.Label(original==null?"F8   Try a separate Millbrook flood     Y   Advance a day":"F8   Return to main estate     Y   Advance a day     Saving off");
+            GUILayout.Label(census);
+            if(distress!="") GUILayout.Label("Hunger     "+distress);
+            GUILayout.Label($"{session.Trips} arrivals    {session.Raids} raids    {session.Patrols} watches    {session.Shared} gifts");
+            GUILayout.Label($"{session.Delivered+session.HandDelivered} rations delivered    {session.ReliefRuns} relief trips");
+            if(here!=null)
+            {
+                string id=here.Id;
+                GUILayout.Label($"{here.Name}    Meal {r.LocalPrice(id)} copper    {session.Carts.Where(c=>c.To==id).Sum(c=>c.Load)} rations inbound");
+                if(session.Blocked(id)) GUILayout.Label("Road closed until "+Aldermere.Town.World.Stamp(session.Closures[id]));
+                foreach(var wagon in session.Carts.Where(c=>c.To==id && !c.Returning).OrderBy(c=>c.Due).Take(2))
+                    GUILayout.Label(r.Residents[wagon.Driver].Name+" from "+world.Map.Places[wagon.From].Name+"    "+wagon.Load+" rations in "+(wagon.Due-town.Now)+" min");
+                foreach(var c in r.Areas[id].Where(c=>c.Death==0 && c.Diary.Count>0).OrderByDescending(c=>c.Hunger).Take(4))
+                    GUILayout.Label(c.Name+"    "+c.Diary.Last());
+            }
+            GUILayout.Label("Incidents and responses");
+            for(int i=session.Incidents.Count-1;i>=Mathf.Max(0,session.Incidents.Count-8);i--) GUILayout.Label(session.Incidents[i]);
+            GUILayout.Label("Freight ledger");
+            for(int i=session.Bulletin.Count-1;i>=Mathf.Max(0,session.Bulletin.Count-6);i--) GUILayout.Label(session.Bulletin[i]);
         }
 
         string measuredFrom; readonly System.Collections.Generic.Dictionary<string, float> lengths = new System.Collections.Generic.Dictionary<string, float>();

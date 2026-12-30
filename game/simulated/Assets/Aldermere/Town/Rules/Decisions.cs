@@ -81,14 +81,14 @@ namespace Aldermere.Town
             c.Contact=null;
             if(food || debt)
             {
-                if(Treasury>=PriceIndex && c.Health>=65) Offer("carry goods",0,MoneyInHand,4);
-                if(c.Savings>=PriceIndex) Offer("withdraw savings",0,MoneyInHand,2);
+                if(Treasury>=LocalPrice(c.Area) && c.Health>=65) Offer("carry goods",0,MoneyInHand,4);
+                if(c.Savings>=LocalPrice(c.Area)) Offer("withdraw savings",0,MoneyInHand,2);
                 if(food)
                 {
                     if(market.Stored>0) Offer("buy food",MoneyInHand,FoodInHand,2);
                     if(c.Friend!=null && c.Trust>=35 && Residents[c.Friend].Area==c.Area)
                         Offer("ask friend",0,FoodInHand,Math.Max(1,9-c.Trust/15));
-                    if(Reserve>0) Offer("petition for relief",0,FoodInHand,5);
+                    if(AtReserve(c) && Reserve>0) Offer("petition for relief",0,FoodInHand,5);
                     Offer("seek forest food",0,FoodInHand,4+Councils[c.Area].Danger/10);
                     c.Contact=protect?child.Id:c.Id;
                     Offer("feed household",FoodInHand,Secured,1);
@@ -105,7 +105,7 @@ namespace Aldermere.Town
                 }
                 Offer("practice alone",0,Skilled,6);
             }
-            int start=(c.Coins>=PriceIndex?MoneyInHand:0)|(c.Food>0?FoodInHand:0);
+            int start=(c.Coins>=LocalPrice(c.Area)?MoneyInHand:0)|(c.Food>0?FoodInHand:0);
             c.Agenda=Route(start,goal,choices);
             c.NextThink=Days+30;
             if(c.Agenda.Count==0) return;
@@ -120,14 +120,14 @@ namespace Aldermere.Town
             switch(step)
             {
                 case "carry goods":
-                    if(Treasury<PriceIndex || c.Health<65) return false;
-                    Treasury-=PriceIndex; c.Coins+=PriceIndex; PaidWages+=PriceIndex; break;
+                    if(Treasury<LocalPrice(c.Area) || c.Health<65) return false;
+                    Treasury-=LocalPrice(c.Area); c.Coins+=LocalPrice(c.Area); PaidWages+=LocalPrice(c.Area); break;
                 case "withdraw savings":
-                    if(c.Savings<PriceIndex) return false;
-                    c.Savings-=PriceIndex; c.Coins+=PriceIndex; break;
+                    if(c.Savings<LocalPrice(c.Area)) return false;
+                    c.Savings-=LocalPrice(c.Area); c.Coins+=LocalPrice(c.Area); break;
                 case "buy food":
-                    if(c.Coins<PriceIndex || Markets[c.Area].Stored<1) return false;
-                    c.Coins-=PriceIndex; Treasury+=PriceIndex;
+                    if(c.Coins<LocalPrice(c.Area) || Markets[c.Area].Stored<1) return false;
+                    c.Coins-=LocalPrice(c.Area); Treasury+=LocalPrice(c.Area);
                     Markets[c.Area].Stored--; Surplus--; c.Food++; break;
                 case "ask friend":
                     if(c.Friend==null) return false;
@@ -136,7 +136,7 @@ namespace Aldermere.Town
                     donor.Food--; c.Food++; c.Trust=Math.Min(100,c.Trust+4);
                     Record(donor,"Shared food with "+c.Id); break;
                 case "petition for relief":
-                    if(Reserve<=0) return false;
+                    if(!AtReserve(c) || Reserve<=0) return false;
                     Reserve--; Surplus--; Released++; c.Food++; break;
                 case "seek forest food":
                     ForestTrips++;

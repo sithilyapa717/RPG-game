@@ -18,7 +18,7 @@ namespace Aldermere.Town
             if(EstateRegion==null) return;
             var r=EstateRegion;
             int before=Price["meal"];
-            int cost=r.PriceIndex;
+            int cost=r.LocalPrice("C01");
             if(r.Floods.Values.Any(f=>f.Reporter!=null && f.Observed-f.Repaired>=10)) cost++;
             Price["meal"]=System.Math.Max(1,cost);
             if(cost!=before) Note("Market meal price changed to "+cost+" copper.");

@@ -1,3 +1,7 @@
+# Phase 2 · Estate network
+
+The live Land scene now uses the whole estate. See [Estate network and stress trials](Estate%20network%20and%20stress%20trials.md) for current controls and results. The earlier single-road experiments below are retained in the land test suite.
+
 # Phase 2 · Land and livelihoods
 
 The first playable experiment uses the existing Land scene. Keep the old neighbourhood scene for isolated experiments. The two scenes have separate save slots. Land starts a fresh estate at 09:00, after running the household simulation from 06:00. F9 restores the manual land save.

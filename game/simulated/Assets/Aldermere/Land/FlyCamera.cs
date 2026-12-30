@@ -23,6 +23,7 @@ namespace Aldermere.Land
             v = (flying ? transform.rotation : Quaternion.Euler(0, yaw, 0)) * v; if (flying) { if (k.eKey.isPressed) v.y++; if (k.qKey.isPressed) v.y--; }
             var p = transform.position + Vector3.ClampMagnitude(v, 1) * ((flying ? flySpeed * (fast ? 5 : 1) : fast ? run : walk) * Time.unscaledDeltaTime);
             var world = LandWorld.Current; if (world != null && world.Map != null) { float ground = world.Ground(p) + clearance; p.y = flying ? Mathf.Max(p.y, ground) : ground; }
+            if(!flying && world && world.TryGetComponent<TownMarket>(out var market) && market.Blocked(p) && !market.Blocked(transform.position)) return;
             transform.position = p;
         }
     }

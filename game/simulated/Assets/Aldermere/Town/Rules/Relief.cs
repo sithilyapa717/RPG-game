@@ -22,7 +22,7 @@ namespace Aldermere.Town
         {
             var r=Town.EstateRegion;
             var warehouse=r.Markets[City];
-            var incoming=Carts.GroupBy(c=>c.To).ToDictionary(g=>g.Key,g=>g.Sum(c=>c.Load));
+            var incoming=Carts.Where(c=>!c.ToReserve).GroupBy(c=>c.To).ToDictionary(g=>g.Key,g=>g.Sum(c=>c.Load));
             var drivers=r.Areas[City].Where(c=>c.Job=="porter" && r.Available(c) && c.Hunger==0)
                 .OrderByDescending(c=>c.Loyalty).GetEnumerator();
             foreach(var id in r.Areas.Keys.OrderBy(k=>r.Markets[k].Stored/Math.Max(1,r.Areas[k].Count)))

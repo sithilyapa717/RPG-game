@@ -11,17 +11,36 @@ namespace Aldermere.Land
         public Carriage carriage;
         const int Limit=96;
         readonly List<Transform> bodies=new List<Transform>();
-        readonly List<(float distance,Vector3 position,string name,bool small,int color)> candidates=
-            new List<(float,Vector3,string,bool,int)>();
+        readonly List<(float distance,Vector3 position,string name,bool small,int color,string id)> candidates=
+            new List<(float,Vector3,string,bool,int,string)>();
         readonly Material[] fabric=new Material[5];
+        readonly GameObject[] designs=new GameObject[3];
+        TownMarket market;
+        readonly Dictionary<string,Vector3> last=new Dictionary<string,Vector3>();
         readonly Color[] colors={new Color(.14f,.38f,.46f),new Color(.43f,.39f,.23f),new Color(.46f,.25f,.37f),
             new Color(.85f,.25f,.11f),new Color(.96f,.64f,.19f)};
         float refresh;
         Vector3 eye;
         Transform nearest;
-        string description;
+        string description,personId,inspected;
+        LandSession inspecting;
+        void Update()
+        {
+            var key=UnityEngine.InputSystem.Keyboard.current;
+            if(key==null || !carriage || carriage.Road!=null) return;
+            if(inspecting!=carriage.time.Session) { inspected=null; inspecting=carriage.time.Session; }
+            if(key.iKey.wasPressedThisFrame) inspected=inspected==null?personId:null;
+        }
         void Start()
         {
+            market=GetComponent<TownMarket>();
+            int iDesign=0;
+            foreach(var model in new[]{"Villager","VillagerB","VillagerC"})
+            {
+                var art=Resources.Load<GameObject>("TownArt/"+model);
+                if(art) designs[iDesign]=art;
+                iDesign++;
+            }
             var shader=Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             if(!shader) { enabled=false; return; }
             for(int i=0;i<fabric.Length;i++) fabric[i]=new Material(shader){color=colors[i]};
@@ -34,6 +53,12 @@ namespace Aldermere.Land
         Transform Body()
         {
             var t=new GameObject("Resident").transform;
+            if(designs[0] && designs[1] && designs[2] && market && market.cloth[0])
+            {
+                foreach(var design in designs) Instantiate(design,t,false).SetActive(false);
+
+                bodies.Add(t); return t;
+            }
             foreach(var kind in new[]{PrimitiveType.Capsule,PrimitiveType.Sphere})
             {
                 var part=GameObject.CreatePrimitive(kind);
@@ -46,11 +71,11 @@ namespace Aldermere.Land
             }
             bodies.Add(t); return t;
         }
-        void Add(Vector3 at,string label,bool child,int color)
+        void Add(Vector3 at,string label,bool child,int color,string id)
         {
             float dx=eye.x-at.x, dz=eye.z-at.z;
             float dist=dx*dx+dz*dz;
-            if(dist<=85*85) candidates.Add((dist,at,label,child,color));
+            if(dist<=85*85) candidates.Add((dist,at,label,child,color,id));
         }
         Vector3 CartPosition(Convoy c,LandSession session)
         {
@@ -85,16 +110,24 @@ namespace Aldermere.Land
                 foreach(var p in session.Locals(place.Id))
                 {
                     Vector3 at=place.At+new Vector3(p.X,0,p.Z)*place.Radius;
+                    string action=p.Action;
+                    if(MarketQuarter.Place(p,session.Town.Clock+session.Second/60,out float x,out float z,out var task))
+                    {
+                        at=new Vector3(x,0,z); action=task;
+                    }
+                    else if(MarketQuarter.Contains(at.x,at.z)) at.z=MarketQuarter.North-42;
                     if(Mathf.Abs(at.x-eye.x)>85 || Mathf.Abs(at.z-eye.z)>85) continue;
-                    Add(at,p.Name+"   "+p.Action,p.Small,p.Hungry?3:p.Id[p.Id.Length-1]%3);
+                    Add(at,p.Name+"   "+action,p.Small,p.Hungry?3:p.Id[p.Id.Length-1]%3,p.Id);
                 }
             }
             foreach(var c in session.Carts)
             {
                 var person=session.Town.EstateRegion.Residents[c.Driver];
-                if(person.Death==0) Add(CartPosition(c,session),person.Name+"   "+(c.Returning?"Returning home":c.Load+" rations"),false,4);
+                if(person.Death==0) Add(CartPosition(c,session),person.Name+"   "+(c.Returning?"Returning home":c.Load+" rations"),false,4,person.Id);
             }
-            nearest=null;
+            nearest=null; personId=null;
+            var cam=Camera.main;
+            float best=float.MaxValue;
             int i=0;
             foreach(var item in candidates.OrderBy(x=>x.distance).Take(Limit))
             {
@@ -104,18 +137,67 @@ namespace Aldermere.Land
                 pos.y=world.Ground(pos);
                 t.position=pos; t.name=item.name;
                 t.localScale=Vector3.one*(item.small ? .66f : 1f);
-                t.GetChild(0).GetComponent<Renderer>().sharedMaterial=fabric[item.color];
-                if(i==0 && item.distance<144) {nearest=t; description=item.name;}
+                uint key=MarketQuarter.Key(item.id);
+                bool imported=t.childCount==3;
+                if(imported)
+                {
+                    int model=(int)(key%3);
+                    for(int j=0;j<3;j++) t.GetChild(j).gameObject.SetActive(j==model);
+                    t.GetChild(model).GetComponentInChildren<Renderer>().sharedMaterial=market.cloth[item.color==4?2:item.color];
+                }
+                else t.GetChild(0).GetComponent<Renderer>().sharedMaterial=fabric[item.color];
+                Vector3 direction=last.TryGetValue(item.id,out var old)?item.position-old:Vector3.zero;
+                direction.y=0;
+                t.rotation=direction.sqrMagnitude>.000001f ? Quaternion.LookRotation(direction) : Quaternion.Euler(0,key%360,0);
+                last[item.id]=item.position;
+                if(cam && item.distance<225)
+                {
+                    var screen=cam.WorldToViewportPoint(pos+Vector3.up);
+                    float score=Mathf.Abs(screen.x-.5f)+Mathf.Abs(screen.y-.5f)*.3f+item.distance*.0003f;
+                    if(screen.z>0 && screen.x>.02f && screen.x<.98f && screen.y>0 && screen.y<1 && score<best)
+                    { nearest=t; description=item.name; personId=item.id; best=score; }
+                }
                 i++;
             }
             for(;i<bodies.Count;i++) bodies[i].gameObject.SetActive(false);
         }
         void OnGUI()
         {
-            if(!nearest || !Camera.main || carriage.Road!=null) return;
+            if(!carriage || !Camera.main || carriage.Road!=null || carriage.time.Session==null) return;
+            if(inspected!=null)
+            {
+                var town=carriage.time.Session.Town;
+                var r=town.EstateRegion;
+                float width=Mathf.Min(344,Screen.width-18);
+                GUI.Box(new Rect(Screen.width-width-9,9,width,230),"Resident     I to close");
+                GUILayout.BeginArea(new Rect(Screen.width-width+3,36,width-24,196));
+                if(r.Residents.TryGetValue(inspected,out var c))
+                {
+                    GUILayout.Label($"{c.Name}    {c.Age}    {c.Job}");
+                    GUILayout.Label($"Health {c.Health}    Hunger {c.Hunger}    Food {c.Food}");
+                    GUILayout.Label($"Copper {c.Coins}    Savings {c.Savings}    Debt {c.Debt}");
+                    GUILayout.Label($"Household {c.Home}    {r.Homes[c.Home].Count(p=>p.Death==0)} living");
+                    GUILayout.Label(c.Death!=0?"Died from "+c.Cause:c.Intention??c.Purpose??c.Job);
+                    for(int i=c.Diary.Count-1;i>=Mathf.Max(0,c.Diary.Count-3);i--) GUILayout.Label(c.Diary[i]);
+                }
+                else if(town.ById.TryGetValue(inspected,out var p))
+                {
+                    GUILayout.Label(p.Name+"    "+p.Household);
+                    GUILayout.Label(town.Lives[p.Id].Activity??p.At);
+                    GUILayout.Label($"Health {town.Lives[p.Id].Health}    Fullness {p.Full}    Rest {p.Rest}");
+                }
+                else
+                {
+                    var child=town.Children.FirstOrDefault(k=>k.Id==inspected);
+                    if(child!=null) GUILayout.Label($"{child.Name}    {child.Age}    {child.Activity}    Health {child.Health}");
+                }
+                GUILayout.EndArea();
+                return;
+            }
+            if(!nearest) return;
             var point=Camera.main.WorldToScreenPoint(nearest.position+Vector3.up*2);
-            if(point.z<=0 || Screen.height-point.y<235) return;
-            GUI.Box(new Rect(point.x-140,Screen.height-point.y-25,280,24),description);
+            if(point.z<=0) return;
+            GUI.Box(new Rect(Screen.width/2f-180,Screen.height-86,360,28),"I   Inspect    "+description);
         }
     }
 }

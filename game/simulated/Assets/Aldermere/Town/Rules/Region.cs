@@ -75,6 +75,24 @@ namespace Aldermere.Town
             Loss(c,cause,killer);
             Tell(c.Name+" died from "+cause+". Living heirs "+heirs.Count);
         }
+        // Sample the opening population across waiting, pregnancy and recovery.
+        // Keep the same pair ordering and family interval as ordinary conception.
+        internal void OpenFamilies()
+        {
+            foreach(var c in List)
+            {
+                if(c.Partner==null || string.CompareOrdinal(c.Id,c.Partner)>=0 || c.Due>0) continue;
+                var p=Residents[c.Partner];
+                if(!Free(c) || !Free(p) || c.Age<20 || p.Age<20 || c.Age>42 || p.Age>45 ||
+                    c.Kin.Count>=6 || c.Health<75 || p.Health<75 || c.Hunger>0 || p.Hunger>0) continue;
+                int youngest=c.Kin.Where(id=>Residents[id].Age==0).Select(id=>Residents[id].Birthday).DefaultIfEmpty(0).Max();
+                if(youngest>0) { c.RestUntil=youngest; continue; }
+                int stage=Roll(c.Id,901,FamilyInterval(c,p)+270+365);
+                if(stage>=270) continue;
+                c.Due=1+stage; c.OtherParent=p.Id;
+            }
+        }
+
         void Family(Citizen c)
         {
             if(c.Due==0 && (c.Partner==null || string.CompareOrdinal(c.Id,c.Partner)>=0)) return;

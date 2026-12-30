@@ -20,11 +20,69 @@ static class NetworkChecks
     }
     static readonly EstateRoad[] Roads=File.ReadLines(System.IO.Path.Combine(Root,"LandPaths.txt"))
         .Select(l=>l.Split(',')).Where(a=>a[0]=="road").Select(Edge).ToArray();
-    static LandSession New()
+    static LandSession New(int seed=1459)
     {
-        var s=new LandSession(System.IO.Path.Combine(Root,"Town"),1459);
+        var s=new LandSession(System.IO.Path.Combine(Root,"Town"),seed);
         s.MapEstate(Roads);
         return s;
+    }
+    public static void Years(int seed,int years) => LandSession.Study(System.IO.Path.Combine(Root,"Town"),Roads,seed,years);
+    public static void Street()
+    {
+        var s=New(); s.AdvanceSeconds(10800);
+        Console.WriteLine("id,x,z,model,palette,scale");
+        foreach(var p in s.Locals("C01"))
+            if(MarketQuarter.Place(p,540,out var x,out var z,out _))
+                Console.WriteLine(FormattableString.Invariant($"{p.Id},{x-MarketQuarter.East},{z-MarketQuarter.North},{MarketQuarter.Key(p.Id)%3},{p.Id[p.Id.Length-1]%3},{(p.Small?.66:1)}"));
+    }
+    public static void Choices()
+    {
+        var s=New(); var r=s.Town.EstateRegion;
+        var household=r.Homes.Values.First(g=>g.Count(r.Available)>=1 && g.Any(c=>c.Age<6));
+        var parent=household.First(r.Available); var kid=household.First(c=>c.Age<6);
+        foreach(var other in household.Where(c=>c!=parent && c.Age>=18)) other.Health=30;
+        Check(!s.TakeShift(parent,600,5,8) && s.CareRefusals==1,"sole carer");
+        parent.Loyalty=90; kid.Hunger=2; kid.Food=0;
+        s.AidFamily(parent);
+        Check(kid.Food==1 && parent.Food==3,"family sharing");
+        var worker=r.List.First(c=>r.Available(c) && !r.Homes[c.Home].Any(p=>p.Age<6));
+        worker.Skill=0; worker.Temper=0; worker.Intelligence=95; worker.Debt=0;
+        Check(!s.TakeShift(worker,2400,95,1),"danger");
+        worker.Debt=worker.Coins+1;
+        Check(s.TakeShift(worker,900,41,1) && s.DebtShifts==1,"debt shift");
+        Console.WriteLine("Caregiving, risk, debt and family food passed.");
+    }
+    public static void Reserve()
+    {
+        var s=New(); var r=s.Town.EstateRegion;
+        var m=r.Markets["V03"]; m.Population=r.Areas["V03"].Count; m.Workers=20;
+        long start=r.Reserve;
+        long n=m.Population*120L+1000-m.Stored; m.Stored+=n; r.Reserve-=n;
+        s.CloseRoad("V03",1); s.Restock(); Check(s.Carts.Count==0,"blocked reserve");
+        s.AdvanceSeconds(60);
+        s.Restock(); var shipment=s.Carts.Single();
+        Check(shipment.ToReserve && s.InTransit==220 && r.Reserve==start-n,"grain really in transit");
+        s.AdvanceSeconds(shipment.Minutes*60);
+        Check(r.Reserve==start-n+220 && r.Surplus==r.Reserve+s.InTransit+r.Markets.Values.Sum(x=>x.Stored),"reserve receipt");
+        r.Markets["T01"].Stored+=4000000; r.Surplus+=4000000;
+        long protectedStock=r.Reserve;
+        s.AdvanceSeconds(86400);
+        Check(r.Spoiled>0 && r.Reserve>=protectedStock && r.Surplus==r.Reserve+s.InTransit+r.Markets.Values.Sum(x=>x.Stored),"protected store during glut");
+        Console.WriteLine("Reserve shipment arrived, balanced, and protected through spoilage.");
+    }
+    public static void Opening()
+    {
+        foreach(int seed in new[]{1459,4703,8821})
+        {
+            var game=New(seed); var r=game.Town.EstateRegion;
+            var pregnancies=r.List.Where(c=>c.Due>0).ToArray();
+            Check(pregnancies.All(c=>c.Due<=270 && c.RestUntil==0 && c.OtherParent==c.Partner && r.Residents[c.Partner].Partner==c.Id),"pregnancy");
+            Check(pregnancies.Select(c=>c.Partner).Intersect(pregnancies.Select(c=>c.Id)).Count()==0,"no duplicate pairs");
+            int due=pregnancies.Min(c=>c.Due);
+            game.AdvanceSeconds(due*86400);
+            Check(r.Births>0 && r.List.Count==15976+r.Births,"opening births");
+            Console.WriteLine($"Seed {seed}: {pregnancies.Length} opening pregnancies, first birth day {due}");
+        }
     }
     public static void Season(int days)
     {
@@ -54,6 +112,21 @@ static class NetworkChecks
         var roster=File.ReadLines(System.IO.Path.Combine(Root,"Town","Residents.csv")).Skip(1).Select(l=>l.Split(',')).ToDictionary(a=>a[0],a=>a[1]);
         foreach(var c in all.Where(c=>roster[c.Id]!=c.Area || c.X*c.X+c.Z*c.Z>1).Take(14)) Console.WriteLine($"{c.Id} {roster[c.Id]} vs {c.Area} {c.X} {c.Z}");
         Check(all.Length==16000 && all.Select(c=>c.Id).Distinct().Count()==16000 && all.All(c=>roster[c.Id]==c.Area && c.X*c.X+c.Z*c.Z<=1),"roster");
+        int streets=0,visible=0;
+        foreach(var p in all)
+        {
+            if(!MarketQuarter.Place(p,540,out var x,out var z,out _)) continue;
+            streets++;
+            if(Math.Abs(x-MarketQuarter.East)<9 && z>MarketQuarter.North-16 && z<MarketQuarter.North+15) visible++;
+            for(int m=0;m<1440;m+=5)
+            {
+                MarketQuarter.Place(p,m,out x,out z,out _);
+                double dx=Math.Abs(Math.IEEERemainder(x-MarketQuarter.East,16)), dz=Math.Abs(Math.IEEERemainder(z-MarketQuarter.North,16));
+                Check(Math.Min(dx,dz)<1.5,"street bounds");
+            }
+        }
+        Console.WriteLine($"Market quarter: {streets} residents, {visible} in the opening street.");
+        Check(streets>60 && visible>4,"visible town");
         s.AdvanceSeconds(6*3600);
         Check(s.Locals("C01").Zip(all.Where(c=>c.Area=="C01"),(a,b)=>a.X!=b.X).Any(x=>x),"day movement");
         var book=r.List.Where(c=>c.Job=="merchant" && r.Available(c)).Take(5).ToList();
@@ -136,7 +209,7 @@ static class NetworkChecks
         locals.Flood("V03",30);
         var before=vill.Sum(c=>c.Food);
         community.AdvanceSeconds(14400);
-        Check(community.Blocked("V03") && community.Shared==1 && kid.Food==1 && before==vill.Sum(c=>c.Food),"neighbour action");
+        Check(community.Blocked("V03") && community.Shared+community.FamilyGifts==1 && kid.Food==1 && before==vill.Sum(c=>c.Food),"neighbour action");
         Console.WriteLine(kid.Diary.Last());
         Check(!community.Carts.Any(c=>c.Legs.Contains("V03")) && community.Carts.Any(c=>c.To=="V03" && c.From!="C01"),"tributary trade survives main-road flood");
         community.AdvanceSeconds(86400*2);
@@ -145,9 +218,9 @@ static class NetworkChecks
         var trial=LandSession.FloodTrial(System.IO.Path.Combine(Root,"Town"),Roads);
         int initial=Hunger(trial);
         trial.AdvanceSeconds(3600);
-        Check(initial>0 && trial.Shared>0 && trial.Blocked("V03"),"trial response");
+        Check(initial>0 && trial.Shared+trial.FamilyGifts>0 && trial.Blocked("V03"),"trial response");
         trial.AdvanceSeconds(86400);
-        Console.WriteLine($"Flood trial: children hungry {initial}, neighbour gifts {trial.Shared}, next morning hungry {Hunger(trial)}.");
+        Console.WriteLine($"Flood trial: children hungry {initial}, neighbour gifts {trial.Shared+trial.FamilyGifts}, next morning hungry {Hunger(trial)}.");
         Check(Hunger(trial)<initial,"trial recovery");
         var sample=new Convoy{Depart=20,Due=120};
         Check(sample.Progress(0,0)==0 && sample.Progress(70,0)==.5f && sample.Progress(120,0)==1,"outbound position");

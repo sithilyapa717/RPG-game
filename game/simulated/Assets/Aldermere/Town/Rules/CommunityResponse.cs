@@ -15,6 +15,46 @@ namespace Aldermere.Town
 
     public sealed partial class LandSession
     {
+        public int CareRefusals,RiskRefusals,DebtShifts,FamilyGifts;
+        internal bool TakeShift(Citizen person,int minutes,int danger,int pay)
+        {
+            var r=Town.EstateRegion;
+            var home=r.Homes[person.Home];
+            bool care=home.Any(c=>c.Death==0 && (c.Age<6 || c.Health<40));
+            if(care && !home.Any(c=>c!=person && r.Available(c)) && minutes>180)
+            {
+                CareRefusals++;
+                r.RememberShock(person,"Stay home as sole carer");
+                return false;
+            }
+            int risk=Region.Estimate(person,danger,r.Roll(person.Id,904,81)-40);
+            int need=person.Debt>person.Coins ? 18 : 0;
+            int tolerance=30+person.Skill/3+person.Temper/5+pay*5+need;
+            // Danger is a district index. Escorts and road exposure reduce its weight.
+            int exposure=risk/3+Math.Min(20,minutes/240)+(100-person.Health)/3;
+            if(exposure>tolerance)
+            {
+                RiskRefusals++;
+                r.RememberShock(person,"Refuse dangerous haul");
+                return false;
+            }
+            if(need>0 && pay>0) DebtShifts++;
+            r.RememberShock(person,need>0 && pay>0?"Take freight work for debt":pay>0?"Take freight work":"Carry the grain levy");
+            return true;
+        }
+
+        internal void AidFamily(Citizen giver)
+        {
+            var r=Town.EstateRegion;
+            if(!r.Available(giver) || giver.Food<2 || giver.Hunger!=0 || giver.Loyalty<35) return;
+            var kin=r.Homes[giver.Home].Where(c=>c.Death==0 && c.Hunger>0 && c.Food==0 && !Away(c.Id))
+                .OrderByDescending(c=>c.Hunger+(c.Age<12?2:0)).FirstOrDefault();
+            if(kin==null) return;
+            giver.Food--; kin.Food++; FamilyGifts++; r.Aid++;
+            r.RememberShock(giver,"Save a ration for "+kin.Name);
+            r.RememberShock(kin,"Family food from "+giver.Name);
+        }
+
         public Dictionary<string,string> Watchmen=new Dictionary<string,string>();
         public int Patrols,Shared,Refusals;
         public Dictionary<string,int> WatchDuty=new Dictionary<string,int>();
@@ -77,6 +117,7 @@ namespace Aldermere.Town
             {
                 var area=pair.Value;
                 if(r.Markets[pair.Key].Stored>=area.Count) continue;
+                foreach(var giver in area) AidFamily(giver);
                 var helpers=area.Where(c=>r.Available(c) && c.Food>=3 && c.Loyalty>=55 && c.Hunger==0)
                     .OrderByDescending(c=>c.Food).ToArray();
                 int n=0;

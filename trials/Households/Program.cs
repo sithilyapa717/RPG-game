@@ -12,6 +12,11 @@ static class Program
     }
     static void Main(string[] args)
     {
+        if(args.FirstOrDefault()=="street"){NetworkChecks.Street();return;}
+        if(args.FirstOrDefault()=="years"){NetworkChecks.Years(int.Parse(args[1]),args.Length>2?int.Parse(args[2]):10);return;}
+        if(args.FirstOrDefault()=="choices"){NetworkChecks.Choices();return;}
+        if(args.FirstOrDefault()=="reserve"){NetworkChecks.Reserve();return;}
+        if(args.FirstOrDefault()=="opening"){NetworkChecks.Opening();return;}
         if(args.FirstOrDefault()=="season"){NetworkChecks.Season(args.Length>1?int.Parse(args[1]):120);return;}
         if(args.FirstOrDefault()=="network"){NetworkChecks.Run();return;}
         if(args.FirstOrDefault()=="land"){LandChecks.Run();return;}

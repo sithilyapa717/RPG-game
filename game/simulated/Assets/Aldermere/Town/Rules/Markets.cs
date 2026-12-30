@@ -125,13 +125,14 @@ namespace Aldermere.Town
             foreach(var m in Markets.Values) Surplus+=m.Stored;
             if(Surplus>cap)
             {
-                long waste=Math.Min(Reserve,Surplus-cap);
+                // Rotate emergency stores. Discard local excess before the protected twelve days.
+                long waste=Math.Min(Haul?.Network==true?Math.Max(0,Reserve-live*12L):Reserve,Surplus-cap);
                 Spoiled+=waste; Reserve-=waste; Surplus-=waste;
                 // Surplus stranded behind limited cart capacity must also spoil.
                 if(Surplus>cap)
                 foreach(var m in Markets.Values)
                 {
-                    long excess=Math.Max(0,m.Stored-m.Population*190L);
+                    long excess=Math.Max(0,m.Stored-m.Population*(Haul?.Network==true?170L:190L));
                     long discarded=Math.Min(excess,Surplus-cap);
                     m.Stored-=discarded; Spoiled+=discarded; Surplus-=discarded;
                     if(Surplus==cap) break;

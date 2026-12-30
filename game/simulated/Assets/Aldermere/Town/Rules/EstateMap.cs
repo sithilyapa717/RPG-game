@@ -13,7 +13,8 @@ namespace Aldermere.Town
     // A read-only projection of existing citizens. Never create a second population.
     public readonly struct MapResident
     {
-        public readonly string Id,Name,Area,Action;
+        public readonly string Id,Name,Area,Action,Home,Job;
+        public readonly bool Detailed;
         public readonly float X,Z;
         public readonly bool Small,Hungry;
         static uint Hash(string key)
@@ -23,9 +24,9 @@ namespace Aldermere.Town
             return h;
         }
         static float Offset(uint bits) => (bits%10001-5000f)/5000;
-        public MapResident(string id,string name,string area,string home,string activity,int minute,bool small,bool hungry)
+        public MapResident(string id,string name,string area,string home,string activity,int minute,bool small,bool hungry,string job=null)
         {
-            Id=id; Name=name; Area=area; Small=small; Hungry=hungry;
+            Home=home; Job=job; Detailed=job==null; Id=id; Name=name; Area=area; Small=small; Hungry=hungry;
             uint h=Hash(home), who=Hash(id), work=Hash(id+"work");
             int begin=420+(int)(who%120), end=960+(int)(who%150);
             float blend=Math.Max(0,Math.Min(1,Math.Min(minute-begin,end-minute)/40f));
@@ -57,6 +58,7 @@ namespace Aldermere.Town
             if(graph[Village].To!=City) throw new ArgumentException("Missing Millbrook road");
             Connect(graph[Village].Metres);
             Roads=graph;
+            r.OpenFamilies();
         }
 
         public IEnumerable<MapResident> Locals(string area)
@@ -68,7 +70,7 @@ namespace Aldermere.Town
                 if(c.Death!=0 || Away(c.Id)) continue;
                 string activity=c.Jail>region.Days ? "Detained" : c.DrainUntil>region.Days ? "Drain fields" :
                     c.Hunger>0 ? c.Purpose??"Find food" : Town.Clock<360 || Town.Clock>=1320 ? "Rest" : c.Intention??c.Job;
-                yield return new MapResident(c.Id,c.Name,area,c.Home,activity,Town.Clock,c.Age<12,c.Hunger>0);
+                yield return new MapResident(c.Id,c.Name,area,c.Home,activity,Town.Clock,c.Age<12,c.Hunger>0,c.Job);
             }
             // The detailed households include residents of F120 and Ironhold.
             foreach(var p in Town.People)

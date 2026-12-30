@@ -8,7 +8,7 @@ namespace Aldermere.Town
     {
         public string From,To,Driver,Merchant;
         public int Depart,Due,Minutes,Load;
-        public bool Returning,Checked;
+        public bool Returning,Checked,ToReserve;
         public float Progress(int now,double second)
         {
             double part=Math.Max(0,Math.Min(1,(now+second/60-Depart)/Math.Max(1,Due-Depart)));
@@ -50,9 +50,91 @@ namespace Aldermere.Town
                     if(cart.Load>0) { r.Markets[cart.From].Stored+=cart.Load; Post("Cart recovered at "+cart.From); }
                     Travelling.Remove(cart.Driver); Carts.RemoveAt(i); continue;
                 }
-                r.Markets[cart.To].Stored+=cart.Load; Delivered+=cart.Load; r.Carted+=cart.Load; Trips++;
-                Post(driver.Name+" delivered "+cart.Load+" from "+cart.From+" to "+cart.To);
+                if(cart.ToReserve) r.Reserve+=cart.Load;
+                else r.Markets[cart.To].Stored+=cart.Load;
+                Delivered+=cart.Load; r.Carted+=cart.Load; Trips++;
+                Post(driver.Name+" delivered "+cart.Load+" from "+cart.From+" to "+(cart.ToReserve?"the reserve":cart.To));
+                ReturnTrade(cart,driver);
                 cart.Load=0; cart.Returning=true; cart.Depart=Town.Now+720; cart.Due=cart.Depart+cart.Minutes;
+            }
+        }
+
+        // The charter collects an in-kind levy only after farms have a season in hand.
+        internal void Restock()
+        {
+            var r=Town.EstateRegion;
+            long missing=12L*(r.List.Count-r.Deaths)-r.Reserve-Carts.Where(c=>c.ToReserve).Sum(c=>(long)c.Load);
+            if(missing<=0) return;
+            int slots=r.Reserve<3L*(r.List.Count-r.Deaths)?64:24;
+            foreach(var pair in r.Markets.OrderByDescending(p=>p.Value.Stored-120L*p.Value.Population))
+            {
+                var m=pair.Value; string src=pair.Key;
+                if(m.Population==0 || m.Workers==0 || src==City || m.Stored<=120L*m.Population) continue;
+                var legs=PathBetween(src,City);
+                if(legs.Any(Blocked)) continue;
+                int minutes=(int)Math.Ceiling(new RidePlan(legs.Sum(k=>Roads[k].Metres),4,7,12).Hours*60);
+                int danger=legs.Max(k=>r.Councils[k].Danger);
+                var driver=r.Areas[src].Where(c=>r.Available(c) && c.Hunger==0)
+                    .OrderBy(c=>c.Job=="farmer" || c.Job=="herder").ThenByDescending(c=>c.Loyalty).FirstOrDefault(c=>TakeShift(c,minutes,danger,0));
+                if(driver==null) continue;
+                int amount=(int)Math.Min(220,Math.Min(missing,m.Stored-120L*m.Population));
+                if(amount<55 && amount<missing) continue;
+                var trip=new Convoy{Driver=driver.Id,From=src,To=City,ToReserve=true,Legs=legs,Load=amount,Depart=Town.Now,Due=Town.Now+minutes,Minutes=minutes};
+                m.Stored-=amount; missing-=amount;
+                Carts.Add(trip); Travelling.Add(driver.Id,trip);
+                if(--slots==0 || missing==0) break;
+            }
+        }
+
+        // Return trips create demand for repairs, lodging and replacement clothing.
+        void ReturnTrade(Convoy wagon,Citizen driver)
+        {
+            var r=Town.EstateRegion;
+            if(wagon.Merchant==null) return;
+            var shops=r.Areas[wagon.To];
+            if(shops.Count==0) return;
+            int start=r.Roll(driver.Id,914,shops.Count);
+            var merchant=r.Residents[wagon.Merchant];
+            var payer=driver.Coins>16 ? driver : merchant;
+            if(payer.Death!=0 || payer.Coins<10) return;
+            for(int i=0;i<shops.Count;i++)
+            {
+                var local=shops[(start+i)%shops.Count];
+                if(!r.Available(local) || local.Coins>=15 || local==payer) continue;
+                string job=local.Job;
+                if(job!="smith" && job!="weaver" && job!="farrier" && job!="innkeeper" && job!="porter" && job!="cook") continue;
+                int price=Math.Min(6,payer.Coins-6);
+                payer.Coins-=price; local.Coins+=price;
+                r.RememberShock(local,"Earned "+price+" copper serving "+driver.Name+"'s cart");
+                return;
+            }
+        }
+
+        void EmergencyGrain(string dest,long unmet,Dictionary<string,long> sources)
+        {
+            var r=Town.EstateRegion;
+            if(!ReliefEnabled || unmet<=0 || r.Markets[dest].Stored>=r.Areas[dest].Count*7L) return;
+            // Only requisition the immediate shortfall. Leave at least six weeks at source.
+            long inFlight=Carts.Where(c=>c.To==dest && !c.ToReserve).Sum(c=>(long)c.Load);
+            long gap=Math.Min(unmet,14L*r.Areas[dest].Count-r.Markets[dest].Stored-inFlight);
+            if(gap<=0) return;
+            foreach(var src in sources.Keys.Where(id=>id!=dest && sources[id]>0).OrderByDescending(id=>sources[id]).ToArray())
+            {
+                var legs=PathBetween(src,dest);
+                if(legs.Any(Blocked)) continue;
+                int minutes=(int)Math.Ceiling(new RidePlan(legs.Sum(k=>Roads[k].Metres),4,7,12).Hours*60);
+                foreach(var worker in r.Areas[src].Where(c=>r.Available(c) && c.Hunger==0).OrderByDescending(c=>c.Loyalty).Take(6))
+                {
+                    if(!TakeShift(worker,minutes,legs.Max(k=>r.Councils[k].Danger),0)) continue;
+                    int n=(int)Math.Min(220,Math.Min(gap,sources[src]));
+                    var cart=new Convoy{From=src,To=dest,Driver=worker.Id,Load=n,Legs=legs,
+                        Depart=Town.Now,Due=Town.Now+minutes,Minutes=minutes};
+                    Carts.Add(cart); Travelling.Add(worker.Id,cart); ReliefRuns++;
+                    sources[src]-=n; r.Markets[src].Stored-=n; gap-=n;
+                    r.Councils[dest].Last="Emergency grain requested from "+src;
+                    if(gap==0) return;
+                    if(sources[src]==0) break;
+                }
             }
         }
 
@@ -61,6 +143,7 @@ namespace Aldermere.Town
             Tomorrow();
             Neighbours();
             Relief();
+            Restock();
             var r=Town.EstateRegion;
             var traders=r.List.Where(c=>(c.Job=="merchant" || c.Job=="trader") && r.Available(c)).ToList();
             // Road users fund watch stations. Pay whole shifts so wardens can actually bid.
@@ -82,7 +165,7 @@ namespace Aldermere.Town
                 long target=pop*(exports?14L:60L);
                 if(available<target) needs[id]=target-available;
             }
-            foreach(var cart in Carts) if(needs.ContainsKey(cart.To)) needs[cart.To]-=cart.Load;
+            foreach(var cart in Carts) if(!cart.ToReserve && needs.ContainsKey(cart.To)) needs[cart.To]-=cart.Load;
             int count=Contracts;
             var used=new HashSet<string>();
             foreach(string dest in needs.Keys.OrderBy(id=>stock[id].Stored/Math.Max(1,r.Areas[id].Count)).ThenBy(id=>id,StringComparer.Ordinal).ToArray())
@@ -115,6 +198,7 @@ namespace Aldermere.Town
                         var buyer=customers[index++];
                         var quote=Quote(traders,dest+index,minutes,buyer.Coins-price-wage,used,buyer);
                         if(quote.Merchant==null) break;
+                        if(!TakeShift(driver,minutes,offer.Legs.Max(k=>r.Councils[k].Danger),wage)) { index--; continue; }
                         var trader=quote.Merchant; used.Add(trader.Id);
                         buyer.Coins-=price+wage+quote.Fee; seller.Coins+=price; driver.Coins+=wage; trader.Coins+=quote.Fee;
                         if(wardens.Length>0 && quote.Fee>1)
@@ -131,7 +215,7 @@ namespace Aldermere.Town
                     }
                     if(index>=customers.Length || needs[dest]<=0) break;
                 }
-                if(needs[dest]>0) TurnedAway++;
+                if(needs[dest]>0) { TurnedAway++; EmergencyGrain(dest,needs[dest],sources); }
             }
             Dispatch=(Contracts-count)+" grain contracts today. "+InTransit+" rations on the road.";
         }

@@ -6,7 +6,8 @@ namespace Aldermere.Town
 {
     public sealed partial class Region
     {
-        public int Robberies,Reports,Sentences,Aid,Harvest,Consumed;
+        public int Robberies,Reports,Sentences,Aid;
+        public long Harvest,Consumed;
         public Dictionary<string,List<Citizen>> Homes=new Dictionary<string,List<Citizen>>();
         public Dictionary<string,List<Citizen>> Areas=new Dictionary<string,List<Citizen>>();
         public void Register(Citizen c)
@@ -47,34 +48,14 @@ namespace Aldermere.Town
         }
         void Economy()
         {
-            long stock=Surplus;
-            Surplus=0;
+            Provision();
             foreach(var area in Areas.Values)
             {
-                foreach(var c in area)
-                {
-                    if(c.Death!=0) continue;
-                    if(Free(c) && c.Age>=18 && c.Age<70)
-                    {
-                        int crops=c.Job=="farmer" || c.Job=="herder"?7:0;
-                        stock+=crops; Harvest+=crops;
-                    }
-                }
-            }
-            foreach(var area in Areas.Values)
-            {
-                // Estate commons first, then family stores. Rotate the queue each day.
                 for(int i=0;i<area.Count;i++)
                 {
                     var c=area[(i+Days*73)%area.Count];
                     if(c.Death!=0) continue;
-                    var donor=stock>0?null:c.Food>0?c:Homes[c.Home].FirstOrDefault(x=>x.Food>0);
-                    if(stock>0 || donor!=null)
-                    {
-                        if(stock>0) stock--; else donor.Food--;
-                        Consumed++; c.Hunger=0; c.Health=Math.Min(100,c.Health+1);
-                    }
-                    else if(++c.Hunger>=4 && (c.Health-=5)<=0) Die(c,"hunger");
+                    Feed(c,Markets[c.Area]);
                 }
                 foreach(var c in area)
                 {
@@ -88,8 +69,7 @@ namespace Aldermere.Town
                     Road(c,victim,witness);
                 }
             }
-            Surplus=Math.Min(stock,(List.Count-Deaths)*21L);
-            Spoiled+=stock-Surplus;
+            if(Days%30==0) LabourMarket();
         }
         public long Surplus,Spoiled;
     }

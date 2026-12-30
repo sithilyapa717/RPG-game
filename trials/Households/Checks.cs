@@ -93,6 +93,7 @@ static class Checks
     {
         var w=Program.New();
         w.EnableSchools();
+        w.FundTestCohort();
         var walter=w.Children.Single(c=>c.Name=="Walter Weaver");
         var parent=walter.Parents.Single();
         w.AdvanceHomes(1);
@@ -115,11 +116,22 @@ static class Checks
 
         var poor=Program.New();
         poor.EnableSchools();
-        poor.Open(parent.Id,World.Copper,0);
-        poor.AdvanceHomes(1);
+        Require(World.Tuition==1200,"boarding price");
+        poor.AdvanceHomes(5*World.Day);
+        Require(poor.Children.All(c=>c.Terms==0) && poor.Children.Any(c=>c.Practice>0),"ordinary household route");
         Require(poor.Children.Single(c=>c.Id==walter.Id).Terms==0,"unaffordable");
+        var saved=Program.New();
+        saved.EnableSchools();
+        string purse="tuition:"+parent.Id;
+        saved.Open(purse,World.Copper,World.Tuition);
+        saved.AdvanceHomes(World.Cycle*World.Day);
+        var returning=saved.Children.Single(c=>c.Id==walter.Id);
+        Require(returning.Terms==2 && saved.Count(purse,World.Copper)==0 &&
+            saved.Count("Sword",World.Copper)==World.Tuition,"saved tuition paid once");
+        saved.Audit();
         var empty=Program.New();
         empty.EnableSchools();
+        empty.FundTestCohort();
         empty.Open("Sword","meal",0);
         empty.AdvanceHomes(1);
         Require(empty.Count("Sword",World.Copper)==0,"no boarding without food");

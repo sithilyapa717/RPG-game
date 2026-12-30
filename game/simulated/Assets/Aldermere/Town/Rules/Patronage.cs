@@ -18,10 +18,20 @@ namespace Aldermere.Town
         public void CourtScenario()
         {
             NoblePressure=RoyalOrder=true;
+            FundTestCohort();
             var ward=Children.Single(c=>c.Id=="C01-0001-3");
             ward.Preference="Mere";
             ward.Noble=true;
             ward.CrownWard=true;
+        }
+
+        public void FundTestCohort()
+        {
+            foreach(var c in Children.Where(x=>x.Age>=10 && x.Age<=17 && (x.Home=="C01-0001" || x.Home=="C01-0007")))
+            {
+                var p=c.Parents.First();
+                Open(p.Id,Copper,Count(p.Id,Copper)+Tuition);
+            }
         }
 
         static int Skill(Child c) => c.Campus=="Mere"?c.Magic:c.Sword;

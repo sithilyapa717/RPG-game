@@ -50,11 +50,14 @@ namespace Aldermere.Town
                 if(a!=null && b!=null && a!=b && a.Home==b.Home && a.Partner==null && b.Partner==null)
                 { a.Partner=b.Id; b.Partner=a.Id; }
             }
+            OpenMarkets();
         }
         public void Die(Citizen c,string cause="age",Citizen killer=null)
         {
             if(c.Death!=0) return;
             c.Death=Days+1; c.Health=0; Deaths++;
+            c.Coins+=c.Savings; c.Savings=0;
+            PassFarm(c);
             var heirs=c.Kin.Select(k=>Residents[k]).Where(x=>x.Death==0).ToList();
             if(c.Partner!=null && Residents[c.Partner].Death==0) heirs.Add(Residents[c.Partner]);
             for(int i=0;i<heirs.Count;i++)
@@ -81,9 +84,21 @@ namespace Aldermere.Town
                 Tell(child.Name+" born in "+child.Area);
             }
             else if(p!=null && Free(p) && Free(c) && Days>=c.RestUntil && c.Age>=20 && p.Age>=20 && c.Age<=42 && p.Age<=45 &&
-                c.Health>=75 && p.Health>=75 && c.Coins+p.Coins>=24 && c.Kin.Count<6 && Roll(c.Id,9,1500)==0)
+                c.Health>=75 && p.Health>=75 && c.Hunger==0 && p.Hunger==0 && c.Kin.Count<6 &&
+                Roll(c.Id,9,FamilyInterval(c,p))==0)
             { c.Due=Days+270; c.OtherParent=p.Id; }
         }
+        int FamilyInterval(Citizen a,Citizen b)
+        {
+            // Expected waiting time after recovery. Food security and work matter alongside cash.
+            int wait=1250;
+            if(a.Coins+b.Coins<24) wait+=320;
+            if(a.Debt+b.Debt>0 || a.GriefUntil>Days || b.GriefUntil>Days) wait+=600;
+            if(PriceIndex>=4) wait+=1200;
+            if(a.Plot!=0 || b.Plot!=0) wait-=180;
+            return wait;
+        }
+
         public void Step()
         {
             Days++;
@@ -98,10 +113,9 @@ namespace Aldermere.Town
                     c.Age++;
                     if(c.Age==18)
                     {
-                        c.Guardian=null;
-                        if(c.Job=="learner" || c.Job=="dependent") c.Job="labourer";
-                        c.Adventurer=Roll(c.Id,76,1000)<30;
+                        Graduate(c);
                     }
+                    if(c.Age==70) PassFarm(c);
                     if(c.Age>=105 || (c.Age>=65 && Roll(c.Id,21,1000)<(c.Age-64)*3)) { Die(c); continue; }
                 }
                 if(c.Betrothed!=null && c.Wedding<=Days) Wedding(c);
@@ -109,6 +123,6 @@ namespace Aldermere.Town
             }
             Economy();
         }
-        public long Money()=>List.Sum(x=>(long)x.Coins)+Treasury;
+        public long Money()=>List.Sum(x=>(long)x.Coins+x.Savings)+Treasury+SchoolFund+ForeignCoins;
     }
 }

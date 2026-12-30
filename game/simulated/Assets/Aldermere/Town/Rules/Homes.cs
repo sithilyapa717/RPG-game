@@ -17,7 +17,7 @@ namespace Aldermere.Town
     {
         public int Care, Comfort, Health=100, Water=90, Wellbeing=60, NextBreak, LastVisit=-1440;
         public int Supplied, Shared, Breaks, Visits, Sacrifices;
-        public string Activity;
+        public string Activity,Occupation;
         public List<Child> Children = new List<Child>();
     }
 
@@ -40,7 +40,11 @@ namespace Aldermere.Town
             if(Lives.Count!=People.Count) throw new InvalidDataException("Missing preference");
             foreach(var f in Table.Rows(folder,"Residents"))
             {
-                if(ById.ContainsKey(f[0]) && int.Parse(f[3])>=18) Adults.Add(f[0]);
+                if(ById.ContainsKey(f[0]) && int.Parse(f[3])>=18)
+                {
+                    Adults.Add(f[0]);
+                    Lives[f[0]].Occupation=f[6];
+                }
                 if(ById.ContainsKey(f[0]) || int.Parse(f[3])>=18) continue;
                 var parents=f.Skip(7).Where(ById.ContainsKey).Select(id=>ById[id])
                     .Where(p=>p.Household==f[2]).Distinct().ToList();

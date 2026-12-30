@@ -12,7 +12,7 @@ static class Program
     }
     static void Main(string[] args)
     {
-        if(args.FirstOrDefault()=="decade"){EstateChecks.Decade(args.Length>1?int.Parse(args[1]):1459);return;}
+        if(args.FirstOrDefault()=="decade"){EstateChecks.Decade(args.Length>1?int.Parse(args[1]):1459,args.Length>2?int.Parse(args[2]):10);return;}
         if(args.FirstOrDefault()=="compare"){EstateChecks.Compare();return;}
         if(args.FirstOrDefault()=="bench"){EstateChecks.Bench(args.Length>1?int.Parse(args[1]):1459);return;}
         if(args.FirstOrDefault()=="estate"){EstateChecks.Run();return;}
@@ -30,7 +30,7 @@ static class Program
             Console.WriteLine($"{p.Name,-18} health {l.Health,3}  fed self {p.Meals,3}  supplied {l.Supplied,3}  visits {l.Visits,3}  leisure {l.Breaks,3}  sacrifices {l.Sacrifices}  hunger ticks {p.HungryTicks}");
         }
         foreach(var c in w.Children)
-            Console.WriteLine($"{c.Name,-18} age {c.Age,2}  health {c.Health,3} meals {c.Meals,3} hunger ticks {c.HungryTicks,4}  {c.Preference} terms {c.Terms} returns {c.Returns} lessons {c.Lessons} skipped {c.Skipped} intellect {c.Intelligence} magic {c.Magic} sword {c.Sword} merit {c.Merit} tutorials {c.Tutorials}/{c.Invitations} last rank {c.LastRank} score {c.LastScore} at {(c.Campus==""?"home":c.Campus)} care by {string.Join(" and ",c.Parents.Select(p=>p.First))}");
+            Console.WriteLine($"{c.Name,-18} age {c.Age,2}  health {c.Health,3} meals {c.Meals,3} hunger ticks {c.HungryTicks,4}  {c.Preference} practice {c.Practice} {c.Apprenticeship} terms {c.Terms} returns {c.Returns} lessons {c.Lessons} skipped {c.Skipped} intellect {c.Intelligence} magic {c.Magic} sword {c.Sword} merit {c.Merit} tutorials {c.Tutorials}/{c.Invitations} last rank {c.LastRank} score {c.LastScore} at {(c.Campus==""?"home":c.Campus)} care by {string.Join(" and ",c.Parents.Select(p=>p.First))}");
         foreach(var c in w.Children.Where(x=>x.Missing || x.Bereaved))
             Console.WriteLine($"{c.Name} guardian {c.Guardian?.Name??"none"} distress {c.Distress} memories {string.Join(", ",c.Memories.Select(m=>m.Minute+" "+m.Event))}");
         Console.WriteLine($"Tutorials reassigned by patrons {w.Displacements}");

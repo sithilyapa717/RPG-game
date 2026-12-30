@@ -7,6 +7,8 @@ namespace Aldermere.Town
     public sealed class Citizen
     {
         public string Id,Name,Home,Area,Job,A,B,Partner;
+        public bool Bandit;
+        public int Debt,Jail;
         public int Age,Birthday,Coins,Due,RestUntil,Death,Food=4,Hunger,Health=100;
         public List<string> Kin=new List<string>();
     }
@@ -36,7 +38,9 @@ namespace Aldermere.Town
             {
                 var c=new Citizen{Id=f[0],Name=f[4],Age=int.Parse(f[3]),Area=f[1],Home=f[2],Job=f[6],A=f[7],B=f[8],
                     Birthday=1+Roll(f[0],7,365),Coins=5+Roll(f[0],12,36)};
-                Residents.Add(c.Id,c); List.Add(c);
+                Residents.Add(c.Id,c); List.Add(c); Register(c);
+                c.Bandit=c.Age>=18 && c.Job!="guard" && Roll(c.Id,31,500)==0;
+                if(c.Age>=18 && Roll(c.Id,32,80)==0) c.Debt=25;
             }
             foreach(var c in List)
             {
@@ -71,7 +75,7 @@ namespace Aldermere.Town
                 var child=new Citizen{Id="born-"+(++Births),Name="Infant of "+c.Name,Area=c.Area,Home=c.Home,
                     Job="dependent",A=c.Id,B=p.Id,Birthday=(Days-1)%365+1,Food=0};
                 c.Kin.Add(child.Id); p.Kin.Add(child.Id);
-                List.Add(child); Residents.Add(child.Id,child);
+                List.Add(child); Register(child); Residents.Add(child.Id,child);
                 Tell(child.Name+" born in "+child.Area);
             }
             else if(p.Death==0 && Days>=c.RestUntil && c.Age>=20 && p.Age>=20 && c.Age<=42 && p.Age<=45 &&
@@ -94,7 +98,9 @@ namespace Aldermere.Town
                 }
                 Family(c);
             }
+            Economy();
         }
         public long Money()=>List.Sum(x=>(long)x.Coins)+Treasury;
     }
 }
+

@@ -12,6 +12,7 @@ static class Program
     }
     static void Main(string[] args)
     {
+        if(args.FirstOrDefault()=="decade"){EstateChecks.Decade(args.Length>1?int.Parse(args[1]):1459);return;}
         if(args.FirstOrDefault()=="compare"){EstateChecks.Compare();return;}
         if(args.FirstOrDefault()=="bench"){EstateChecks.Bench(args.Length>1?int.Parse(args[1]):1459);return;}
         if(args.FirstOrDefault()=="estate"){EstateChecks.Run();return;}

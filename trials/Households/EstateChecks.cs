@@ -8,6 +8,36 @@ static class EstateChecks
     {
         var r=new Region(); r.Init(System.IO.Path.Combine(AppContext.BaseDirectory,"Town"),seed); return r;
     }
+    public static void Decade(int seed)
+    {
+        var r=New(seed);
+        long cash=r.Money(), food=r.List.Sum(c=>(long)c.Food);
+        int initial=r.List.Count, births=0, deaths=0;
+        Console.WriteLine("seed,year,births,deaths,living,pregnant,city_living,reserve,cumulative_hunger_deaths,producers,first_empty_day,extinction_day");
+        int empty=0, extinct=0;
+        for(int year=1;year<=10;year++)
+        {
+            for(int day=0;day<365;day++)
+            {
+                r.Step();
+                if(empty==0 && r.Surplus==0) empty=r.Days;
+                if(extinct==0 && r.List.Count==r.Deaths) extinct=r.Days;
+            }
+            VerifyRegion(r);
+            int alive=r.List.Count(c=>c.Death==0);
+            if(initial!=16000 || alive!=initial+r.Births-r.Deaths || r.Money()!=cash ||
+                food+r.Harvest!=r.Spoiled+r.Surplus+r.Consumed+r.List.Sum(c=>(long)c.Food))
+                throw new Exception($"Annual audit failed for seed {seed}, year {year}");
+            int pregnant=r.List.Count(c=>c.Death==0 && c.Due>0);
+            int city=r.Areas["C01"].Count(c=>c.Death==0);
+            int producers=r.List.Count(c=>c.Death==0 && c.Age>=18 && c.Age<70 && (c.Job=="farmer" || c.Job=="herder"));
+            r.Causes.TryGetValue("hunger",out int hunger);
+            Console.WriteLine($"{seed},{year},{r.Births-births},{r.Deaths-deaths},{alive},{pregnant},{city},{r.Surplus},{hunger},{producers},{empty},{extinct}");
+            births=r.Births;
+            deaths=r.Deaths;
+        }
+    }
+
     public static void Bench(int seed=1459)
     {
         var r=New(seed);

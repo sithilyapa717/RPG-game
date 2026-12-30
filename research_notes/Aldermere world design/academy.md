@@ -120,3 +120,7 @@ All the following workings use a plain wand. Consumption occurs once at release.
 
 Measure how many minutes are saved across an entire shift after setup, disposal, walking, rest and repair. Test a poor household and a wealthy one using the same broom and wand on different floors. Adjust access, wages and service demand only after observing what people actually choose.
 
+
+## Residential education and childhood
+
+The [childhood plan](childhood.md) extends the Mere Academy with a residential track and establishes a separate Swordsman's Academy. Existing public benches, household instruction and White Key training remain available. Residential pupils live on campus until vacation.

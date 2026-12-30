@@ -26,3 +26,7 @@ Seed 1459 over eight days produced 24 opening portions plus 180 supplied. Childr
 The existing neighbourhood road risk still applies. A later trial should replace a random loss with an encounter involving a particular person. Track habitual predation separately from an immediate shortage or an approaching debt payment. Compare lawful work, asking relatives, credit, relief and renegotiation using what the person knows, travel time and deadlines. A hungry household alone should never designate a robber.
 
 Test the same road and traveller with relief available, relief refused and a debt extension granted. Compare the person's choices, witnesses, actual transferred property and what reaches the household. A professional may continue after relief. A desperate person may abandon the plan. Log why and keep rumours separate from eyewitness facts.
+
+## Residential trial update
+
+The normal report now enables both schools. See the [childhood plan](../../research_notes/Aldermere%20world%20design/childhood.md) for rules and next milestones. The home-only assumptions and totals above describe the original regression scenario, still run by check. The report includes preferred school, terms, returns, progress and current residence. Run for five days to inspect boarding or seven for vacation. Save files from before the school fields were added have a different schema.

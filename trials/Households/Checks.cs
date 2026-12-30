@@ -34,8 +34,65 @@ static class Checks
         w.Audit();
     }
 
+    static void VerifyReplay(World w)
+    {
+        var file=System.IO.Path.GetTempFileName();
+        try
+        {
+            w.AdvanceHomes(777);
+            w.Save(file);
+            var copy=World.Load(file);
+            copy.AdvanceHomes(720);
+            w.AdvanceHomes(200);
+            w.AdvanceHomes(520);
+            w.Save(file);
+            var expected=File.ReadAllBytes(file);
+            copy.Save(file);
+            Require(expected.SequenceEqual(File.ReadAllBytes(file)),"save replay");
+        }
+        finally { File.Delete(file); File.Delete(file+".new"); }
+    }
+
+    static void SchoolChecks()
+    {
+        var w=Program.New();
+        w.EnableSchools();
+        var walter=w.Children.Single(c=>c.Name=="Walter Weaver");
+        var parent=walter.Parents.Single();
+        w.AdvanceHomes(1);
+        Require(walter.Campus=="Sword" && w.Children.Any(c=>c.Campus=="Mere"),"both tracks");
+        var boarders=w.Children.Where(c=>c.Campus!="").ToList();
+        Require(World.Colleges.Sum(s=>w.Count(s,World.Copper))==boarders.Count*World.Tuition,"fees");
+        w.AdvanceHomes(World.TermDays*World.Day-2);
+        foreach(var c in boarders)
+        {
+            Require(c.Campus==c.Preference && c.BoardMeals==c.Meals && c.Meals>0 && c.SharedMeals==0,"term residence");
+            Require(c.Lessons+c.Skipped==12 && c.Intelligence==20+c.Lessons,"study");
+            Require((c.Campus=="Sword"?c.Sword:c.Magic)==2*c.Lessons,"specialty");
+        }
+        Require(boarders.Any(c=>c.Skipped>0),"skipping");
+        w.AdvanceHomes(1);
+        Require(boarders.All(c=>c.Campus=="" && c.Returns==1),"vacation");
+        w.AdvanceHomes(2*World.Day-1);
+        Require(boarders.All(c=>c.Campus=="" && c.Meals>c.BoardMeals),"home food");
+        w.Audit();
+
+        var poor=Program.New();
+        poor.EnableSchools();
+        poor.Open(parent.Id,World.Copper,0);
+        poor.AdvanceHomes(1);
+        Require(poor.Children.Single(c=>c.Id==walter.Id).Terms==0,"unaffordable");
+        var empty=Program.New();
+        empty.EnableSchools();
+        empty.Open("Sword","meal",0);
+        empty.AdvanceHomes(1);
+        Require(empty.Count("Sword",World.Copper)==0,"no boarding without food");
+        Console.WriteLine("Academy checks passed.");
+    }
+
     public static void Run()
     {
+        SchoolChecks();
         var trial=Program.New();
         var parent=trial.ById["C01-0001-2"];
         var life=trial.Lives[parent.Id];
@@ -61,22 +118,12 @@ static class Checks
         var w=Program.New();
         Require(w.Children.Select(c=>c.Id).Distinct().Count()==12 && w.Children.Count==12,"roster");
         Require(w.Children.Count(c=>c.Parents.Count==2)==4,"joint care");
-        var file=System.IO.Path.GetTempFileName();
-        try
-        {
-            w.AdvanceHomes(777);
-            w.Save(file);
-            var copy=World.Load(file);
-            copy.AdvanceHomes(720);
-            w.AdvanceHomes(200);
-            w.AdvanceHomes(520);
-            w.Save(file);
-            var expected=File.ReadAllBytes(file);
-            copy.Save(file);
-            Require(expected.SequenceEqual(File.ReadAllBytes(file)),"save replay");
-        }
-        finally { File.Delete(file); File.Delete(file+".new"); }
+        VerifyReplay(w);
+        var campus=Program.New();
+        campus.EnableSchools();
+        VerifyReplay(campus);
         w.AdvanceHomes(8*World.Day-w.Now);
+
         w.Audit();
         int left=w.Children.GroupBy(c=>c.Home).Sum(g=>w.Portions(g.First().Parents.First()));
         int supplied=w.Lives.Values.Sum(l=>l.Supplied);
@@ -89,6 +136,3 @@ static class Checks
         Console.WriteLine("All checks passed.");
     }
 }
-
-
-

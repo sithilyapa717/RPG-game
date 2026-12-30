@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace Aldermere.Town
 {
-    public sealed class Child
+    public sealed partial class Child
     {
         public string Id, Name, Home;
         public int Age, Full, Health=100, Meals, HungryTicks, Attention=60, EarlyMinutes, SharedMeals;
@@ -80,10 +80,12 @@ namespace Aldermere.Town
                 int appetite=awake?2:1;
                 if(c.Activity=="Chores" && Clock%60==0) appetite++;
                 c.Full=Math.Max(0,c.Full-appetite);
-                string shelf="shelf:"+c.Home;
+                if(Schools) Learn(c);
+                string shelf=c.Campus==""?"shelf:"+c.Home:c.Campus;
                 bool bedtime=Clock==bed-Tick && c.Age<7;
                 if(c.Full<=(bedtime?68:55) && awake && Count(shelf,"meal")>0)
                 {
+                    if(c.Campus!="") c.BoardMeals++;
                     Use(shelf,"meal",1);c.Full+=Food["meal"]; c.Meals++;Tally("dependent meals");
                 }
                 if(c.Full<20) c.HungryTicks++;
@@ -96,7 +98,7 @@ namespace Aldermere.Town
         {
             int incoming=People.Where(q=>q!=p && q.Household==p.Household && q.Doing?.Verb=="bringhome")
                 .Sum(q=>q.Doing.Qty);
-            return Math.Max(0,l.Children.Count*2-Portions(p)-incoming);
+            return Math.Max(0,l.Children.Count(c=>c.Campus=="")*2-Portions(p)-incoming);
         }
 
         public List<Option> FamilyChoices(Person p)
@@ -117,9 +119,10 @@ namespace Aldermere.Town
             }
             bool awake=Clock>=360 && Clock<1260;
             int reserve=Shortfall(p,l);
-            if(l.Children.Count>0)
+            var local=l.Children.Where(c=>c.Campus=="").ToList();
+            if(local.Count>0)
             {
-                var need=l.Children.OrderBy(c=>c.Full).First();
+                var need=local.OrderBy(c=>c.Full).First();
                 bool critical=need.Full<20 && Portions(p)==0;
                 int urge=critical?650+l.Care*3:125+l.Care+Math.Max(0,80-need.Full)*3;
                 if(reserve>0 && (awake || critical))
@@ -145,10 +148,10 @@ namespace Aldermere.Town
                        need.Full<=85 && need.Activity!="Sleeping" && p.Full<=110)
                         Add(p,"family","share a meal with "+need.Name,"table",p.Home,25,
                             255+l.Care+(110-p.Full)*3,100,0,null,need.Id);
-                    var lonely=l.Children.Where(c=>c.Activity!="Sleeping").OrderBy(c=>c.Attention).FirstOrDefault();
+                    var lonely=local.Where(c=>c.Activity!="Sleeping").OrderBy(c=>c.Attention).FirstOrDefault();
                     if(lonely!=null) Add(p,"family","spend time with "+lonely.Name,"visitfamily",p.Home,45,l.Care+Math.Max(0,65-lonely.Attention)*3,100,0);
                 }
-                if(Portions(p)>l.Children.Count && p.Full<40 && Has(p,"meal")==0)
+                if(Portions(p)>local.Count && p.Full<40 && Has(p,"meal")==0)
                     Add(p,"hunger","eat from the family shelf","sharedmeal",p.Home,15,640,100,0);
             }
             if(awake && p.Full>=50 && p.Rest>=200 && l.Water>=30 && Now>=l.NextBreak)
@@ -187,18 +190,18 @@ namespace Aldermere.Town
                 case "water": l.Water=100;break;
                 case "gather": break; // next choice is made beside the chest
                 case "sharedmeal":
-                    if(Portions(p)<=l.Children.Count){Fail(p,o,"reserved");return;}
+                    if(Portions(p)<=l.Children.Count(c=>c.Campus=="")){Fail(p,o,"reserved");return;}
                     Use(Shelf(p),"meal",1); p.Full=Math.Min(200,p.Full+Food["meal"]);p.Meals++;l.Shared++;break;
                 case "bringhome":
                     int n=Math.Min(o.Qty,Math.Min(Count(p.Id,"meal"),Math.Max(0,Spare(p,"meal"))));
                     if(p.At!=p.Home || n==0){Fail(p,o,"no meal");return;}
-                    if(p.Full<60 && Has(p,"meal")==n && Has(p,"provision")==0 && Portions(p)==0 && l.Children.Any(c=>c.Full<20))
+                    if(p.Full<60 && Has(p,"meal")==n && Has(p,"provision")==0 && Portions(p)==0 && l.Children.Any(c=>c.Campus=="" && c.Full<20))
                     {l.Sacrifices++; Note(p.Name+" gave up the last personal meal for a hungry child.");}
                     Move(p.Id,Shelf(p),"meal",n); l.Supplied+=n;
                     Note(p.Name+" brought home "+n+" meal(s).");break;
                 case "table":
                     var child=l.Children.Single(x=>x.Id==o.Item);
-                    if(child.Full>85 || child.Activity=="Sleeping" || Portions(p)<1 ||
+                    if(child.Campus!="" || child.Full>85 || child.Activity=="Sleeping" || Portions(p)<1 ||
                        Count(p.Id,"meal")<1 || Spare(p,"meal")<1)
                     {Fail(p,o,"table changed");return;}
                     Use(Shelf(p),"meal",1);
@@ -209,8 +212,8 @@ namespace Aldermere.Town
                     Note(p.Name+" ate with "+child.Name+".");
                     goto case "visitfamily";
                 case "visitfamily":
-                    if(l.Children.All(c=>c.Activity=="Sleeping")){Fail(p,o,"asleep");return;}
-                    foreach(var c in l.Children.Where(x=>x.Activity!="Sleeping")) c.Attention=Bound(c.Attention+24);
+                    if(l.Children.All(c=>c.Campus!="" || c.Activity=="Sleeping")){Fail(p,o,"asleep");return;}
+                    foreach(var c in l.Children.Where(x=>x.Campus=="" && x.Activity!="Sleeping")) c.Attention=Bound(c.Attention+24);
                     l.LastVisit=Now; l.Visits++; l.Wellbeing=Bound(l.Wellbeing+12);
                     p.Company=Bound(p.Company+18);
                     foreach(var q in People.Where(x=>x!=p && x.Household==p.Household && x.At==p.Home && !x.Travelling && !x.Asleep))
@@ -230,9 +233,9 @@ namespace Aldermere.Town
             int end=checked(Now+minutes);
             while(Now<end)
             {
-                if(Now==0) Morning();
+                if(Now==0) { Morning(); if(Schools) SchoolMorning(); }
                 Now++;
-                if(Clock==360) Morning();
+                if(Clock==360) { Morning(); if(Schools) SchoolMorning(); }
                 Visitors();
                 if(Now%Tick==0) Needs();
                 foreach(var p in People) FinishAtHome(p);
@@ -248,5 +251,3 @@ namespace Aldermere.Town
         }
     }
 }
-
-

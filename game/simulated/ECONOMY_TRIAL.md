@@ -10,10 +10,7 @@ Agricultural claims pass at retirement or death, favouring trained children and 
 
 ## What it costs
 
-The course fee of 1,200 copper is a provisional design choice. Initial regional pocket money ranges from 5 to 40 copper per person. A minority of households have merchant savings established before day one. High-priority savers can set aside up to three copper per working month after protecting a 24-copper balance. At that maximum, two people would need 200 months to save the full amount from zero. Many never reach it.
-
-At ages 10 through 16 a regional household can pool savings and available cash above a debt and living allowance. One payment covers the course. School operations return funds to the public market over time. Study can lead to guard or warden work. Regional school attendance abstracts lessons and board. The detailed trial uses the existing 10–17 intake, campus capacity, meal checks and vacations. It now charges only on first admission and lets eligible guardians set aside money. Successful home lessons record an occupation and practice count. Local children do not age into autonomous workers yet. The court test gives three pupils explicit starting funds for comparing patronage.
-
+The current fee is 120 copper for an ordinary course or 180 for a noble course with additional instruction. See [the admission and care trials](SCHOOL_AND_CARE.md). The results below describe the earlier 1,200 copper system.
 ## How an estate survives winter
 
 - Districts start with 55 days of stored food plus an estate reserve of 12 days. These are declared opening balances from the previous season. The earlier trial began with four personal portions each and no granary. The results reflect several changes together.

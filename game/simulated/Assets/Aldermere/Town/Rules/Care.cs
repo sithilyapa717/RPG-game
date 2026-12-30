@@ -58,6 +58,7 @@ namespace Aldermere.Town
         {
             foreach(var c in Children)
             {
+                if(c.Died>0) continue;
                 if(c.Missing && Now==ReportAt)
                 {
                     c.Missing=false;
@@ -72,7 +73,7 @@ namespace Aldermere.Town
             }
             // A caregiver introduces a child to a neighbour. Later requests depend on that acquaintance.
             if(Clock==1020 || Clock==480)
-            foreach(var c in Children.Where(x=>x.Campus=="" && x.Age>=6 && x.LastChat+720<=Now))
+            foreach(var c in Children.Where(x=>x.Died==0 && x.Campus=="" && x.Age>=6 && x.LastChat+720<=Now))
             {
                 bool asking=(c.Missing || c.Bereaved) && c.Guardian==null;
                 var friend=People.Where(p=>Adults.Contains(p.Id) && !p.Asleep && !p.Travelling &&
@@ -91,14 +92,14 @@ namespace Aldermere.Town
                 Note(c.Name+" spoke with "+friend.Name);
             }
             if(Clock<420 || Clock>=1200) return;
-            foreach(var group in Children.Where(c=>(c.Missing || c.Bereaved) && c.Guardian==null && c.Campus=="")
+            foreach(var group in Children.Where(c=>c.Died==0 && (c.Missing || c.Bereaved) && c.Guardian==null && c.Campus=="")
                 .GroupBy(c=>c.Home).ToList())
             {
                 var kids=group.ToList();
                 var offers=People.Where(p=>Adults.Contains(p.Id) && !p.Travelling && !p.Asleep && p.Full>=40 &&
                     Lives[p.Id].Health>=60 && p.Arrears==0 &&
-                    Children.Count(c=>c.Home==p.Household)+kids.Count<=4 &&
-                    Portions(p)+Math.Max(0,Spare(p,"meal"))>=Children.Count(c=>c.Home==p.Household)+kids.Count)
+                    Children.Count(c=>c.Died==0 && c.Home==p.Household)+kids.Count<=4 &&
+                    Portions(p)+Math.Max(0,Spare(p,"meal"))>=Children.Count(c=>c.Died==0 && c.Home==p.Household)+kids.Count)
                     .Select(p=>new { Adult=p, Bond=kids[0].Parents.Max(parent=>p.Toward(parent).Trust),
                         Familiarity=kids.Max(c=>c.Trust.TryGetValue(p.Id,out int t)?t:0) })
                     .Where(x=>(x.Bond>=55 || x.Familiarity>=40) &&

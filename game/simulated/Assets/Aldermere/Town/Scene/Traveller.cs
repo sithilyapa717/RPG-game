@@ -82,35 +82,28 @@ namespace Aldermere.Town.Scene
             avatar.position=Vector3.MoveTowards(start,end,w.Walked);
             if(avatar.position==end) { w.Stop=w.Destination; w.Destination=""; w.Walked=0; }
         }
-        void OnGUI()
+        public string Details()
         {
-            if(town==null || town.World==null) return;
             var w=town.World;
             var r=w.EstateRegion;
-            if(r==null) return;
             if(showJournal)
             {
                 var notes=w.FieldNotes.AsEnumerable().Reverse().Skip(4*page).Take(4);
                 string body=w.FieldNotes.Count==0?"Press I at the gate, forge or letter office to investigate.":string.Join("\n",notes);
-                GUI.Box(new Rect((Screen.width-700)/2,Screen.height-240,700,150),
-                    "Discoveries   •   Page "+(page+1)+"   •   Page Up / Page Down\n\n"+body);
+                return "Discoveries   •   Page "+(page+1)+"   •   Page Up / Page Down\n"+body;
             }
-            if(showCouncil && r.Councils.TryGetValue("C01",out var c))
+            if(showCouncil && r!=null && r.Councils.TryGetValue("C01",out var c))
             {
                 var last=r.Works.LastOrDefault();
                 var project=r.Plans.LastOrDefault();
                 string craft=last==null?"No recorded discoveries":last.Title+" • "+last.Effect;
                 string report=project==null?"No flood reports":project.Area+" • "+project.Decision+" • restored "+project.Repaired+" plots";
-                GUI.Box(new Rect((Screen.width-540)/2,Screen.height-254,540,168),
-                    $"Aldermere council   •   {(r.Days==0?"awaiting vote":c.Patrol?"patrols":"healers")}   •   threat {c.Danger}/100\n"+
-                    $"Weddings {c.Weddings}   •   political {c.Alliances}   •   expeditions {c.Trips}   •   deaths {c.Deaths}\n"+
-                    $"Estate food {r.Surplus:N0}  •  price index {r.PriceIndex}  •  academy {World.Tuition:N0}c\n"+
-                    c.Last+"\n"+craft+"\n"+report);
+                return $"Aldermere council   •   {(r.Days==0?"awaiting vote":c.Patrol?"patrols":"healers")}   •   threat {c.Danger}/100\n"+
+                    $"Weddings {c.Weddings}   •   alliances {c.Alliances}   •   expeditions {c.Trips}   •   deaths {c.Deaths}\n"+
+                    $"Food {r.Surplus:N0}  •  local meal {w.Price["meal"]}c  •  academy {World.Tuition}c / noble {World.NobleTuition}c  •  scholarships {r.Scholarships}\n"+
+                    c.Last+"\n"+craft+"\n"+report;
             }
-            GUI.Box(new Rect((Screen.width-540)/2,Screen.height-82,540,74),
-                $"Traveller   •   {w.Stop}   •   {w.Count("traveller","meal")} meals   •   {w.Count("traveller",World.Copper)}c   •   {r.List.Count-r.Deaths+w.Children.Count+w.People.Count} residents\n"+
-                "Arrows walk  ·  T talk  ·  G give  ·  B buy  ·  I investigate  ·  J notes  ·  N council\n"+
-                (r.News.LastOrDefault()??"Old Ford • West road"));
+            return r?.News.LastOrDefault()??"Old Ford • West road";
         }
     }
 }

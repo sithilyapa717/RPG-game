@@ -14,6 +14,10 @@ namespace Aldermere.Town.Scene
         static readonly Color Ink = new Color(0.09f, 0.1f, 0.13f, 0.94f), Paper = new Color(0.95f, 0.92f, 0.85f), Soft = new Color(0.76f, 0.73f, 0.66f), Gold = new Color(1, 0.79f, 0.4f);
         readonly List<Label> names = new List<Label>(); readonly Dictionary<Building, Label> signs = new Dictionary<Building, Label>(); readonly List<Button> speeds = new List<Button>();
         static readonly float[] Rates = { 0, 0.1f, 1, 8 };
+        readonly List<Transform> young=new List<Transform>();
+        readonly List<Label> childTags=new List<Label>();
+        Label status,details;
+        Traveller traveller;
         Label clock, message, who, doing, why, goal, news; VisualElement root, layer; Camera eye; bool showNames = true;
 
         void Start()
@@ -33,7 +37,11 @@ namespace Aldermere.Town.Scene
 
             var side = Box(root, float.NaN, 12, 12, float.NaN); side.style.width = 390; Text(side, 14, Gold).text = "What just happened"; news = Text(side, 13, Paper);
 
-            var tests = Box(root, 12, float.NaN, float.NaN, 12); Text(tests, 14, Gold).text = "Try something"; row = Row(tests);
+            var tests = Box(root, 12, 12, float.NaN, 12);
+            status=Text(tests,14,Gold);
+            details=Text(tests,12,Paper);
+            row=Row(tests); row.style.flexWrap=Wrap.Wrap;
+            Text(row,14,Gold).text="Try something  ";
             Press(row, "Lock the smithy, take the keys", Lock); Press(row, "Block the main road", Road); Press(row, "Break the anvil", Anvil); Press(row, "Selected person steals the smith's tool", Steal);
             message = Text(tests, 13, Paper); Text(tests, 12, Soft).text = "Click a person, object or building.  WASD move, Q/E or right-drag turn, wheel zoom.";
 
@@ -60,6 +68,15 @@ namespace Aldermere.Town.Scene
         {
             if (town.World == null || clock == null) return;
             clock.text = World.Stamp(town.World.Now); message.text = town.Message;
+            if(traveller==null) traveller=town.GetComponent<Traveller>();
+            var state=town.World;
+            if(traveller!=null && state.EstateRegion!=null)
+            {
+                var region=state.EstateRegion;
+                int live=region.List.Count-region.Deaths+state.People.Count+state.Children.Count-state.LocalDeaths;
+                status.text=$"Traveller • {state.Stop} • {state.Count("traveller","meal")} meals • {state.Count("traveller",World.Copper)}c • {live:N0} residents   |   Arrows walk · T talk · G give · B buy · I investigate · J notes · N council";
+                details.text=traveller.Details();
+            }
             for (int i = 0; i < speeds.Count; i++) speeds[i].style.backgroundColor = (town.Paused ? 0 : town.speed) == Rates[i] ? new Color(0.72f, 0.45f, 0.16f) : new Color(0.24f, 0.25f, 0.3f);
             var p = town.Selected;
             if (p != null)
@@ -75,6 +92,7 @@ namespace Aldermere.Town.Scene
         void LateUpdate()
         {
             if (town.World == null) return;
+            ShowChildren();
             while (names.Count < town.Figures.Count) names.Add(Tag(13, Paper));
             for (int i = 0; i < names.Count; i++)
             {
@@ -84,6 +102,43 @@ namespace Aldermere.Town.Scene
                 names[i].text = (eye.transform.position - f.transform.position).magnitude < 30 ? f.Person.First + "\n" + Doing(f.Person) : f.Person.First; names[i].style.color = f.Person == town.Selected ? Gold : Paper;
             }
             foreach (var s in signs) { var place = town.World.Places[s.Key.place]; s.Value.text = place.Label + (place.Locked ? " (locked)" : ""); Pin(s.Value, s.Key.transform.position + new Vector3(0, 3.4f, -s.Key.Front * 2.5f), showNames, 70); }
+        }
+
+        void ShowChildren()
+        {
+            var w=town.World;
+            if(town.Figures.Count==0) return;
+            for(int i=0;i<w.Children.Count;i++)
+            {
+                var child=w.Children[i];
+                bool fresh=i>=young.Count;
+                if(fresh)
+                {
+                    var template=town.Figures[i%town.Figures.Count];
+                    var body=Instantiate(template.body,transform);
+                    body.name=child.Name;
+                    foreach(Transform part in body)
+                        if(part.name=="Goods" || part.name=="Helm" || part.name=="Apron") part.gameObject.SetActive(false);
+                    body.localScale=Vector3.one*Mathf.Lerp(.36f,.96f,child.Age/18f);
+                    young.Add(body); childTags.Add(Tag(12,Gold));
+                }
+                var model=young[i];
+                var label=childTags[i];
+                var home=w.Places["home:"+child.Home];
+                var centre=new Vector3(home.X,0,home.Z);
+                bool visible=child.Died==0 && child.Campus=="";
+                model.gameObject.SetActive(visible);
+                if(!visible){label.style.display=DisplayStyle.None;continue;}
+                var escort=child.Minder==null?null:town.Figures.FirstOrDefault(f=>f.id==child.Minder);
+                Vector3 offset=Quaternion.Euler(0,i*137,0)*Vector3.forward;
+                var target=escort!=null?escort.transform.position+offset*.85f:centre+offset*1.4f;
+                if(escort==null && child.Activity=="Playing") target+=Vector3.forward*(home.Z>0?-4:4);
+                if(fresh || (model.position-target).sqrMagnitude>100) model.position=target;
+                else if(!town.Paused && !town.Looking) model.position=Vector3.MoveTowards(model.position,target,Time.deltaTime*5);
+                model.rotation=escort!=null?escort.transform.rotation:Quaternion.Euler(0,home.Z>0?180:0,0);
+                label.text=child.Name+" • "+child.Activity;
+                Pin(label,model.position+Vector3.up*(2*model.localScale.y),showNames,32);
+            }
         }
 
         public static string Doing(Person p)

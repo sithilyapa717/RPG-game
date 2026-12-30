@@ -41,6 +41,7 @@ namespace Aldermere.Town
             EnableSchools();
             EstateRegion=new Region();
             EstateRegion.Init(folder,seed,new HashSet<string>(ById.Keys.Concat(Children.Select(c=>c.Id))));
+            foreach(var pupil in Children) pupil.Noble=EstateRegion.Roll(pupil.Home,749,100)<2;
             Open("traveller","meal",6);
             Open("traveller",Copper,20);
             Audit();

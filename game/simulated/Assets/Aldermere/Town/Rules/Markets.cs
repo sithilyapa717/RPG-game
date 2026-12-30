@@ -27,8 +27,10 @@ namespace Aldermere.Town
                 foreach(var c in pair.Value)
                 {
                     if(Grower(c)) c.Plot=1;
+                    c.Noble=Roll(c.Home,749,100)<2;
+                    if(c.Noble && c.Age>=18) c.Savings=100;
                     // A few established merchant households start with pre-existing savings.
-                    if(c.Job=="merchant") c.Savings=Roll(c.Id,405,1500);
+                    if(c.Job=="merchant") c.Savings+=Roll(c.Id,405,150);
                 }
             }
             Reserve=List.Count*12L; Opening+=Reserve; Surplus=Opening;

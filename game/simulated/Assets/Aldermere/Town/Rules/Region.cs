@@ -84,7 +84,7 @@ namespace Aldermere.Town
                 if(c.Due>Days) return;
                 c.Due=0; c.RestUntil=Days+365;
                 var child=new Citizen{Id="born-"+(++Births),Name="Infant of "+c.Name,Area=c.Area,Home=c.Home,
-                    Job="dependent",A=c.Id,B=c.OtherParent??p.Id,Birthday=(Days-1)%365+1,Food=0};
+                    Job="dependent",Noble=c.Noble || Residents[c.OtherParent??p.Id].Noble,A=c.Id,B=c.OtherParent??p.Id,Birthday=(Days-1)%365+1,Food=0};
                 c.Kin.Add(child.Id); Residents[child.B].Kin.Add(child.Id); c.OtherParent=null;
                 List.Add(child); Register(child); Residents.Add(child.Id,child);
                 Tell(child.Name+" born in "+child.Area);

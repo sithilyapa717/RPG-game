@@ -13,7 +13,7 @@ static class EstateChecks
         var r=New(seed);
         long cash=r.Money(), food=r.List.Sum(c=>(long)c.Food);
         int initial=r.List.Count, births=0, deaths=0;
-        Console.WriteLine("seed,year,births,deaths,living,pregnant,city_living,reserve,cumulative_hunger_deaths,producers,first_empty_day,extinction_day,careers,family_careers,admissions,hires,inheritances,migrants,imports,forest_trips");
+        Console.WriteLine("seed,year,births,deaths,living,pregnant,city_living,reserve,cumulative_hunger_deaths,producers,first_empty_day,extinction_day,careers,family_careers,admissions,hires,inheritances,migrants,imports,forest_trips,scholarships,noble_admissions,tuition_received");
         int empty=0, extinct=0;
         for(int year=1;year<=years;year++)
         {
@@ -33,7 +33,7 @@ static class EstateChecks
             int city=r.Areas["C01"].Count(c=>c.Death==0);
             int producers=r.List.Count(c=>c.Death==0 && c.Age>=18 && c.Age<70 && (c.Job=="farmer" || c.Job=="herder"));
             r.Causes.TryGetValue("hunger",out int hunger);
-            Console.WriteLine($"{seed},{year},{r.Births-births},{r.Deaths-deaths},{alive},{pregnant},{city},{r.Surplus},{hunger},{producers},{empty},{extinct},{r.Careers},{r.FamilyCareers},{r.Enrolled},{r.Retrained},{r.Inherited},{r.Migrants},{r.Imports},{r.ForestTrips}");
+            Console.WriteLine($"{seed},{year},{r.Births-births},{r.Deaths-deaths},{alive},{pregnant},{city},{r.Surplus},{hunger},{producers},{empty},{extinct},{r.Careers},{r.FamilyCareers},{r.Enrolled},{r.Retrained},{r.Inherited},{r.Migrants},{r.Imports},{r.ForestTrips},{r.Scholarships},{r.NobleAdmissions},{r.SchoolFund+r.SchoolCosts}");
             births=r.Births;
             deaths=r.Deaths;
         }
@@ -68,7 +68,7 @@ static class EstateChecks
 
     static void VerifyRegion(Region r)
     {
-        if(r.SchoolFund+r.SchoolCosts!=World.Tuition*(long)r.Enrolled) throw new Exception("tuition audit");
+        if(r.SchoolFund+r.SchoolCosts!=r.List.Sum(x=>(long)x.PaidFee)) throw new Exception("tuition audit");
         if(r.Councils.Values.Sum(c=>c.Deaths)!=r.Deaths || r.Councils.Values.Sum(c=>c.Weddings)!=r.Marriages) throw new Exception("council ledger");
         if(r.Causes.Values.Sum()!=r.Deaths || r.Cases.Count!=r.List.Count(x=>x.Cause=="homicide"))
             throw new Exception("unexplained deaths");
@@ -124,7 +124,7 @@ static class EstateChecks
         parent.Savings=World.Tuition;
         long cash=r.Money();
         for(int i=0;i<29;i++) r.Step();
-        if(r.Money()!=cash || r.SchoolFund+r.SchoolCosts!=World.Tuition*(long)r.Enrolled || r.Enrolled==0 ||
+        if(r.Money()!=cash || r.SchoolFund+r.SchoolCosts!=r.List.Sum(x=>(long)x.PaidFee) || r.Enrolled==0 ||
             r.RefusedFees==0 || parent.Savings>=World.Tuition) throw new Exception("academy savings");
     }
 

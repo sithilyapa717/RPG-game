@@ -14,7 +14,7 @@ namespace Aldermere.Town
     public sealed partial class World
     {
         public bool Schools;
-        public const int Tuition=1200, TermDays=6, Cycle=8, Seats=3;
+        public const int Tuition=120, TermDays=6, Cycle=8, Seats=3;
         public static readonly string[] Colleges={"Mere","Sword"};
         public void EnableSchools()
         {
@@ -25,6 +25,7 @@ namespace Aldermere.Town
             {
                 var p=c.Parents.First();
                 c.Preference=Roll(2,p,"interest:"+c.Id)==0?"Mere":"Sword";
+                c.Talent=Roll(101,p,"potential:"+c.Id);
                 c.Focus=Bound((int)c.Parents.Average(x=>x.Diligent)/2+Roll(51,p,"focus:"+c.Id));
             }
         }
@@ -43,17 +44,33 @@ namespace Aldermere.Town
                 }
             }
             if(day!=0) return;
+            // Only buy missing board from food a local vendor can actually reach.
+            if(Now>0)
+            foreach(var college in Colleges)
+            {
+                int wanted=Seats*(TermDays*2+1)-Count(college,"meal");
+                if(wanted<=0 || Count(college,"meal")>=TermDays*2+1) continue;
+                foreach(var seller in People.Where(p=>!p.Travelling && (p.Skill("trade")>0 || p.Skill("cook")>0)))
+                {
+                    int stock=System.Math.Min(Reach(seller,"meal"),Spare(seller,"meal")-2-Lives[seller.Id].Children.Count);
+                    int n=System.Math.Min(wanted,System.Math.Min(stock,Count(college,Copper)/Price["meal"]));
+                    if(n<=0) continue;
+                    Give(seller,college,"meal",n);
+                    Move(college,seller.Id,Copper,n*Price["meal"]);
+                    wanted-=n;
+                }
+            }
             // The trial term compresses time. Tuition buys a place on the whole course.
             if(Now>0)
             foreach(var p in People)
             {
                 var life=Lives[p.Id];
                 string fund="tuition:"+p.Id;
-                if(life.Care<65 || p.Arrears>0 || p.Full<60 || Count(p.Id,Copper)<40 ||
+                if(life.Care<65 || p.Arrears>0 || p.Full<60 || Count(p.Id,Copper)<24 ||
                     !life.Children.Any(c=>c.Terms==0 && c.Age>=6) || Count(fund,Copper)>=Tuition) continue;
-                Move(p.Id,fund,Copper,1);
+                Move(p.Id,fund,Copper,System.Math.Min(2,Tuition-Count(fund,Copper)));
             }
-            foreach(var c in Children.Where(x=>x.Age>=10 && x.Age<=17)
+            foreach(var c in Children.Where(x=>x.Health>0 && x.Age>=10 && x.Age<=17)
                 .OrderBy(x=>x.Terms).ThenByDescending(x=>x.Age).ThenBy(x=>x.Id,System.StringComparer.Ordinal))
             {
                 string school=c.Preference;
@@ -61,7 +78,7 @@ namespace Aldermere.Town
                 if(size>=Seats || Count(school,"meal")<(size+1)*(TermDays*2+1)) continue;
                 var payers=(c.Guardian==null?c.Parents:new System.Collections.Generic.List<Person>{c.Guardian}).Where(People.Contains).Select(p=>new {p, cash=System.Math.Max(0,Count(p.Id,Copper)-p.Arrears-3-
                     Lives[p.Id].Children.Count*Price["meal"])}).ToList();
-                int fee=c.Terms==0?Tuition:0;
+                int fee=c.Terms>0?0:c.Noble?NobleTuition:c.Sponsor!=null?0:Tuition;
                 if(payers.Count==0 || payers.Sum(x=>x.cash+Count("tuition:"+x.p.Id,Copper))<fee) continue;
                 int due=fee;
                 foreach(var payer in payers)
@@ -77,6 +94,7 @@ namespace Aldermere.Town
                     if(paid>0) Move(payer.p.Id,school,Copper,paid);
                     due-=paid;
                 }
+                c.PaidFee+=fee;
                 c.Campus=school;
                 c.Terms++;
                 Note(c.Name+" enrolled at "+school+" for "+fee+" copper.");
@@ -90,11 +108,13 @@ namespace Aldermere.Town
             if(boarding)
             {
                 c.Activity=Clock<540?"Dormitory duties":Clock<780?"Class":Clock<960?"Practice":"Free time";
+                if(c.Noble && Clock>=1080 && Clock<1140) c.Activity="Private instruction";
                 if(Clock==1020) c.Attention=Bound(c.Attention+16);
             }
             if(Now<c.SkippingUntil) { c.Activity="Skipping study"; return; }
             if(Now<c.TutorialUntil) c.Activity="Special tutorial";
-            if(!tutorial && Clock!=540 && !(boarding && Clock==840)) return;
+            bool extra=boarding && c.Noble && Clock==1080;
+            if(!extra && !tutorial && Clock!=540 && !(boarding && Clock==840)) return;
             int support=c.Guardian!=null ? c.Trust[c.Guardian.Id]/5 :
                 c.Missing || c.Bereaved ? 0 : (int)c.Parents.Average(p=>Lives[p.Id].Care)/5;
             support+=c.Attention/5-c.Distress/3;
@@ -106,6 +126,7 @@ namespace Aldermere.Town
                 c.Activity="Skipping study";
                 return;
             }
+            if(extra) c.ExtraClasses++;
             if(tutorial) c.Tutorials++;
             c.Lessons++;
             c.Intelligence=Bound(c.Intelligence+1);

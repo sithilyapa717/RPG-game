@@ -78,11 +78,13 @@ namespace Aldermere.Town
             // Hungriest first, with stable IDs for ties. A portion is consumed exactly once.
             foreach(var c in Children.OrderBy(x=>x.Full).ThenBy(x=>x.Id,StringComparer.Ordinal))
             {
+                if(c.Died>0) continue;
                 if(Now%60==0) c.Attention=Bound(c.Attention-1);
                 int wake=360+c.EarlyMinutes,bed=c.Age<7?1170:c.Age<13?1230:1290;
                 bool awake=Clock>=wake && Clock<bed;
                 c.Activity=!awake?"Sleeping":c.Age<4?"Home care":Clock<540?"Helping at home":
                     Clock<780?"Study":Clock<1020 && c.Age>=13?"Chores":"Playing";
+                Supervise(c,awake);
                 int appetite=awake?2:1;
                 if(c.Activity=="Chores" && Clock%60==0) appetite++;
                 c.Full=Math.Max(0,c.Full-appetite);
@@ -90,6 +92,7 @@ namespace Aldermere.Town
                 if((c.Missing || c.Bereaved) && c.Guardian==null && awake && Clock<540)
                     c.Activity=c.Age>=6?"Seeking help":"Waiting for an adult";
                 string shelf=c.Campus==""?"shelf:"+c.Home:c.Campus;
+                Rescue(c,shelf);
                 bool bedtime=Clock==bed-Tick && c.Age<7;
                 if(c.Full<=(bedtime?68:55) && awake && Count(shelf,"meal")>0)
                 {
@@ -98,6 +101,7 @@ namespace Aldermere.Town
                 }
                 if(c.Full<20) c.HungryTicks++;
                 if(Now%60==0) c.Health=Bound(c.Health+(c.Full==0?-3:c.Full>=60?1:0));
+                if(c.Health==0) ChildDeath(c);
             }
         }
 
@@ -215,7 +219,8 @@ namespace Aldermere.Town
                     Move(p.Id,Shelf(p),"meal",n); l.Supplied+=n;
                     Note(p.Name+" brought home "+n+" meal(s).");break;
                 case "table":
-                    var child=l.Children.Single(x=>x.Id==o.Item);
+                    var child=l.Children.SingleOrDefault(x=>x.Id==o.Item);
+                    if(child==null){Fail(p,o,"absent");return;}
                     if(child.Campus!="" || child.Full>85 || child.Activity=="Sleeping" || Portions(p)<1 ||
                        Count(p.Id,"meal")<1 || Spare(p,"meal")<1)
                     {Fail(p,o,"table changed");return;}
@@ -250,10 +255,11 @@ namespace Aldermere.Town
             {
                 if(Now==0) { Morning(); if(Schools) SchoolMorning(); }
                 Now++;
-                if(Clock==360) { EstateRegion?.Step(); Morning(); if(Schools) SchoolMorning(); }
+                if(Clock==360) { EstateRegion?.Step(); ReceiveNews(); Morning(); if(Schools) SchoolMorning(); }
                 Visitors();
                 if(Now%Tick==0) Needs();
                 if(Now%60==0) CareHour();
+                if(Schools && Clock==1020) VisitingTeacher();
                 if(Schools && Clock==960) TutorialsAtFour();
                 foreach(var p in People) FinishAtHome(p);
                 if(Now%5==0) foreach(var p in People) if(!p.Travelling && !p.Asleep) Notice(p);

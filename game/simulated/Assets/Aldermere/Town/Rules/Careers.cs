@@ -29,19 +29,38 @@ namespace Aldermere.Town
         {
             if(c.School!=null)
             {
-                if(Free(c)) c.SchoolDays+=Roll(c.Id,401,100)<80?22:4;
+                if(Free(c))
+                {
+                    bool attended=Roll(c.Id,401,100)<80;
+                    c.SchoolDays+=attended?22:4;
+                    if(c.Noble && attended){ c.ExtraClasses+=4; c.SchoolDays+=4; }
+                }
                 return;
             }
             var adult=Teacher(c);
             if(adult==null) return;
-            if(c.Age>=10 && c.Age<=16 && c.Hunger==0 && c.Health>=70)
+            if(c.Age>=10 && c.Age<=17 && c.Hunger==0 && c.Health>=70)
             {
                 var mate=adult.Partner==null?null:Residents[adult.Partner];
                 int first=Math.Max(0,adult.Coins-20-adult.Debt);
                 int second=mate==null?0:Math.Max(0,mate.Coins-20-mate.Debt);
-                if(first+second+adult.Savings+(mate?.Savings??0)>=World.Tuition)
+                int fee=c.Noble?World.NobleTuition:World.Tuition;
+                int budget=first+second+adult.Savings+(mate?.Savings??0);
+                string school=c.Temper<50?"Mere":"Sword";
+                if(!c.Noble && budget<fee && c.Training>=4 && Roll(c.Id,750,1000)<8)
                 {
-                    int due=World.Tuition;
+                    var tutor=Scout(c.Area,school,c.Intelligence,c.Training,c.Id);
+                    if(tutor!=null)
+                    {
+                        c.Sponsor=tutor.Id; c.School=school;
+                        Scholarships++; Enrolled++;
+                        Tell(tutor.Name+" secured a place for "+c.Name);
+                        return;
+                    }
+                }
+                if(budget>=fee)
+                {
+                    int due=fee;
                     foreach(var payer in new[]{adult,mate})
                     {
                         if(payer==null) continue;
@@ -51,8 +70,9 @@ namespace Aldermere.Town
                         due-=spent; payer.Coins-=spent;
                     }
                     if(due!=0) throw new InvalidOperationException("Incomplete tuition");
-                    SchoolFund+=World.Tuition; Enrolled++;
-                    c.School=c.Temper<50?"Mere":"Sword";
+                    SchoolFund+=fee; c.PaidFee=fee; Enrolled++;
+                    if(c.Noble) NobleAdmissions++;
+                    c.School=school;
                     return;
                 }
                 RefusedFees++;
@@ -143,9 +163,9 @@ namespace Aldermere.Town
                     int wage=Math.Min(Treasury,Grower(c)?PriceIndex*2:c.Job=="merchant"?5:2);
                     Treasury-=wage; c.Coins+=wage; PaidWages+=wage;
                 }
-                if(c.Loyalty>=65 && c.Debt==0 && c.Coins>24 && c.Savings<World.Tuition)
+                if(c.Loyalty>=55 && c.Debt==0 && c.Coins>18 && c.Savings<World.Tuition)
                 {
-                    int deposit=Math.Min(3,c.Coins-24);
+                    int deposit=Math.Min(2,c.Coins-18);
                     c.Coins-=deposit; c.Savings+=deposit;
                 }
             }

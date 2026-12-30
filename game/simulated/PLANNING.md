@@ -37,7 +37,7 @@ These are model keys and art direction. No mesh files are shipped in this phase.
 
 ## Verification and scene
 
-Run dotnet run -c Release -- plans in trials/Households. The exceptional craft fixture deliberately grants maximum mastery and rare supplies after checking that a missing ingredient blocks production. The separate yearly run allows projects to arise naturally. The N panel displays the latest work and flood status. This is a designer view, including events the player has not personally witnessed. Save files use estate-v6.save. Earlier economy reports remain historical comparisons.
+Run dotnet run -c Release -- plans in trials/Households. The exceptional craft fixture deliberately grants maximum mastery and rare supplies after checking that a missing ingredient blocks production. The separate yearly run allows projects to arise naturally. The N panel displays the latest work and flood status. This is a designer view, including events the player has not personally witnessed. Save files use estate-v7.save. Earlier economy reports remain historical comparisons.
 
 ## Daily plans and changing evidence
 

@@ -18,8 +18,14 @@ static class Program
         if(args.FirstOrDefault()=="bench"){EstateChecks.Bench(args.Length>1?int.Parse(args[1]):1459);return;}
         if(args.FirstOrDefault()=="estate"){EstateChecks.Run();return;}
         if(args.FirstOrDefault()=="check"){Checks.Run();return;}
-        var w=New();
-        w.EnableSchools();
+        World w;
+        if(args.Contains("linked"))
+        {
+            var folder=System.IO.Path.Combine(AppContext.BaseDirectory,"Town");
+            w=new World(folder,1459);
+            w.StartEstate(folder,1459);
+        }
+        else { w=New(); w.EnableSchools(); }
         if(args.Contains("loss")) w.MissingTurners();
         if(args.Contains("court")) w.CourtScenario();
         int days=args.Length>0?int.Parse(args[0]):8;
@@ -32,6 +38,9 @@ static class Program
         }
         foreach(var c in w.Children)
             Console.WriteLine($"{c.Name,-18} age {c.Age,2}  health {c.Health,3} meals {c.Meals,3} hunger ticks {c.HungryTicks,4}  {c.Preference} practice {c.Practice} {c.Apprenticeship} terms {c.Terms} returns {c.Returns} lessons {c.Lessons} skipped {c.Skipped} intellect {c.Intelligence} magic {c.Magic} sword {c.Sword} merit {c.Merit} tutorials {c.Tutorials}/{c.Invitations} last rank {c.LastRank} score {c.LastScore} at {(c.Campus==""?"home":c.Campus)} care by {string.Join(" and ",c.Parents.Select(p=>p.First))}");
+        foreach(var kid in w.Children)
+            Console.WriteLine($"{kid.Name} fee {kid.PaidFee} sponsor {kid.Sponsor??""} private classes {kid.ExtraClasses} relief {kid.ReliefMeals} supervised {kid.AwakeTicks-kid.AloneTicks}/{kid.AwakeTicks}");
+        Console.WriteLine($"New local scholars {w.Children.Count(c=>c.Terms>0)} deaths {w.LocalDeaths} aid {w.NeighbourAid}");
         foreach(var c in w.Children.Where(x=>x.Missing || x.Bereaved))
             Console.WriteLine($"{c.Name} guardian {c.Guardian?.Name??"none"} distress {c.Distress} memories {string.Join(", ",c.Memories.Select(m=>m.Minute+" "+m.Event))}");
         Console.WriteLine($"Tutorials reassigned by patrons {w.Displacements}");

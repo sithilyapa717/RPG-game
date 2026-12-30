@@ -89,6 +89,37 @@ static class Checks
         Console.WriteLine("Guardianship checks passed.");
     }
 
+    static void Neighbours()
+    {
+        var w=Program.New();
+        var p=w.ById["F120-0001-1"];
+        var kids=w.Lives[p.Id].Children.ToList();
+        w.Open(World.Shelf(p),"meal",0);
+        p.Until=5*World.Day;
+        p.Doing=new Option{Verb="wait"};
+        w.Lives[p.Id].Health=0;
+        w.AdvanceHomes(4*World.Day);
+        w.Audit();
+        Console.WriteLine($"Afon family relief {w.NeighbourAid}, deaths {w.LocalDeaths}, health {string.Join(",",kids.Select(x=>x.Health))}");
+        Require(kids.Count==4 && kids.All(x=>x.Health>0 && x.ReliefMeals>0),"neighbour rescue");
+        var ordinary=Program.New();
+        ordinary.AdvanceHomes(8*World.Day);
+        foreach(var c in ordinary.Children.Where(x=>x.Age<6))
+            Console.WriteLine($"{c.Name} supervised {100-100*c.AloneTicks/c.AwakeTicks}%");
+        Require(ordinary.Children.Single(x=>x.Name.StartsWith("Yrsa")).AloneTicks*2 <
+            ordinary.Children.Single(x=>x.Name.StartsWith("Yrsa")).AwakeTicks,"supervision");
+        var alone=Program.New();
+        var absent=alone.ById["F120-0001-1"];
+        alone.Open(World.Shelf(absent),"meal",0);
+        foreach(var q in alone.People) q.Generous=0;
+        absent.Until=5*World.Day;
+        absent.Doing=new Option{Verb="wait"};
+        alone.AdvanceHomes(4*World.Day);
+        Require(alone.LocalDeaths==4 && alone.Lives[absent.Id].Children.Count==0,"terminal hunger");
+        Require(!Region.Recognises(30,95,6,0) && Region.Recognises(90,95,6,-20) &&
+            !Region.Recognises(90,40,6,20),"teaching judgement");
+    }
+
     static void SchoolChecks()
     {
         var w=Program.New();
@@ -116,7 +147,7 @@ static class Checks
 
         var poor=Program.New();
         poor.EnableSchools();
-        Require(World.Tuition==1200,"boarding price");
+        Require(World.Tuition==120,"boarding price");
         poor.AdvanceHomes(5*World.Day);
         Require(poor.Children.All(c=>c.Terms==0) && poor.Children.Any(c=>c.Practice>0),"ordinary household route");
         Require(poor.Children.Single(c=>c.Id==walter.Id).Terms==0,"unaffordable");
@@ -135,6 +166,28 @@ static class Checks
         empty.Open("Sword","meal",0);
         empty.AdvanceHomes(1);
         Require(empty.Count("Sword",World.Copper)==0,"no boarding without food");
+        var waived=Program.New();
+        waived.EnableSchools();
+        var region=EstateChecks.New();
+        region.Days=30;
+        var teacher=region.Areas["C01"].First(x=>x.Job=="guard" && x.Age>=25);
+        teacher.Intelligence=95; teacher.Mastery=95;
+        foreach(var other in region.Areas["C01"].Where(x=>x.Job=="guard" && x!=teacher)) other.LastScout=30;
+        var pupil=waived.Children.Single(x=>x.Id==walter.Id);
+        var tutor=region.Scout("C01","Sword",95,10,pupil.Id);
+        Require(tutor==teacher && region.Scout("C01","Sword",95,10,pupil.Id)==null,"one recommendation per visit");
+        pupil.Sponsor=tutor.Id;
+        waived.AdvanceHomes(1);
+        Require(pupil.Campus=="Sword" && pupil.PaidFee==0 && waived.Count("Sword",World.Copper)==0,"waived admission");
+        waived.EstateRegion=region;
+        region.PriceIndex=3;
+        region.Flood("V02",30);
+        waived.ReceiveNews();
+        Require(waived.Price["meal"]==3,"no unreported price shock");
+        region.Step();
+        region.Die(tutor,"work accident");
+        waived.ReceiveNews();
+        Require(pupil.LostSponsor && pupil.Distress>0 && pupil.Campus=="Sword" && waived.Price["meal"]==4,"estate links");
         Console.WriteLine("Academy checks passed.");
     }
 
@@ -156,6 +209,7 @@ static class Checks
         if(integrated.Count("traveller","meal")!=6 || integrated.Count("traveller",World.Copper)>=20) throw new Exception("purchase");
         VerifyReplay(integrated);
         if(integrated.EstateRegion.Days!=1) throw new Exception("clock");
+        Neighbours();
         CareChecks();
         SchoolChecks();
         var open=Program.New();
@@ -174,7 +228,13 @@ static class Checks
             Require(city.Children.Sum(c=>c.Invitations)==6,"one tutor");
         }
         Require(court.Displacements>0 && court.Children.Single(c=>c.Noble).Invitations>open.Children.Single(c=>c.Noble).Invitations,"patrons matter");
-        Require(court.Children.Single(c=>c.Noble).LastRank>1 && court.Children.Any(c=>!c.Noble && c.LastRank==1),"open victory");
+        var privileged=court.Children.Single(c=>c.Noble);
+        Require(privileged.PaidFee==World.NobleTuition && privileged.ExtraClasses>0,"paid instruction");
+        var challenge=Program.New();
+        challenge.EnableSchools(); challenge.CourtScenario();
+        foreach(var pupil in challenge.Children) pupil.Focus=pupil.Noble?0:100;
+        challenge.AdvanceHomes(World.TermDays*World.Day);
+        Require(challenge.Children.Single(c=>c.Noble).LastRank>1 && challenge.Children.Any(c=>!c.Noble && c.LastRank==1),"open victory");
         var trial=Program.New();
         var parent=trial.ById["C01-0001-2"];
         var life=trial.Lives[parent.Id];
@@ -192,6 +252,7 @@ static class Checks
         foreach(var child in life.Children) child.Full=0;
         parent.Until=120;
         parent.Doing=new Option{Verb="wait"};
+        foreach(var neighbour in trial.People) neighbour.Generous=0;
         trial.AdvanceHomes(60);
         Require(life.Children.All(c=>c.Meals==0 && c.Health<100),"no free food while caregiver unavailable");
         LastMeal(95,35,true);
@@ -211,7 +272,7 @@ static class Checks
         int supplied=w.Lives.Values.Sum(l=>l.Supplied);
         int eaten=w.Children.Sum(c=>c.Meals);
         int shared=w.Lives.Values.Sum(l=>l.Shared);
-        Require(24+supplied==left+eaten+shared,"food accounting");
+        Require(24+supplied+w.NeighbourAid==left+eaten+shared,"food accounting");
         Require(w.Children.All(c=>c.Meals>0 && c.HungryTicks==0),"feeding");
         Require(w.Lives.Values.All(l=>l.Breaks>0 && (l.Children.Count==0 || l.Visits>0)),"family and leisure");
         Console.WriteLine($"8 days. Opening 24, supplied {supplied}, children ate {eaten}, adults took {shared}, left {left}, shared tables {w.Children.Sum(c=>c.SharedMeals)}");

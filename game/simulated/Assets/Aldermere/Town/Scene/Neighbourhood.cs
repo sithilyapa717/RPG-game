@@ -24,7 +24,7 @@ namespace Aldermere.Town.Scene
         public bool Looking => ahead != null;
         public float Minute => World.Now + part;
         public IReadOnlyList<Figure> Figures => figures;
-        public string SaveFile => System.IO.Path.Combine(Application.persistentDataPath, "estate-v4.save");
+        public string SaveFile => System.IO.Path.Combine(Application.persistentDataPath, "estate-v5.save");
 
         readonly List<Figure> figures = new List<Figure>();
         readonly List<Interactable> objects = new List<Interactable>();

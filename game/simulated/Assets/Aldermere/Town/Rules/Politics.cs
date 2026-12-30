@@ -33,10 +33,13 @@ namespace Aldermere.Town
             c.Influence=1+(c.Job=="merchant" || c.Job=="clerk" || c.Job=="warden"?4:0)+Roll(c.Id,73,3);
             c.Temper=Roll(c.Id,74,100);
             c.Adventurer=c.Age>=18 && c.Age<50 && Roll(c.Id,76,1000)<30;
+            c.Intelligence=20+Roll(c.Id,500,71);
+            c.Experience=Math.Max(0,c.Age-18);
+            c.Mastery=Math.Min(85,c.Experience*2+Roll(c.Id,524,16));
             c.Skill=Roll(c.Id,75,50)+(c.Job=="guard" || c.Job=="warden"?30:0);
         }
 
-        bool Free(Citizen c)=>c.Death==0 && c.Jail<=Days && c.ReturnDay==0 && c.Health>=50;
+        bool Free(Citizen c)=>c.Death==0 && c.Jail<=Days && c.ReturnDay==0 && c.DrainUntil<=Days && c.ProjectDue==0 && c.Health>=50;
         bool Eligible(Citizen c)=>Free(c) && c.Age>=18 && c.Partner==null && c.Betrothed==null &&
             c.Due==0 && c.Mourning<=Days;
 

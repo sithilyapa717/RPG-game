@@ -23,6 +23,7 @@ namespace Aldermere.Town
                 var m=new Granary{Stored=pair.Value.Count*55L};
                 Markets.Add(pair.Key,m);
                 Opening+=m.Stored;
+                int flooded=Floods.TryGetValue(pair.Key,out var damage)?damage.Lost-damage.Repaired:0;
                 foreach(var c in pair.Value)
                 {
                     if(Grower(c)) c.Plot=1;
@@ -42,6 +43,7 @@ namespace Aldermere.Town
             foreach(var pair in Areas)
             {
                 var m=Markets[pair.Key]; m.Population=m.Workers=m.Merchants=0;
+                int flooded=Floods.TryGetValue(pair.Key,out var damage)?damage.Lost-damage.Repaired:0;
                 foreach(var c in pair.Value)
                 {
                     if(c.Death!=0) continue;
@@ -56,6 +58,7 @@ namespace Aldermere.Town
                         int milk=season<270?8:6;
                         m.Stored+=milk; Harvest+=milk;
                     }
+                    else if(flooded>0) flooded--;
                     else if(season<270) m.Growing+=11;
                 }
                 if(season==89 || season==179 || season==269)

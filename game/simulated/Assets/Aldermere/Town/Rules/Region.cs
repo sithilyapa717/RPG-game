@@ -60,6 +60,13 @@ namespace Aldermere.Town
             PassFarm(c);
             var heirs=c.Kin.Select(k=>Residents[k]).Where(x=>x.Death==0).ToList();
             if(c.Partner!=null && Residents[c.Partner].Death==0) heirs.Add(Residents[c.Partner]);
+            foreach(var work in Works)
+            {
+                if(work.Kind!="Blade" || work.Holder!=c.Id) continue;
+                var bearer=heirs.OrderByDescending(x=>x.Skill).FirstOrDefault();
+                work.Holder=bearer?.Id;
+                if(bearer!=null) ApplyWork(bearer,work);
+            }
             for(int i=0;i<heirs.Count;i++)
             {
                 int share=c.Coins/(heirs.Count-i);
@@ -102,7 +109,9 @@ namespace Aldermere.Town
         public void Step()
         {
             Days++;
+            PlanDay();
             DistrictDay();
+            WorkshopDay();
             int n=List.Count;
             for(int i=0;i<n;i++)
             {
@@ -111,6 +120,9 @@ namespace Aldermere.Town
                 if((Days-1)%365+1==c.Birthday)
                 {
                     c.Age++;
+                    if(c.Age>=18 && c.Age<70) c.Experience++;
+                    if(c.Age>=8 && c.Age<=18 && (c.Training>0 || c.SchoolDays>0))
+                        c.Intelligence=Math.Min(98,c.Intelligence+(c.SchoolDays>0?2:1));
                     if(c.Age==18)
                     {
                         Graduate(c);

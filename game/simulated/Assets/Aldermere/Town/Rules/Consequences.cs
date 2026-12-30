@@ -99,9 +99,9 @@ namespace Aldermere.Town
             {
                 if(c.ReturnDay>Days) return;
                 c.ReturnDay=0;
-                if(Monsters && Roll(c.Id,101,100)<Math.Max(4,town.Danger-c.Skill/2))
+                if(Monsters && Roll(c.Id,101,100)<Math.Max(4,town.Danger-c.Skill/2-c.Scouting))
                 {
-                    Hurt(c,"expedition",Math.Max(3,25-c.Skill/4));
+                    Hurt(c,"expedition",Math.Max(3,25-c.Skill/4-c.Defence));
                     return;
                 }
                 c.Skill=Math.Min(95,c.Skill+3); Victories++;
@@ -170,8 +170,14 @@ namespace Aldermere.Town
                         town.Watch++;
                 if(Days%7==1)
                 {
-                    town.Clinic=Math.Max(1,area.Count/(town.Patrol?400:140));
-                    town.Danger=Math.Min(95,Math.Max(5,town.Danger+Roll(pair.Key,111,7)-(town.Patrol && town.Watch>0?4:1)));
+                    int wards=0,medics=0;
+                    foreach(var member in area)
+                    {
+                        if(member.WardArt && Free(member)) wards++;
+                        if(member.HealingArt && Free(member)) medics++;
+                    }
+                    town.Clinic=Math.Max(1,area.Count/(town.Patrol?400:140))+medics;
+                    town.Danger=Math.Min(95,Math.Max(5,town.Danger-Math.Min(3,wards)+Roll(pair.Key,111,7)-(town.Patrol && town.Watch>0?4:1)));
                 }
                 foreach(var c in area) Hazards(c,town,area);
             }

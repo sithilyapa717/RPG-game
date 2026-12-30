@@ -85,11 +85,15 @@ namespace Aldermere.Town.Scene
             if(r==null) return;
             if(showCouncil && r.Councils.TryGetValue("C01",out var c))
             {
-                GUI.Box(new Rect((Screen.width-540)/2,Screen.height-202,540,116),
+                var last=r.Works.LastOrDefault();
+                var project=r.Plans.LastOrDefault();
+                string craft=last==null?"No recorded discoveries":last.Title+" • "+last.Effect;
+                string report=project==null?"No flood reports":project.Area+" • "+project.Decision+" • restored "+project.Repaired+" plots";
+                GUI.Box(new Rect((Screen.width-540)/2,Screen.height-254,540,168),
                     $"Aldermere council   •   {(r.Days==0?"awaiting vote":c.Patrol?"patrols":"healers")}   •   threat {c.Danger}/100\n"+
                     $"Weddings {c.Weddings}   •   political {c.Alliances}   •   expeditions {c.Trips}   •   deaths {c.Deaths}\n"+
                     $"Estate food {r.Surplus:N0}  •  price index {r.PriceIndex}  •  academy {World.Tuition:N0}c\n"+
-                    c.Last);
+                    c.Last+"\n"+craft+"\n"+report);
             }
             GUI.Box(new Rect((Screen.width-540)/2,Screen.height-82,540,74),
                 $"Traveller   •   {w.Stop}   •   {w.Count("traveller","meal")} meals   •   {w.Count("traveller",World.Copper)}c   •   {r.List.Count-r.Deaths+w.Children.Count+w.People.Count} residents\n"+

@@ -15,7 +15,7 @@ namespace Aldermere.Town
 
     public sealed class Life
     {
-        public int Care, Comfort, Health=100, Water=90, Wellbeing=60, NextBreak, LastVisit=-1440;
+        public int Intelligence, Care, Comfort, Health=100, Water=90, Wellbeing=60, NextBreak, LastVisit=-1440;
         public int Supplied, Shared, Breaks, Visits, Sacrifices;
         public string Activity,Occupation;
         public List<Child> Children = new List<Child>();
@@ -35,7 +35,7 @@ namespace Aldermere.Town
             foreach(var f in Table.Rows(folder,"priorities"))
             {
                 if(!ById.ContainsKey(f[0])) throw new InvalidDataException(f[0]);
-                Lives.Add(f[0],new Life{ Care=int.Parse(f[1]),Comfort=int.Parse(f[2]),Activity=f[3] });
+                Lives.Add(f[0],new Life{ Intelligence=20+Roll(71,ById[f[0]],"reasoning"),Care=int.Parse(f[1]),Comfort=int.Parse(f[2]),Activity=f[3] });
             }
             if(Lives.Count!=People.Count) throw new InvalidDataException("Missing preference");
             foreach(var f in Table.Rows(folder,"Residents"))
@@ -106,7 +106,14 @@ namespace Aldermere.Town
         {
             int incoming=People.Where(q=>q!=p && q.Household==p.Household && q.Doing?.Verb=="bringhome")
                 .Sum(q=>q.Doing.Qty);
-            return Math.Max(0,l.Children.Count(c=>c.Campus=="")*2-Portions(p)-incoming);
+            int target=l.Children.Count(c=>c.Campus=="")*2;
+            if(EstateRegion!=null && target>0)
+            {
+                // Daily uncertainty in judging how much the household will eat.
+                int noise=Roll(81,p,"pantry:"+Today)-40;
+                target=Math.Max(1,target+(int)Math.Round(target*noise*(100-l.Intelligence)/10000.0));
+            }
+            return Math.Max(0,target-Portions(p)-incoming);
         }
 
         public List<Option> FamilyChoices(Person p)

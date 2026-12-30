@@ -83,9 +83,11 @@ namespace Aldermere.Town
                     Road(c,victim,witness);
                 }
             }
-            Surplus=stock;
+            Surplus=Math.Min(stock,(List.Count-Deaths)*21L);
+            Spoiled+=stock-Surplus;
         }
-        public long Surplus;
+        public long Surplus,Spoiled;
     }
 }
+
 

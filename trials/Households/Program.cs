@@ -12,6 +12,7 @@ static class Program
     }
     static void Main(string[] args)
     {
+        if(args.FirstOrDefault()=="bench"){EstateChecks.Bench();return;}
         if(args.FirstOrDefault()=="estate"){EstateChecks.Run();return;}
         if(args.FirstOrDefault()=="check"){Checks.Run();return;}
         var w=New();
@@ -34,4 +35,5 @@ static class Program
         Console.WriteLine(string.Join(", ",w.Counts.Select(x=>x.Key+" "+x.Value)));
     }
 }
+
 

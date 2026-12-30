@@ -8,6 +8,25 @@ static class EstateChecks
     {
         var r=new Region(); r.Init(AppContext.BaseDirectory,1459); return r;
     }
+    public static void Bench()
+    {
+        var r=New();
+        long cash=r.Money(), food=r.List.Sum(c=>c.Food);
+        int start=r.List.Count;
+        var t=System.Diagnostics.Stopwatch.StartNew();
+        for(int i=1;i<=365;i++)
+        {
+            r.Step();
+            if(i!=8 && i!=30 && i!=365) continue;
+            t.Stop();
+            int alive=r.List.Count(c=>c.Death==0);
+            if(start!=16000 || r.Money()!=cash || food+r.Harvest!=r.Spoiled+r.Surplus+r.Consumed+r.List.Sum(c=>(long)c.Food)
+                || alive!=start+r.Births-r.Deaths) throw new Exception("regional audit");
+            Console.WriteLine($"{i} days {t.ElapsedMilliseconds} ms alive {alive} births {r.Births} deaths {r.Deaths} reserve {r.Surplus} robberies {r.Robberies} reports {r.Reports} sentences {r.Sentences} aid {r.Aid}");
+            t.Start();
+        }
+    }
+
     public static void Run()
     {
         var r=New();
@@ -29,4 +48,6 @@ static class EstateChecks
         Console.WriteLine("Estate checks passed");
     }
 }
+
+
 

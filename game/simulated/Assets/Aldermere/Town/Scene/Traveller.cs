@@ -10,6 +10,7 @@ namespace Aldermere.Town.Scene
         TownCamera view;
         Transform avatar;
         Material coat;
+        bool showCouncil;
 
         void Start()
         {
@@ -42,6 +43,7 @@ namespace Aldermere.Town.Scene
             avatar.position=start;
             if(k!=null && !town.Looking && !town.Paused)
             {
+                if(k.nKey.wasPressedThisFrame) showCouncil=!showCouncil;
                 if(k.homeKey.wasPressedThisFrame) view.Follow=avatar;
                 var dir=new Vector3(k.rightArrowKey.isPressed?1:k.leftArrowKey.isPressed?-1:0,0,
                     k.upArrowKey.isPressed?1:k.downArrowKey.isPressed?-1:0);
@@ -81,9 +83,16 @@ namespace Aldermere.Town.Scene
             var w=town.World;
             var r=w.EstateRegion;
             if(r==null) return;
+            if(showCouncil && r.Councils.TryGetValue("C01",out var c))
+            {
+                GUI.Box(new Rect((Screen.width-540)/2,Screen.height-176,540,90),
+                    $"Aldermere council   •   {(r.Days==0?"awaiting vote":c.Patrol?"patrols":"healers")}   •   threat {c.Danger}/100\n"+
+                    $"Weddings {c.Weddings}   •   political {c.Alliances}   •   expeditions {c.Trips}   •   deaths {c.Deaths}\n"+
+                    c.Last);
+            }
             GUI.Box(new Rect((Screen.width-540)/2,Screen.height-82,540,74),
                 $"Traveller   •   {w.Stop}   •   {w.Count("traveller","meal")} meals   •   {w.Count("traveller",World.Copper)}c   •   {r.List.Count-r.Deaths+w.Children.Count+w.People.Count} residents\n"+
-                "Arrows walk   /   T talk   /   G give   /   B buy   /   Home follow\n"+
+                "Arrows walk   /   T talk   /   G give   /   B buy   /   N council   /   Home follow\n"+
                 (r.News.LastOrDefault()??"Old Ford • West road"));
         }
     }

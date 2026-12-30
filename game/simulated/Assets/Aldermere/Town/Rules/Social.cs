@@ -172,7 +172,7 @@ namespace Aldermere.Town
                     {
                         // Different values and a bad day can turn a chat into an argument.
                         int gap = Math.Abs(p.Generous - q.Generous) + Math.Abs(p.Careful - q.Careful) + Math.Abs(p.Diligent - q.Diligent);
-                        int strain = gap / 2 + (p.Proud + q.Proud) / 5 + (p.Full < 50 ? 12 : 0) + (q.Full < 50 ? 12 : 0) + (p.Rest < 200 ? 10 : 0) - (mine.Warmth + theirs.Warmth) / 6;
+                        int strain = DiscussPolicy(p,q) + gap / 2 + (p.Proud + q.Proud) / 5 + (p.Full < 50 ? 12 : 0) + (q.Full < 50 ? 12 : 0) + (p.Rest < 200 ? 10 : 0) - (mine.Warmth + theirs.Warmth) / 6;
                         if (Roll(100, p, "talk" + q.Id) < strain) { mine.Shift(0, -4); theirs.Shift(0, -4); Tally("argument"); }
                         else { mine.Shift(0, 2); theirs.Shift(0, 2); Tally("friendly talk"); }
                     }

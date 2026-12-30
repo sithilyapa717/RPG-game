@@ -4,13 +4,13 @@ using Aldermere.Town;
 
 static class EstateChecks
 {
-    public static Region New()
+    public static Region New(int seed=1459)
     {
-        var r=new Region(); r.Init(System.IO.Path.Combine(AppContext.BaseDirectory,"Town"),1459); return r;
+        var r=new Region(); r.Init(System.IO.Path.Combine(AppContext.BaseDirectory,"Town"),seed); return r;
     }
-    public static void Bench()
+    public static void Bench(int seed=1459)
     {
-        var r=New();
+        var r=New(seed);
         long cash=r.Money(), food=r.List.Sum(c=>c.Food);
         int start=r.List.Count;
         var t=System.Diagnostics.Stopwatch.StartNew();
@@ -19,16 +19,79 @@ static class EstateChecks
             r.Step();
             if(i!=8 && i!=30 && i!=365) continue;
             t.Stop();
+            VerifyRegion(r);
             int alive=r.List.Count(c=>c.Death==0);
             if(start!=16000 || r.Money()!=cash || food+r.Harvest!=r.Spoiled+r.Surplus+r.Consumed+r.List.Sum(c=>(long)c.Food)
                 || alive!=start+r.Births-r.Deaths) throw new Exception("regional audit");
             Console.WriteLine($"{i} days {t.ElapsedMilliseconds} ms alive {alive} births {r.Births} deaths {r.Deaths} reserve {r.Surplus} robberies {r.Robberies} reports {r.Reports} sentences {r.Sentences} aid {r.Aid}");
+            if(i==365) Console.WriteLine($"Seed {seed} weddings {r.Marriages} alliances {r.Alliances} feuds {r.Feuds} trips {r.Trips} investigations {r.Cases.Count} convictions {r.Convictions} orphans {r.Orphans} placed {r.Placed} "+string.Join(" ",r.Causes));
+            if(i==365)
+            {
+                var city=r.Councils["C01"];
+                Console.WriteLine($"Aldermere deaths {city.Deaths} weddings {city.Weddings} political {city.Alliances} trips {city.Trips} "+string.Join(" ",r.Areas["C01"].Where(c=>c.Death!=0).GroupBy(c=>c.Cause).Select(g=>g.Key+" "+g.Count())));
+            }
             t.Start();
+        }
+    }
+
+    static void VerifyRegion(Region r)
+    {
+        if(r.Councils.Values.Sum(c=>c.Deaths)!=r.Deaths || r.Councils.Values.Sum(c=>c.Weddings)!=r.Marriages) throw new Exception("council ledger");
+        if(r.Causes.Values.Sum()!=r.Deaths || r.Cases.Count!=r.List.Count(x=>x.Cause=="homicide"))
+            throw new Exception("unexplained deaths");
+        foreach(var x in r.List)
+        {
+            if(r.Homes[x.Home].Count(c=>c==x)!=1 || x.Coins<0 || x.Food<0) throw new Exception("household");
+            if(x.Partner!=null)
+            {
+                var p=r.Residents[x.Partner];
+                if(p.Partner!=x.Id || p.Death!=0 || x.Death!=0 || p.Home!=x.Home)
+                    throw new Exception("marriage");
+            }
+            if(x.Cause=="expedition" && x.Expeditions<1) throw new Exception("phantom expedition");
+        }
+    }
+
+    static void Investigation()
+    {
+        var r=New();
+        var g=r.List.First(c=>c.Job=="guard");
+        var a=r.Areas[g.Area].Where(c=>c.Age>=20 && c!=g && c.Job!="guard" && !c.Adventurer).Take(4).ToArray();
+        r.Homicide(a[0],a[1],"feud",g);
+        r.Homicide(a[2],a[3],"feud",null);
+        r.Step(); r.Step();
+        if(a[0].Jail!=0) throw new Exception("premature sentence");
+        r.Step();
+        if(a[0].Jail<=r.Days || a[2].Jail!=0 || r.Cases[1].Closed!=0) throw new Exception("evidence");
+        VerifyRegion(r);
+    }
+
+    public static void Compare()
+    {
+        foreach(int seed in new[]{1459,17,83})
+        {
+            var normal=New(seed);
+            var quiet=New(seed);
+            quiet.Monsters=false;
+            var neutral=New(seed);
+            neutral.Politics=false;
+            foreach(var r in new[]{normal,quiet,neutral})
+            {
+                long money=r.Money();
+                for(int day=0;day<365;day++) r.Step();
+                VerifyRegion(r);
+                if(r.Money()!=money) throw new Exception("cash");
+            }
+            if(quiet.Causes.ContainsKey("monster") || quiet.Causes.ContainsKey("expedition") ||
+                neutral.Alliances!=0 || neutral.Feuds!=0 || normal.Trips==0 || normal.Feuds==0)
+                throw new Exception("control");
+            Console.WriteLine($"Seed {seed} deaths {normal.Deaths}, monsters off {quiet.Deaths}, weddings {normal.Marriages}, alliances {normal.Alliances}, feuds {normal.Feuds}, reconciled {normal.Reconciled}, ordinary policy weddings {neutral.Marriages}");
         }
     }
 
     public static void Run()
     {
+        Investigation();
         var r=New();
         var p=r.List.First(x=>x.Partner!=null && x.Age<45);
         long cash=r.Money();

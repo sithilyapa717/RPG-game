@@ -11,13 +11,14 @@ namespace Aldermere.Town
         public Dictionary<string,List<Citizen>> Areas=new Dictionary<string,List<Citizen>>();
         public void Register(Citizen c)
         {
+            Profile(c);
             if(!Homes.ContainsKey(c.Home)) Homes[c.Home]=new List<Citizen>();
             if(!Areas.ContainsKey(c.Area)) Areas[c.Area]=new List<Citizen>();
             Homes[c.Home].Add(c); Areas[c.Area].Add(c);
         }
         public void Road(Citizen actor,Citizen target,Citizen witness)
         {
-            if(actor==target || actor.Area!=target.Area || actor.Death!=0 || target.Death!=0 ||
+            if(!Free(actor) || !Free(target) || actor==target || actor.Area!=target.Area || actor.Death!=0 || target.Death!=0 ||
                 actor.Age<18 || target.Age<18 || actor.Jail>Days || target.Jail>Days || target.Coins<1) return;
             bool hungry=Homes[actor.Home].Any(c=>c.Death==0 && c.Hunger>=2);
             bool debt=actor.Debt>actor.Coins;
@@ -30,12 +31,14 @@ namespace Aldermere.Town
             if(Roll(actor.Id,33,100)>=risk) return;
             int taken=Math.Min(target.Coins,5);
             target.Coins-=taken; actor.Coins+=taken; Robberies++;
+            if(actor.Temper>=80 && Roll(actor.Id,97,100)<15)
+            { Homicide(actor,target,"robbery",witness); return; }
             string reason=actor.Bandit?"habit":hungry?"hunger":"debt";
             Tell(actor.Name+" robbed "+target.Name+" for "+taken+" ("+reason+")");
             if(witness==null || witness==actor || witness==target || witness.Death!=0 || witness.Area!=actor.Area ||
-                witness.Age<16 || witness.Jail>Days) return;
+                witness.Age<16 || !Free(witness)) return;
             Reports++;
-            var guard=Areas[actor.Area].FirstOrDefault(g=>g.Job=="guard" && g.Death==0 && g!=actor && g!=target && g.Jail<=Days);
+            var guard=Areas[actor.Area].FirstOrDefault(g=>g.Job=="guard" && g.Death==0 && g!=actor && g!=target && Free(g));
             if(guard==null) return;
             actor.Coins-=taken; target.Coins+=taken;
             int fine=Math.Min(actor.Coins,2); Treasury+=fine; actor.Coins-=fine;
@@ -51,7 +54,7 @@ namespace Aldermere.Town
                 foreach(var c in area)
                 {
                     if(c.Death!=0) continue;
-                    if(c.Jail<=Days && c.Age>=18 && c.Age<70)
+                    if(Free(c) && c.Age>=18 && c.Age<70)
                     {
                         int crops=c.Job=="farmer" || c.Job=="herder"?7:0;
                         stock+=crops; Harvest+=crops;
@@ -71,15 +74,17 @@ namespace Aldermere.Town
                         if(stock>0) stock--; else donor.Food--;
                         Consumed++; c.Hunger=0; c.Health=Math.Min(100,c.Health+1);
                     }
-                    else if(++c.Hunger>=4 && (c.Health-=5)<=0) Die(c);
+                    else if(++c.Hunger>=4 && (c.Health-=5)<=0) Die(c,"hunger");
                 }
                 foreach(var c in area)
                 {
-                    if(c.Death!=0 || c.Age<18 || c.Jail>Days) continue;
+                    if(c.Death!=0 || c.Age<18 || !Free(c)) continue;
                     if(c.Debt>0 && c.Coins>0){ c.Debt--; c.Coins--; Treasury++; }
                     if(Roll(c.Id,22,1000)>=(c.Bandit?100:4)) continue;
                     var victim=area[Roll(c.Id,23,area.Count)];
                     var witness=Roll(c.Id,24,2)==0?null:area[Roll(c.Id,25,area.Count)];
+                    if(witness==null && Councils[c.Area].Patrol)
+                        witness=area.FirstOrDefault(g=>g.Job=="guard" && Free(g));
                     Road(c,victim,witness);
                 }
             }

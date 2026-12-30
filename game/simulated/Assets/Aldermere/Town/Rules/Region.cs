@@ -4,9 +4,9 @@ using System.Linq;
 
 namespace Aldermere.Town
 {
-    public sealed class Citizen
+    public sealed partial class Citizen
     {
-        public string Id,Name,Home,Area,Job,A,B,Partner;
+        public string OtherParent,Id,Name,Home,Area,Job,A,B,Partner;
         public bool Bandit;
         public int Debt,Jail;
         public int Age,Birthday,Coins,Due,RestUntil,Death,Food=4,Hunger,Health=100;
@@ -51,7 +51,7 @@ namespace Aldermere.Town
                 { a.Partner=b.Id; b.Partner=a.Id; }
             }
         }
-        public void Die(Citizen c)
+        public void Die(Citizen c,string cause="age",Citizen killer=null)
         {
             if(c.Death!=0) return;
             c.Death=Days+1; c.Health=0; Deaths++;
@@ -63,29 +63,31 @@ namespace Aldermere.Town
                 heirs[i].Coins+=share; c.Coins-=share;
             }
             Treasury+=c.Coins; c.Coins=0;
-            Tell(c.Name+" died. Living heirs "+heirs.Count);
+            Loss(c,cause,killer);
+            Tell(c.Name+" died from "+cause+". Living heirs "+heirs.Count);
         }
         void Family(Citizen c)
         {
             if(c.Due==0 && (c.Partner==null || string.CompareOrdinal(c.Id,c.Partner)>=0)) return;
-            var p=Residents[c.Partner];
+            var p=c.Partner==null?null:Residents[c.Partner];
             if(c.Due!=0)
             {
                 if(c.Due>Days) return;
                 c.Due=0; c.RestUntil=Days+365;
                 var child=new Citizen{Id="born-"+(++Births),Name="Infant of "+c.Name,Area=c.Area,Home=c.Home,
-                    Job="dependent",A=c.Id,B=p.Id,Birthday=(Days-1)%365+1,Food=0};
-                c.Kin.Add(child.Id); p.Kin.Add(child.Id);
+                    Job="dependent",A=c.Id,B=c.OtherParent??p.Id,Birthday=(Days-1)%365+1,Food=0};
+                c.Kin.Add(child.Id); Residents[child.B].Kin.Add(child.Id); c.OtherParent=null;
                 List.Add(child); Register(child); Residents.Add(child.Id,child);
                 Tell(child.Name+" born in "+child.Area);
             }
-            else if(p.Death==0 && Days>=c.RestUntil && c.Age>=20 && p.Age>=20 && c.Age<=42 && p.Age<=45 &&
+            else if(p!=null && Free(p) && Free(c) && Days>=c.RestUntil && c.Age>=20 && p.Age>=20 && c.Age<=42 && p.Age<=45 &&
                 c.Health>=75 && p.Health>=75 && c.Coins+p.Coins>=24 && c.Kin.Count<6 && Roll(c.Id,9,1500)==0)
-                c.Due=Days+270;
+            { c.Due=Days+270; c.OtherParent=p.Id; }
         }
         public void Step()
         {
             Days++;
+            DistrictDay();
             int n=List.Count;
             for(int i=0;i<n;i++)
             {
@@ -94,10 +96,16 @@ namespace Aldermere.Town
                 if((Days-1)%365+1==c.Birthday)
                 {
                     c.Age++;
-                    if(c.Age==18 && (c.Job=="learner" || c.Job=="dependent")) c.Job="labourer";
+                    if(c.Age==18)
+                    {
+                        c.Guardian=null;
+                        if(c.Job=="learner" || c.Job=="dependent") c.Job="labourer";
+                        c.Adventurer=Roll(c.Id,76,1000)<30;
+                    }
                     if(c.Age>=105 || (c.Age>=65 && Roll(c.Id,21,1000)<(c.Age-64)*3)) { Die(c); continue; }
                 }
-                Family(c);
+                if(c.Betrothed!=null && c.Wedding<=Days) Wedding(c);
+                if(c.Death==0) Family(c);
             }
             Economy();
         }

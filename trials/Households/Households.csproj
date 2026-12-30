@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>9.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>SYSLIB0050</NoWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <!-- The rules and data have one home, inside the Unity project. This runner only tests them quickly. -->
+  <ItemGroup>
+    <Compile Include="../../game/simulated/Assets/Aldermere/Town/Rules/*.cs" LinkBase="Rules" />
+    <None Include="../../game/simulated/Assets/StreamingAssets/Town/*.csv" LinkBase="Town" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="priorities.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../game/simulated/Assets/Aldermere/Data/Residents.csv" Link="Residents.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

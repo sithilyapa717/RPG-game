@@ -1,0 +1,225 @@
+{
+  "purpose": "Selected stress case, not a population estimate",
+  "format": "v1",
+  "worldSeed": 1459,
+  "parentOrder": [
+    "Eda",
+    "Martin"
+  ],
+  "slots": 4,
+  "parentPairsPerSlot": {
+    "Eda": [
+      0,
+      1
+    ],
+    "Martin": [
+      0,
+      1
+    ]
+  },
+  "rule": "UTF8 v1|1459|childID|channel with no newline. SHA-256 bytes 0..7 low bits select indices in Eda0, Martin0, Eda1, Martin1, Eda2, Martin2, Eda3, Martin3. Sum selected values.",
+  "children": {
+    "Jo": {
+      "hair": {
+        "key": "v1|1459|Jo|hair",
+        "prefixHex": "98b860da946412c2",
+        "indices": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "inheritedPairs": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "expectedScore": 0
+      },
+      "jaw": {
+        "key": "v1|1459|Jo|jaw",
+        "prefixHex": "7dcf8aef8c2d7159",
+        "indices": [
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "inheritedPairs": [
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "expectedScore": 6
+      },
+      "curl": {
+        "key": "v1|1459|Jo|curl",
+        "prefixHex": "3648666f11ec234c",
+        "indices": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0
+        ],
+        "inheritedPairs": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "expectedScore": 3
+      }
+    },
+    "Ada": {
+      "hair": {
+        "key": "v1|1459|Ada|hair",
+        "prefixHex": "c0dfeb902d1d6ac7",
+        "indices": [
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1
+        ],
+        "inheritedPairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "expectedScore": 5
+      },
+      "jaw": {
+        "key": "v1|1459|Ada|jaw",
+        "prefixHex": "8e9ca3bc035eaafc",
+        "indices": [
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "inheritedPairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "expectedScore": 2
+      },
+      "curl": {
+        "key": "v1|1459|Ada|curl",
+        "prefixHex": "bd61e15815a4682a",
+        "indices": [
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "inheritedPairs": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "expectedScore": 4
+      }
+    }
+  }
+}

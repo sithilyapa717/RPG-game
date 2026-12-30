@@ -1,0 +1,15 @@
+{
+  "id": "warrior_slam",
+  "clip": "slash",
+  "animSpeed": 1.0,
+  "totalFrames": 44,
+  "recoveryUntil": 38,
+  "lunge": { "from": 0, "to": 8, "speed": 420 },
+  "hit": { "from": 9, "to": 13, "ox": 30, "oy": -8, "w": 56, "h": 80, "hitstop": 6, "shake": 0.3, "knockback": 28, "vfx": "impact", "sound": "hit_heavy" },
+  "cues": [
+    { "frame": 0, "sound": "dash" },
+    { "frame": 9, "vfx": "dust_ring", "at": "front", "shake": 0.7, "sound": "slam" }
+  ],
+  "tags": ["skill"],
+  "classTag": "warrior"
+}

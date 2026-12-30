@@ -1,0 +1,201 @@
+id,name,kind,population,x_km,y_km,parent_id,leg_km,road_km,walk_hours,role
+C01,Aldermere,city,4800,60,50,,0,0,0.0,Old Ford bridge tolls and charter court
+V01,Pinewatch,village,380,52,26,C01,29,29.0,7.25,Pine timber and mountain road patrol
+V03,Millbrook,village,410,43,64,C01,26,26.0,6.5,Tributary mill and livestock fair
+V09,Westwick,village,450,37,48,C01,27,27.0,6.75,Rye and western cart exchange
+V10,Larkwell,village,380,81,38,C01,27,27.0,6.75,Deep well and sheep market
+V11,Barleycross,village,400,82,56,C01,26,26.0,6.5,Barley and east road remounts
+V12,Siltbank,village,330,65,67,C01,21,21.0,5.25,Flood meadow hay and fish weirs
+V02,Goldenfields,village,620,34,83,V03,28,54.0,13.5,Grain strips and threshing floor
+V04,Eastmere,village,360,105,34,V10,29,56.0,14.0,Wool and enchanted textiles on dry ridge
+V05,Woodhaven,village,290,12,38,V09,29,56.0,14.0,Shade herbs and forest paths
+V06,Greenhill,village,470,103,66,V11,27,53.0,13.25,Orchards and brewing on south slope
+V07,Ashcombe,village,320,21,13,V05,28,84.0,21.0,Charcoal from western coppice
+V08,Reedwater,village,390,75,81,V12,20,41.0,10.25,Bellfish nursery and reed boats
+T01,Ironhold,town,1500,61,8,V01,25,54.0,13.5,Ore market below the northern pass
+T02,Southport,town,1500,61,93,V12,31,52.0,13.0,Salt transshipment at the tidal limit
+H01,Willow's Rest,hamlet,56,93,19,V10,25,52.0,13.0,Ten tenant households by a stream crossing
+O01,Tor Gate,outpost,40,59,2,T01,7.0,61.0,15.25,Mule relay
+O02,West Bar,outpost,40,3,40,V05,10.2,66.2,16.55,Trade toll
+O03,East Post,outpost,40,117,48,V04,20.3,76.3,19.075,Ducal courier
+O04,Mere Bar,outpost,40,60,98,T02,5.7,57.7,14.425,Lower river pilots
+O05,Cold Beacon,outpost,40,35,8,V07,16.4,100.4,25.1,Watch fire
+O06,Eel Cut,outpost,40,94,90,V08,23.2,64.2,16.05,Flood refuge
+O07,Rill Hospice,outpost,40,8,76,V02,29.7,83.7,20.925,Pilgrim shelter
+H02,Mallow End,hamlet,48,56.2,23.9,V01,5.2,34.2,8.55,Sheep fold
+H03,Holt Fold,hamlet,72,40.3,88.1,V02,9.0,63.0,15.75,Sheep fold
+H04,Stag Green,hamlet,54,51.6,64.9,V03,9.6,35.6,8.9,Sheep fold
+H05,Birch End,hamlet,66,106.6,40.0,V04,6.9,62.9,15.725,Sheep fold
+H06,Oak Fold,hamlet,48,5.1,41.1,V05,8.4,64.4,16.1,Sheep fold
+H07,Alder Green,hamlet,72,111.9,62.7,V06,10.5,63.5,15.875,Sheep fold
+H08,Crane End,hamlet,54,15.5,8.2,V07,8.1,92.1,23.025,Tenant grain
+H09,Fox Fold,hamlet,66,75.1,85.5,V08,5.0,46.0,11.5,Tenant grain
+H10,Hound Green,hamlet,48,30.8,55.3,V09,10.6,37.6,9.4,Tenant grain
+H11,High End,hamlet,72,84.4,45.0,V10,8.6,35.6,8.9,Tenant grain
+H12,Salt Fold,hamlet,54,82.6,60.9,V11,5.5,31.5,7.875,Tenant grain
+H13,Rook Green,hamlet,66,70.3,73.9,V12,9.6,30.6,7.65,Tenant grain
+H14,Elder End,hamlet,48,52.0,34.4,V01,9.3,38.3,9.575,Wool washing
+H15,Flax Fold,hamlet,72,38.8,83.2,V02,5.3,59.3,14.825,Wool washing
+H16,Barrow Green,hamlet,54,36.5,62.8,V03,7.3,33.3,8.325,Wool washing
+H17,Clay End,hamlet,66,103.6,43.7,V04,10.8,66.8,16.7,Wool washing
+H18,Moss Fold,hamlet,48,14.4,42.6,V05,5.8,61.8,15.45,Wool washing
+H19,Sand Green,hamlet,72,102.8,71.5,V06,6.1,59.1,14.775,Wool washing
+H20,Crow End,hamlet,54,18.0,21.2,V07,9.7,93.7,23.425,Winter fodder
+H21,Elm Fold,hamlet,66,69.9,81.0,V08,5.7,46.7,11.675,Winter fodder
+H22,Rye Green,hamlet,48,44.5,46.7,V09,8.4,35.4,8.85,Winter fodder
+H23,Rose End,hamlet,72,89.7,42.8,V10,11.0,38.0,9.5,Winter fodder
+H24,Yew Fold,hamlet,54,89.0,62.6,V11,10.6,36.6,9.15,Winter fodder
+H25,Red Green,hamlet,66,74.4,64.8,V12,10.7,31.7,7.925,Winter fodder
+H26,Stone End,hamlet,48,50.4,21.6,V01,5.2,34.2,8.55,Dairy pasture
+H27,North Fold,hamlet,72,41.3,76.3,V02,10.9,64.9,16.225,Dairy pasture
+H28,South Green,hamlet,54,45.6,60.6,V03,4.8,30.8,7.7,Dairy pasture
+H29,Lime End,hamlet,66,99.9,35.1,V04,5.8,61.8,15.45,Dairy pasture
+H30,Hay Fold,hamlet,48,6.5,37.9,V05,6.1,62.1,15.525,Dairy pasture
+H31,Mere Green,hamlet,72,111.0,67.3,V06,9.0,62.0,15.5,Dairy pasture
+H32,Ash End,hamlet,54,17.9,9.6,V07,5.1,89.1,22.275,Orchard rents
+H33,Gold Fold,hamlet,66,68.7,80.1,V08,7.1,48.1,12.025,Orchard rents
+H34,Blue Green,hamlet,48,42.8,40.7,V09,10.3,37.3,9.325,Orchard rents
+H35,Reed End,hamlet,72,86.7,35.5,V10,6.9,33.9,8.475,Orchard rents
+H36,Hearth Fold,hamlet,54,85.9,59.8,V11,6.0,32.0,8.0,Orchard rents
+H37,Larch Green,hamlet,66,64.9,62.8,V12,4.7,25.7,6.425,Orchard rents
+H38,Bell End,hamlet,64,56.4,20.5,V01,7.8,36.8,9.2,Sheep fold
+F001,Willow's Rest Farm 1,farm,6,94.2,20.1,H01,1.8,53.8,13.45,Rented strips
+F002,Mallow End Farm 1,farm,6,57.9,22.7,H02,2.3,36.5,9.125,Hereditary croft
+F003,Holt Fold Farm 1,farm,6,40.8,86.4,H03,2.0,65.0,16.25,Temple tenancy
+F004,Stag Green Farm 1,farm,6,50.8,65.5,H04,1.1,36.7,9.175,Mixed freehold
+F005,Birch End Farm 1,farm,6,108.2,39.6,H05,1.9,64.8,16.2,Rented strips
+F006,Oak Fold Farm 1,farm,6,3.5,43.3,H06,3.0,67.4,16.85,Hereditary croft
+F007,Alder Green Farm 1,farm,6,112.3,59.8,H07,3.3,66.8,16.7,Temple tenancy
+F008,Crane End Farm 1,farm,6,16.4,10.5,H08,2.8,94.9,23.725,Mixed freehold
+F009,Fox Fold Farm 1,farm,6,78.1,85.5,H09,3.3,49.3,12.325,Rented strips
+F010,Hound Green Farm 1,farm,6,31.5,57.5,H10,2.6,40.2,10.05,Hereditary croft
+F011,High End Farm 1,farm,6,85.5,42.9,H11,2.7,38.3,9.575,Temple tenancy
+F012,Salt Fold Farm 1,farm,6,85.4,61.2,H12,3.1,34.6,8.65,Mixed freehold
+F013,Rook Green Farm 1,farm,6,69.5,75.6,H13,2.1,32.7,8.175,Rented strips
+F014,Elder End Farm 1,farm,6,53.3,37.0,H14,3.2,41.5,10.375,Hereditary croft
+F015,Flax Fold Farm 1,farm,6,38.3,82.2,H15,1.3,60.6,15.15,Temple tenancy
+F016,Barrow Green Farm 1,farm,6,37.1,64.1,H16,1.6,34.9,8.725,Mixed freehold
+F017,Clay End Farm 1,farm,6,102.9,44.5,H17,1.2,68.0,17.0,Rented strips
+F018,Moss Fold Farm 1,farm,6,16.4,43.1,H18,2.3,64.1,16.025,Hereditary croft
+F019,Sand Green Farm 1,farm,6,101.2,73.1,H19,2.5,61.6,15.4,Temple tenancy
+F020,Crow End Farm 1,farm,6,18.3,23.2,H20,2.3,96.0,24.0,Mixed freehold
+F021,Elm Fold Farm 1,farm,6,71.8,81.1,H21,2.1,48.8,12.2,Rented strips
+F022,Rye Green Farm 1,farm,6,45.7,45.4,H22,2.0,37.4,9.35,Hereditary croft
+F023,Rose End Farm 1,farm,6,90.7,43.5,H23,1.4,39.4,9.85,Temple tenancy
+F024,Yew Fold Farm 1,farm,6,88.2,61.7,H24,1.4,38.0,9.5,Mixed freehold
+F025,Red Green Farm 1,farm,6,73.2,64.8,H25,1.4,33.1,8.275,Rented strips
+F026,Stone End Farm 1,farm,6,48.3,21.0,H26,2.5,36.7,9.175,Hereditary croft
+F027,North Fold Farm 1,farm,6,42.5,79.0,H27,3.3,68.2,17.05,Temple tenancy
+F028,South Green Farm 1,farm,6,45.8,59.2,H28,1.6,32.4,8.1,Mixed freehold
+F029,Lime End Farm 1,farm,6,100.7,34.4,H29,1.2,63.0,15.75,Rented strips
+F030,Hay Fold Farm 1,farm,6,8.1,38.5,H30,1.9,64.0,16.0,Hereditary croft
+F031,Mere Green Farm 1,farm,6,112.6,68.5,H31,2.2,64.2,16.05,Temple tenancy
+F032,Ash End Farm 1,farm,6,19.0,8.3,H32,1.9,91.0,22.75,Mixed freehold
+F033,Gold Fold Farm 1,farm,6,70.8,80.9,H33,2.5,50.6,12.65,Rented strips
+F034,Blue Green Farm 1,farm,6,42.1,43.5,H34,3.2,40.5,10.125,Hereditary croft
+F035,Reed End Farm 1,farm,6,84.0,34.6,H35,3.2,37.1,9.275,Temple tenancy
+F036,Hearth Fold Farm 1,farm,6,85.0,56.9,H36,3.4,35.4,8.85,Mixed freehold
+F037,Larch Green Farm 1,farm,6,65.6,63.9,H37,1.5,27.2,6.8,Rented strips
+F038,Bell End Farm 1,farm,6,55.2,19.5,H38,1.8,38.6,9.65,Hereditary croft
+F039,Willow's Rest Farm 2,farm,6,95.2,17.3,H01,3.1,55.1,13.775,Temple tenancy
+F040,Mallow End Farm 2,farm,6,55.7,21.1,H02,3.2,37.4,9.35,Mixed freehold
+F041,Holt Fold Farm 2,farm,6,41.5,90.0,H03,2.5,65.5,16.375,Rented strips
+F042,Stag Green Farm 2,farm,6,51.2,66.5,H04,1.9,37.5,9.375,Hereditary croft
+F043,Birch End Farm 2,farm,6,105.1,38.0,H05,2.8,65.7,16.425,Temple tenancy
+F044,Oak Fold Farm 2,farm,6,7.0,39.8,H06,2.6,67.0,16.75,Mixed freehold
+F045,Alder Green Farm 2,farm,6,113.9,63.5,H07,2.4,65.9,16.475,Rented strips
+F046,Crane End Farm 2,farm,6,14.8,6.9,H08,1.7,93.8,23.45,Hereditary croft
+F047,Fox Fold Farm 2,farm,6,74.0,85.8,H09,1.3,47.3,11.825,Temple tenancy
+F048,Hound Green Farm 2,farm,6,32.7,54.9,H10,2.2,39.8,9.95,Mixed freehold
+F049,High End Farm 2,farm,6,83.6,46.8,H11,2.2,37.8,9.45,Rented strips
+F050,Salt Fold Farm 2,farm,6,83.7,62.5,H12,2.2,33.7,8.425,Hereditary croft
+F051,Rook Green Farm 2,farm,6,68.1,75.0,H13,2.8,33.4,8.35,Temple tenancy
+F052,Elder End Farm 2,farm,6,53.3,34.7,H14,1.5,39.8,9.95,Mixed freehold
+F053,Flax Fold Farm 2,farm,6,41.3,83.3,H15,2.8,62.1,15.525,Rented strips
+F054,Barrow Green Farm 2,farm,6,35.7,65.3,H16,2.9,36.2,9.05,Hereditary croft
+F055,Clay End Farm 2,farm,6,104.4,44.6,H17,1.4,68.2,17.05,Temple tenancy
+F056,Moss Fold Farm 2,farm,6,15.4,41.4,H18,1.8,63.6,15.9,Mixed freehold
+F057,Sand Green Farm 2,farm,6,105.2,71.6,H19,2.7,61.8,15.45,Rented strips
+F058,Crow End Farm 2,farm,6,16.3,20.2,H20,2.2,95.9,23.975,Hereditary croft
+F059,Elm Fold Farm 2,farm,6,68.0,82.3,H21,2.6,49.3,12.325,Temple tenancy
+F060,Rye Green Farm 2,farm,6,44.9,45.1,H22,1.9,37.3,9.325,Mixed freehold
+F061,Rose End Farm 2,farm,6,88.8,45.0,H23,2.7,40.7,10.175,Rented strips
+F062,Yew Fold Farm 2,farm,6,90.3,61.8,H24,1.7,38.3,9.575,Hereditary croft
+F063,Red Green Farm 2,farm,6,76.1,62.7,H25,3.0,34.7,8.675,Temple tenancy
+F064,Stone End Farm 2,farm,6,49.7,20.8,H26,1.2,35.4,8.85,Mixed freehold
+F065,North Fold Farm 2,farm,6,40.8,74.8,H27,1.8,66.7,16.675,Rented strips
+F066,South Green Farm 2,farm,6,47.0,60.0,H28,1.7,32.5,8.125,Hereditary croft
+F067,Lime End Farm 2,farm,6,99.5,37.8,H29,3.1,64.9,16.225,Temple tenancy
+F068,Hay Fold Farm 2,farm,6,6.9,35.2,H30,3.1,65.2,16.3,Mixed freehold
+F069,Mere Green Farm 2,farm,6,112.4,66.4,H31,1.9,63.9,15.975,Rented strips
+F070,Ash End Farm 2,farm,6,15.9,9.2,H32,2.3,91.4,22.85,Hereditary croft
+F071,Gold Fold Farm 2,farm,6,69.2,81.1,H33,1.3,49.4,12.35,Temple tenancy
+F072,Blue Green Farm 2,farm,6,44.6,38.5,H34,3.2,40.5,10.125,Mixed freehold
+F073,Reed End Farm 2,farm,6,85.5,35.5,H35,1.4,35.3,8.825,Rented strips
+F074,Hearth Fold Farm 2,farm,6,86.2,62.0,H36,2.5,34.5,8.625,Hereditary croft
+F075,Larch Green Farm 2,farm,6,62.8,60.8,H37,3.2,28.9,7.225,Temple tenancy
+F076,Bell End Farm 2,farm,6,54.0,20.2,H38,2.7,39.5,9.875,Mixed freehold
+F077,Willow's Rest Farm 3,farm,6,93.0,17.2,H01,2.0,54.0,13.5,Rented strips
+F078,Mallow End Farm 3,farm,6,57.3,24.7,H02,1.5,35.7,8.925,Hereditary croft
+F079,Holt Fold Farm 3,farm,6,42.6,88.4,H03,2.6,65.6,16.4,Temple tenancy
+F080,Stag Green Farm 3,farm,6,53.2,63.8,H04,2.2,37.8,9.45,Mixed freehold
+F081,Birch End Farm 3,farm,6,105.2,39.2,H05,1.8,64.7,16.175,Rented strips
+F082,Oak Fold Farm 3,farm,6,6.2,41.3,H06,1.3,65.7,16.425,Hereditary croft
+F083,Alder Green Farm 3,farm,6,110.8,65.4,H07,3.3,66.8,16.7,Temple tenancy
+F084,Crane End Farm 3,farm,6,16.5,8.1,H08,1.2,93.3,23.325,Mixed freehold
+F085,Fox Fold Farm 3,farm,6,74.7,83.1,H09,2.7,48.7,12.175,Rented strips
+F086,Hound Green Farm 3,farm,6,28.4,56.4,H10,3.0,40.6,10.15,Hereditary croft
+F087,High End Farm 3,farm,6,85.9,47.0,H11,2.8,38.4,9.6,Temple tenancy
+F088,Salt Fold Farm 3,farm,6,81.0,61.1,H12,1.8,33.3,8.325,Mixed freehold
+F089,Rook Green Farm 3,farm,6,70.5,75.7,H13,2.0,32.6,8.15,Rented strips
+F090,Elder End Farm 3,farm,6,51.2,35.5,H14,1.5,39.8,9.95,Hereditary croft
+F091,Flax Fold Farm 3,farm,6,39.4,82.4,H15,1.1,60.4,15.1,Temple tenancy
+F092,Barrow Green Farm 3,farm,6,36.1,64.0,H16,1.4,34.7,8.675,Mixed freehold
+F093,Clay End Farm 3,farm,6,105.5,44.8,H17,2.5,69.3,17.325,Rented strips
+F094,Moss Fold Farm 3,farm,6,12.7,40.5,H18,3.0,64.8,16.2,Hereditary croft
+F095,Sand Green Farm 3,farm,6,102.8,72.5,H19,1.1,60.2,15.05,Temple tenancy
+F096,Crow End Farm 3,farm,6,15.8,19.7,H20,3.0,96.7,24.175,Mixed freehold
+F097,Elm Fold Farm 3,farm,6,71.0,79.5,H21,2.1,48.8,12.2,Rented strips
+F098,Rye Green Farm 3,farm,6,45.8,46.1,H22,1.6,37.0,9.25,Hereditary croft
+F099,Rose End Farm 3,farm,6,88.5,40.6,H23,2.8,40.8,10.2,Temple tenancy
+F100,Yew Fold Farm 3,farm,6,87.5,63.1,H24,1.8,38.4,9.6,Mixed freehold
+F101,Red Green Farm 3,farm,6,72.6,65.2,H25,2.1,33.8,8.45,Rented strips
+F102,Stone End Farm 3,farm,6,50.6,22.9,H26,1.5,35.7,8.925,Hereditary croft
+F103,North Fold Farm 3,farm,6,42.4,77.6,H27,1.9,66.8,16.7,Temple tenancy
+F104,South Green Farm 3,farm,6,44.3,57.9,H28,3.3,34.1,8.525,Mixed freehold
+F105,Lime End Farm 3,farm,6,100.9,35.7,H29,1.3,63.1,15.775,Rented strips
+F106,Hay Fold Farm 3,farm,6,6.1,35.4,H30,2.8,64.9,16.225,Hereditary croft
+F107,Mere Green Farm 3,farm,6,111.8,65.9,H31,1.8,63.8,15.95,Temple tenancy
+F108,Ash End Farm 3,farm,6,20.5,10.7,H32,3.2,92.3,23.075,Mixed freehold
+F109,Gold Fold Farm 3,farm,6,68.1,81.3,H33,1.5,49.6,12.4,Rented strips
+F110,Blue Green Farm 3,farm,6,42.0,39.5,H34,1.6,38.9,9.725,Hereditary croft
+F111,Reed End Farm 3,farm,6,84.7,34.9,H35,2.3,36.2,9.05,Temple tenancy
+F112,Hearth Fold Farm 3,farm,6,88.4,58.8,H36,3.0,35.0,8.75,Mixed freehold
+F113,Larch Green Farm 3,farm,6,66.9,63.9,H37,2.6,28.3,7.075,Rented strips
+F114,Bell End Farm 3,farm,6,56.8,19.5,H38,1.2,38.0,9.5,Hereditary croft
+F115,Ashcombe Farm 1,farm,6,21.9,13.8,V07,1.4,85.4,21.35,Temple tenancy
+F116,Reedwater Farm 1,farm,6,74.2,82.2,V08,1.6,42.6,10.65,Mixed freehold
+F117,Westwick Farm 1,farm,6,38.1,46.7,V09,1.9,28.9,7.225,Rented strips
+F118,Larkwell Farm 1,farm,6,81.6,35.9,V10,2.5,29.5,7.375,Hereditary croft
+F119,Barleycross Farm 1,farm,6,80.0,54.8,V11,2.6,28.6,7.15,Temple tenancy
+F120,Siltbank Farm 1,farm,6,63.8,67.9,V12,1.7,22.7,5.675,Mixed freehold
+F121,Pinewatch Farm 1,farm,6,50.6,27.5,V01,2.3,31.3,7.825,Rented strips
+F122,Goldenfields Farm 1,farm,6,33.3,81.5,V02,1.9,55.9,13.975,Hereditary croft
+F123,Millbrook Farm 1,farm,6,45.8,63.8,V03,3.1,29.1,7.275,Temple tenancy
+F124,Eastmere Farm 1,farm,6,102.6,32.6,V04,3.1,59.1,14.775,Mixed freehold
+F125,Woodhaven Farm 1,farm,6,12.4,36.8,V05,1.4,57.4,14.35,Rented strips
+F126,Greenhill Farm 1,farm,6,101.4,64.3,V06,2.6,55.6,13.9,Hereditary croft
+F127,Ashcombe Farm 2,farm,6,22.9,12.7,V07,2.2,86.2,21.55,Temple tenancy
+F128,Reedwater Farm 2,farm,6,75.0,82.3,V08,1.5,42.5,10.625,Mixed freehold
+F129,Westwick Farm 2,farm,6,36.1,49.3,V09,1.8,28.8,7.2,Rented strips
+F130,Larkwell Farm 2,farm,6,83.0,38.6,V10,2.3,29.3,7.325,Hereditary croft
+F131,Barleycross Farm 2,farm,6,82.9,55.3,V11,1.3,27.3,6.825,Temple tenancy
+F132,Siltbank Farm 2,farm,6,67.3,65.6,V12,3.0,24.0,6.0,Mixed freehold
+F133,Pinewatch Farm 2,farm,6,52.5,24.6,V01,1.7,30.7,7.675,Rented strips
+F134,Goldenfields Farm 2,farm,6,34.9,85.8,V02,3.3,57.3,14.325,Hereditary croft
+F135,Millbrook Farm 2,farm,6,41.3,66.2,V03,3.1,29.1,7.275,Temple tenancy
+F136,Eastmere Farm 2,farm,6,105.8,35.2,V04,1.6,57.6,14.4,Mixed freehold
+F137,Woodhaven Farm 2,farm,6,12.7,39.1,V05,1.5,57.5,14.375,Rented strips
+F138,Greenhill Farm 2,farm,6,104.3,64.6,V06,2.2,55.2,13.8,Hereditary croft
+F139,Ashcombe Farm 3,farm,6,20.0,12.0,V07,1.6,85.6,21.4,Temple tenancy
+F140,Reedwater Farm 3,farm,6,76.9,81.7,V08,2.3,43.3,10.825,Mixed freehold

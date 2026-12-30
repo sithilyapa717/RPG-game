@@ -1,0 +1,14 @@
+{
+  "id": "mage_nova",
+  "clip": "idle",
+  "totalFrames": 48,
+  "recoveryUntil": 40,
+  "hit": { "from": 16, "to": 20, "ox": -64, "oy": -64, "w": 192, "h": 192, "hitstop": 4, "shake": 0.2, "knockback": 24, "radial": true, "vfx": "impact", "sound": "hit" },
+  "cues": [
+    { "frame": 0, "vfx": "cast_glow", "at": "center", "sound": "cast" },
+    { "frame": 8, "vfx": "cast_glow", "at": "center" },
+    { "frame": 16, "vfx": "nova_ring", "at": "center", "shake": 0.5, "sound": "nova" }
+  ],
+  "tags": ["skill"],
+  "classTag": "mage"
+}

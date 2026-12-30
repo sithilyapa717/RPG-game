@@ -1,0 +1,14 @@
+{
+  "id": "dash",
+  "clip": "walk",
+  "animSpeed": 2.5,
+  "totalFrames": 16,
+  "recoveryUntil": 13,
+  "lunge": { "from": 0, "to": 9, "speed": 620 },
+  "iFrames": { "from": 1, "to": 10 },
+  "cues": [
+    { "frame": 0, "vfx": "dash_dust", "at": "feet", "sound": "dash" }
+  ],
+  "tags": ["dash"],
+  "classTag": "any"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "heavy_slam",
+  "clip": "idle",
+  "totalFrames": 30,
+  "recoveryUntil": 26,
+  "hit": { "from": 6, "to": 9, "ox": -16, "oy": -16, "w": 96, "h": 96, "hitstop": 4, "shake": 0.1, "knockback": 14, "radial": true, "vfx": "impact", "sound": "hit_heavy" },
+  "cues": [
+    { "frame": 6, "vfx": "dust_ring", "at": "feet", "shake": 0.6, "hitstop": 4, "sound": "slam" }
+  ],
+  "tags": ["heavy"],
+  "classTag": "warrior"
+}

@@ -1,0 +1,7 @@
+{
+  "forgeScene": 1,
+  "map": "",
+  "entities": [
+    {"name":"Player","transform":{"x":1248,"y":688,"rotation":0,"scale":1},"sprite":{"path":"assets/white.png","w":64,"h":64,"tint":[255,255,255,255]},"interpolate":true,"player":{"speed":220},"collider":{"ox":19,"oy":19,"w":26,"h":26,"solid":true},"animator":{"clip":"idle","facing":"Down","playing":true,"time":0},"hurtbox":{"box":{"ox":19,"oy":19,"w":26,"h":26},"enabled":true},"fighter":{"light":"light_1","heavy":"heavy_slam","skill":"warrior_slam","skill2":"mage_nova","dash":"dash"},"hitbox":{"box":{"ox":40,"oy":5,"w":24,"h":54},"clip":"slash","activeFrom":2,"activeTo":5}}
+  ]
+}

@@ -1,0 +1,125 @@
+id,site,service,worker_or_rota,payer,trigger,inputs,output,bottleneck_or_failure,visible_check_or_remedy
+01,West manor,estate accounts,steward and clerk,rents,weekly,receipts and rent rolls,spending authority,missing fees,compare gate and stall tallies
+02,West manor,estate succession,seal keeper and witnesses,estate,on vacancy,charter and claims,interim appointment,rival seal,ducal confirmation
+03,Market cross,market rights,bailiff,stall fees,market morning,charter and marked pitches,licensed stalls,pitch favoritism,public pitch list
+04,Market hall,weights and bread,sworn assessors,stall fees,market noon,reference weights and grain prices,approved loaf size,false measures,public reweighing
+05,Court hall,tenure and debt,steward and residents,filing fees and rents,fortnightly,claims and witnesses,judgment,absent debtor,summons or surety
+06,Court hall,petty public offenses,constable and local panel,market revenues,session,complaints and testimony,order or fine,conflicted witness,record objections
+07,Gate lodge,serious cases,inquest clerk and courier,ducal levy,on death or grave complaint,scene notes and testimony,ducal referral,missing witness,record unresolved facts
+08,Gate lodge,custody,jailer and relief guard,rents,each watch,food keys and bedding,temporary detention,full cells,review detention and sureties
+09,Gate lodge,entry watch,gatekeepers,tolls,each watch,roster and lantern oil,logged cargo,night shortage,check overlapping handoff
+10,Watch house,rounds,watch captain and ward rota,ward dues,evening and alarms,bells and available people,local response,uncovered lane,compare patrol path to alarm
+11,Manor yard,levy readiness,sergeant and tenants,estate obligations,seasonal muster,gear rations and attendance,mustered force,harvest competition,inspect exemptions
+12,West manor,household buying,purveyor,household purse,before visitors,guest list and cash,supply orders,local price spike,check pantry and arrivals
+13,West manor,chambers,White Key maid,household purse,dawn and departures,issued key linen water and wand,room inspected,missing clean bundle,check school roll and shift permissions
+14,West manor,hearths and floors,hall servants,household purse,after meals,Dustdraw and pan or broom and bucket,grit removed,wet soot remains,hand scrub and inspect
+15,West manor,kitchen,cook and scullion,household purse,meal bells,water fuel provisions and crockery,meals and scraps,oven queue,compare portions with guests
+16,Wash yard,laundry,laundress and carrier,household contracts,wash day,water soap cloth and drying space,clean linen,rain delay,clean bundles on shelf
+17,Manor garden,kitchen garden,gardener,household purse,seasonal,seeds compost and water,vegetables and herbs,drought,harvest tally
+18,Manor stable,horse care,groom,household purse,dawn and returns,hay bedding and water,rested mounts,lameness,inspect horses before hire
+19,Outer strips,cereal crop,tenant households,crop shares,sowing and harvest,seed labor draft team and tools,grain and straw,harvest labor shortage,measure uncut acreage
+20,Outer strips,rotation and grazing,field reeve and tenants,tenants,field meeting,plot rights and seasonal plan,access and stubble grazing,early grazing,inspect trampled plots
+21,Barns,threshing,seasonal hands,farm budget,after harvest,sheaves dry floor and flails,grain and chaff,damp sheaves,dry before storage
+22,Granary,seed reserve,keeper and second keyholder,tenant shares,sowing and audit,sound grain and bins,next sowing stock,unauthorized draw,check sealed bins
+23,Granary,emergency food,public keeper,market surplus,weekly audit or relief,grain purchases and dry storage,relief issues,spoilage or hoarding,rotate old lots
+24,Old Ford mill,grinding,miller and helper,milling shares,when water permits,grain water wheel and stones,flour bran and toll,low river or broken axle,queue sacks by mark
+25,Bakehouse,baking,baker and assistant,loaf sales,before dawn,flour fuel water and oven,loaves,short weight,compare with posted assize
+26,Ale yard,brewing,brewer,customers,brew cycle,water malt fuel and vessels,ale and spent grain,grain shortage,inspect measure
+27,Meadow,haymaking,households and hired hands,livestock owners,dry season,grass scythes wagons and dry time,winter feed,rain,measure dry stack
+28,Common pasture,flock care,shepherd,owners,daily,grazing rights water and dogs,wool lambs and manure,predation,count animals at pen
+29,Dairy yard,dairy work,milker and cheesemaker,customers,twice daily,feed cows clean vessels and salt,milk cheese and whey,feed shortage,compare milk to herd
+30,Slaughter yard,butchery,butcher,buyers,market days,animals water and hooks,meat hides fat and offal,unsold meat,inspect waste removal
+31,River landing,fishing,fishers,customers,river conditions,boats nets and access,fish,poor catch,record landing weights
+32,Orchard,fruit and preserving,households,buyers and own use,autumn,fruit jars labor and fuel,stored fruit,early frost,inspect sound fruit
+33,Wood lot,coppice and fuel,woodward and cutters,wood sales,scheduled cut,cut rights axes and haulage,timber and fuel,overcutting,compare stumps with permits
+34,Wood lot,charcoal,burner,smith purchases,when stocked,wood time and attention,charcoal,competing firewood demand,measure sacks
+35,Lower wharf,bar iron and salt imports,river factor,merchants,convoy,foreign stock credit and berth,local wholesale lots,upstream closure,dated cargo manifest
+36,Smithy,tools and arms,smith and apprentice,orders,work queue,iron charcoal and skilled hours,tools fittings or weapons,levy displaces farm tools,check promised dates
+37,Smithy,shoeing,farrier,carriers,arrival,iron nails and stall time,serviceable horses,injured horse,inspect before departure
+38,Downstream tannery,hides,tanner,leather sales,batch,hides bark water and pit space,leather,slow processing or discharge,inspect outfall and lot age
+39,Cobbler lane,footwear,cobbler,households,orders,leather thread and lasts,shoes or repairs,hide shortage,repair queue
+40,Home workshops,spinning,household spinners,piece buyer,spare hours,wool spindle and time,yarn,care duties delay delivery,weight delivered
+41,Weaver lane,cloth,weaver and finisher,cloth buyer,orders,yarn loom water and labor,cloth,loom failure,inspect length
+42,Market row,clothing,tailor and menders,clients,fitting,cloth thread and fittings,garments,cloth price spike,reuse older clothes
+43,Kiln lane,ceramics,potter,vessel buyers,firing,clay water fuel and kiln space,jars and cups,breakage,count sound vessels
+44,Wheel yard,cart repairs,wheelwright,carriers,breakdown,seasoned wood iron and labor,carts and wheels,timber delay,rent spare axle
+45,Builder yard,roof repair,carpenter and thatcher,owners,storm or contract,timber straw and labor,dry beds and stores,storm queue,prioritize exposed stores
+46,Stone yard,walls and bridge,mason and laborers,bridge fund,monthly or flood,stone lime scaffold and access,repaired crossing,undermined pier,close unsafe span
+47,Upper spring,water supply,well keeper and carriers,ward dues and households,each morning,rope buckets and maintained lining,water delivered,broken windlass,public queue and backup well
+48,Street fronts,gutters,frontage occupants,households,after rain,shovels baskets and access,clear drains,blocked downstream grate,ward walk
+49,Service alley,privies,pit cleaners and cart,owners,fill threshold,night cart labor and disposal site,emptied pits,missed collection,check fill level
+50,Market cross,refuse removal,contracted carter,stall fees,market close,cart workers and approved dump,passable market,cart diverted,bailiff inspection
+51,Bell tower,fire watch,bell keeper and neighbors,ward dues,smoke report,bell ladders water and buckets,alarm and response,empty cistern,weekly bucket check
+52,Lower wharf,unloading,porters,river factor,boat arrival,berth hands and store keys,landed cargo,warehouse full,count sacks at door
+53,Carters yard,freight,carter,consignee,contract,horse cart feed and road access,delivered goods,bridge closure,proof at receiving door
+54,Gate inn,lodging,innkeeper and room worker,travelers,arrival,beds linen meals and space,occupied beds,visiting retinue,bed board
+55,Tavern,food and news,host and servers,patrons,evening,ale food staff and tables,meals and conversations,brawl,witness accounts
+56,Counting room,trade credit,merchant and scribe,contract parties,due date,capital terms and surety,advance or repayment,default,compare both tallies
+57,Market hall,day hiring,laborers and foreman,employers,dawn,posted work and wage offers,booked work hours,competing harvest bids,attendance and pay roll
+58,Charity house,hospital beds,warden and attendants,endowed rent and gifts,admission,staffed bed food linen and water,care and shelter,no clean linen,count usable beds
+59,Clinic,paid consultation,practitioner,patient or sponsor,appointment,room time and supplies,assessment and referral,long queue,check visit ledger
+60,Apothecary,remedy retail,apothecary and apprentice,customers,each batch,herbs vessels and time,marked remedies,mislabeling or decay,retain sample and receipt
+61,Market hall,remedy oversight,rotating sworn pair,market fund,on complaint or draw,reference lot testimony and samples,report or temporary hold,inspector conflict,independent recheck
+62,Households,birth and aftercare,midwife and helpers,families or charity,on call,travel time clean linen and care hours,attended household,two simultaneous calls,neighbor relief list
+63,Households,child and elder care,kin and paid helpers,family purse,daily,food beds attention and time,care coverage,carer absent,check uncovered dependent
+64,Temple,poor relief,almoner and volunteers,gifts and grants,distribution day,donations bread and register,meals and lodging referrals,fund exhausted,compare applicants and portions
+65,Temple,family disputes,temple clerk and mediators,fees and waivers,on petition,statements records and safe lodging,separation or reconciliation,coerced testimony,separate interviews
+66,Temple yard,burial,sexton and bearers,family or charity,after release,plot time cloth and labor,grave and memorial,disputed death,wait for inquest
+67,Temple room,letters and lessons,clerk,fees and charity,off court days,writing tools room and time,readers and copied letters,clerk away,make-up lesson
+68,Workshops,apprenticeship,master and trainee,household contract,workdays,tools meals and teaching time,skill growth,exploitation or neglect,demonstrate learned skill
+69,Gate Inn,adventure commissions,Perin or deputy,dues and fee on accepted gross,on request,lawful need and funded escrow,claimable contract,unfunded request,match deposits to job version
+70,Guild room,expeditions,adventurers,client escrow,contract accepted,gear route time and supplies,resolution or loss,delay or injury,verify outcome before paying
+71,Gate stable,regional news,courier,dispatch buyer,mail run,mount letter and pass,dated message,late convoy,retain departure and arrival times
+72,Back rooms,illicit resale,fence,private buyers,opportunity,stolen stock contacts and cash,change of possession,recognizable marks,trace disputed ownership
+73,Tenement court,housing and leases,landlord or agent,tenants,term date,repairable rooms keys and terms,occupied homes,arrears or crowding,compare occupancy to lease
+74,Workshop annex,licensed enchantment,visiting adept,commission buyer,on visit,charged stone skilled hours and seal,limited repairs or wards,stone import delay,record charge spent
+75,Old Ford east arch,scale gathering,wharf households,wand makers,fish run,shed scales and open route,graded scales,net blocks run,inspect arch and count returning shoals
+76,Wood lot,wand shafts,bowyer Lise,customers,order,seasoned willow and bench time,turned shafts,wet wood,check straightness
+77,Three Nails,collars and sockets,Runa and Tenn,watch or clients,batch,bar iron charcoal and hearth,marked fittings,hearth conflict,inspect stamps and cracks
+78,Three Nails,wand fitting,Lise,wand buyer,commission,shaft scale and collar,working wand,damaged scale,demonstrate a mote
+79,Three Nails,weapon and clasp repair,Runa,owner or guild,wear,metal fuel and fitting time,repaired gear,waiting for tuning,test latch and fit
+80,North road,ringstone exchange,quarry carrier,stone buyers,convoy,empty stones and return freight,charged stones,closed pass,match serials and charge counts
+81,Guild room,charge accounting,Perin,guild dues,commercial cast,receipt and seal,public entry,double billing,compare work order and charge ledger
+82,Guild yard,wand lessons,guild tutor,guild dues,practice session,loan wand deposit and time,skill practice,unreturned wand,check deposit against loan
+83,Lantern House,curse relief,trained healer,temple gifts,confirmed river curse,wand stone and staffed shift,one night of relief,no charge left,record remaining duration
+84,Old Ford,channel inspection,ward delegates,ward dues,fish run,arch access and observations,passage report,hidden nets,compare upstream sightings
+85,Temple schoolroom,public Dustdraw,Ilen,pupils or sponsors,Wednesday after weighing,four copper and fitted wands,supervised practice,grip unavailable,refund or sponsor shortfall
+86,Mere Academy,Household Arts course,Ilen,rents fees and manor,first Monday of Press,teacher room and four seats,practice records,rent arrears,check coverage before enrollment
+87,Host household,paid placement,supervisor and trainee,host purse,weekly during course,half shift and six copper,witnessed chores,host cancels,replace shift before exam
+88,Wash court,White Key graduation,two examiners,academy cashbox,end of course,attendance placements and practical tests,badge and signed entry,assessors disagree,third review
+89,Three Nails,craft exchange,invited craft worker,host by agreement,first free Friday monthly,available bench and instructor,observed working,urgent repair,check host bookings
+90,Guild yard,F license test,assessors,guild operating purse,on application,five stations and loan tools,scored attempt,unsafe response,practice and rebook
+91,Guild room,promotion review,elected panel,dues and fees,grade application,service evidence and specialty trial,numbered endorsement,duplicate credit,independent appeal
+92,Gate Inn,claim settlement,clerk and verifier,client escrow,delivery,lot and contract terms,payout fee and refund,quality disputed,quarantine and neutral review
+93,Guild yard,emergency muster,warden and runners,relief appropriation,three bells,sworn roster and delivered orders,arrival list,unheard summons,track receipt and check-in
+94,Relief sector,rescue operations,qualified team,civil relief order,authorized deployment,equipment shifts and budget,service report,shortage of leaders,ask neighboring ward
+95,Counting room,route reports,Guild of Letters readers,copy buyers,carrier arrives,dated observations and sources,priced slip,stale copy,expire after watch or alarm
+96,Counting room,public corrections,readers and runners,Guild of Letters operating purse,verified change,old claim and new evidence,free correction,missed audience,record delivered copies
+97,Counting room,archive inquiry,scribe and carrier,commission buyer,quoted request,permission time and fare,attributed copy,closed pass,retain gaps in transcript
+98,Three Nails,collar arbitration,independent examiner,commissioning shop,dispute,fitting and two copper,test record,conflict of interest,wait for visiting examiner
+99,Bridge Fair,public recitation,singer,sponsor or gifts,booked performance,known tale audience and time,heard version,canceled fair,record sponsor and actual listeners
+100,Household,oral tradition,relative or guest,household time,supper or wake,remembered detail and listener,retold account,last teller gone,trace surviving copies
+101,Market scales,trade grading,guild weighmaster,buyer,delivery,lot seal tare and sample,witnessed weight,disputed loss,retain split sample and appeal
+102,Merchants hall,crop advances,factor,borrower,pre-sowing offer,available credit and terms,recorded obligation,crop failure,hear extension petition
+103,Granary,bin custody,storekeeper,lot owner,receipt,free bin and dry grain,dated receipt,damp or duplicate title,quarantine and trace transfers
+104,Weekly market,price posting,clerk,merchant dues,close of sales,witnessed prices and dates,dated price board,thin trade,publish volume with price
+105,Cart yard,matching consignments,freight broker,commissioning merchants,carrier request,capacity and compatible routes,shared load manifest,late consignment,mark actual departure
+106,Coach yard,seat booking,carrier and relief driver,passengers and mail,scheduled departure,team relay and funded seats,actual passenger journey,missing team,delay or refund
+107,Relay stable,team exchange,stablehand,operator,coach arrival,fresh animals harness and feed,logged handover,fatigued replacement,rest and revise ETA
+108,Stone Court C01,gate passage,capital custodian,fare account,reservation,paired pad and both operators,recorded crossing,charge shortage,refund held fare
+109,Assay Yard T01,gate passage,quarry custodian,fare account,reservation,paired pad and both operators,recorded crossing,rescue priority,post next available slot
+110,Customs Hall T02,gate passage,harbor custodian,fare account,reservation,paired pad and both operators,recorded crossing,excess baggage,leave cargo with carrier
+111,Three gateway desks,gate charge audit,station clerks,maintenance account,after a crossing,one spent ringstone and both signatures,single return manifest,duplicate debit,match linked event ID
+112,Three Nails,repair custody,Runa and Tenn,client deposit and balance,inspection,shield and dated capacity,ready item or revised quote,interrupted fitting,verify item before handover
+113,Home hearth,meal choice,household cook,household purse,hunger or appointment,actual portions utensils and time,served meal,competing care,seek another vendor or miss meal
+114,Low Ropes,relief allocation,resident organizers,pooled contributions,request,available volunteers and gifts,recorded distribution,favoritism,hear objections and compare shares
+115,Temple of the Dawn,memorial observance,temple attendants,offerings,requested service,witnessed name and available time,known grave visit,family unable to travel,arrange a local remembrance
+116,Village grounds,burial space review,local keepers,community contributions,plot request,existing map and rights,numbered plot grant,no usable plot,seek consent for extension
+117,Household,estate inventory,executor,estate,confirmed death,heirs debts open orders and belongings,account for transfer,contested title,hold disputed items
+118,Village commons,field watch,grower rota,crop owners,wildlife sign,observations and available shifts,crop damage report,wrong species blamed,compare tracks before ordering control
+119,Southport,shoal warning,pilots and fishers,harbor dues,abnormal sighting,dated location weather and witness,route warning,old sighting,expire and seek fresh report
+120,Woodland path,trail survey,local guide,expedition client,commission,verified lead trail and travel time,field notes,blocked approach,record detour without revealing hidden rooms
+121,Guild yard,artifact provenance,appraiser,claimant,disputed recovery,item and recovery witnesses,dated custody record,prior claim,secure until hearing
+122,Archive,book access,copyist,reader or sponsor,permission,available volume light and desk,studied passage,damaged text,seek another copy or teacher
+123,Practice yard,technique assessment,instructor,learner or sponsor,practice request,demonstration tools and time,witnessed proficiency,missing implement,book later session
+124,Temple and household,care succession,kin and ward clerk,estate or relief,loss of caregiver,dependents and willing carers,accepted placement,overcommitted household,review beds food and travel

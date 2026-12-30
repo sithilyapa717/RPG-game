@@ -1,0 +1,15 @@
+{
+  "id": "light_3",
+  "clip": "slash",
+  "animSpeed": 1.2,
+  "totalFrames": 36,
+  "recoveryUntil": 30,
+  "lunge": { "from": 0, "to": 6, "speed": 160 },
+  "hit": { "from": 7, "to": 17, "ox": 40, "oy": 5, "w": 24, "h": 54, "hitstop": 5, "shake": 0.4, "knockback": 18, "vfx": "impact", "sound": "hit_heavy" },
+  "cancel": { "from": 17, "to": 28, "into": ["skill"] },
+  "tags": ["light"],
+  "classTag": "warrior",
+  "cues": [
+    { "frame": 4, "sound": "swing" }
+  ]
+}

@@ -1,0 +1,25 @@
+var model=new Aldermere.Estate(Aldermere.EstateWindow.Data("Residents"));
+void Check(bool ok) { if (!ok) throw new Exception("Check failed at "+model.Clock); }
+Check(model.Sites.Count==200 && model.People.Count==16000);
+model.Advance(65);
+Check(model.Carrier==24 && model.Deposit==0 && model.Ledger.Last().Contains("refused"));
+model.Advance(40);
+Check(model.Deposit==6 && model.Shop==0 && model.Carrier==18 && model.HasShield);
+model.Advance(4304);
+Check(!model.Ready);
+model.Advance(1);
+Check(model.Ready && model.HasShield);
+model.Advance(45);
+Check(model.Collected && model.Carrier==6 && model.Shop==18 && model.Deposit==0 && !model.HasShield);
+model.Advance(Aldermere.Estate.End-model.Minute-1);
+Check(!model.Discharged);
+model.Advance(1);
+Check(model.Discharged && model.Conversations>0 && model.People.All(p=>p.Coins>=0 && p.Hunger<=100 && p.Memories.Count<=6));
+var repeat=new Aldermere.Estate(Aldermere.EstateWindow.Data("Residents"));
+repeat.Advance(Aldermere.Estate.End);
+Check(repeat.Ledger.SequenceEqual(model.Ledger) && repeat.Meals==model.Meals && repeat.Conversations==model.Conversations);
+var blocked=new Aldermere.Estate(Aldermere.EstateWindow.Data("Residents"));
+blocked.Rivets=0;
+blocked.Advance(4500);
+Check(!blocked.HasShield && !blocked.Collected && blocked.Carrier==24 && blocked.Shop==0);
+return new {model.Meals,model.Missed,model.Conversations, model.Clock, model.Collected,model.Discharged};

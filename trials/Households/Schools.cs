@@ -47,7 +47,7 @@ namespace Aldermere.Town
                 string school=c.Preference;
                 int size=Children.Count(x=>x.Campus==school);
                 if(size>=Seats || Count(school,"meal")<(size+1)*(TermDays*2+1)) continue;
-                var payers=c.Parents.Select(p=>new {p, cash=System.Math.Max(0,Count(p.Id,Copper)-p.Arrears-3-
+                var payers=(c.Guardian==null?c.Parents:new System.Collections.Generic.List<Person>{c.Guardian}).Where(People.Contains).Select(p=>new {p, cash=System.Math.Max(0,Count(p.Id,Copper)-p.Arrears-3-
                     Lives[p.Id].Children.Count*Price["meal"])}).ToList();
                 if(payers.Sum(x=>x.cash)<Tuition) continue;
                 int due=Tuition;
@@ -75,7 +75,9 @@ namespace Aldermere.Town
             if(Now<c.SkippingUntil) { c.Activity="Skipping study"; return; }
             if(Now<c.TutorialUntil) c.Activity="Special tutorial";
             if(!tutorial && Clock!=540 && !(boarding && Clock==840)) return;
-            int support=(int)c.Parents.Average(p=>Lives[p.Id].Care)/5+c.Attention/5;
+            int support=c.Guardian!=null ? c.Trust[c.Guardian.Id]/5 :
+                c.Missing || c.Bereaved ? 0 : (int)c.Parents.Average(p=>Lives[p.Id].Care)/5;
+            support+=c.Attention/5-c.Distress/3;
             int chance=Bound(c.Focus/2+support+(boarding?12:0)-(c.Full<40?35:0)-(100-c.Health)/2);
             if(Roll(100,c.Parents[0],"lesson:"+c.Id+":"+Now)>=chance)
             {

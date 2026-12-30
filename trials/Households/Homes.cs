@@ -40,6 +40,7 @@ namespace Aldermere.Town
             if(Lives.Count!=People.Count) throw new InvalidDataException("Missing preference");
             foreach(var f in Table.Rows(folder,"Residents"))
             {
+                if(ById.ContainsKey(f[0]) && int.Parse(f[3])>=18) Adults.Add(f[0]);
                 if(ById.ContainsKey(f[0]) || int.Parse(f[3])>=18) continue;
                 var parents=f.Skip(7).Where(ById.ContainsKey).Select(id=>ById[id])
                     .Where(p=>p.Household==f[2]).Distinct().ToList();
@@ -49,6 +50,7 @@ namespace Aldermere.Town
                 c.EarlyMinutes=15*Roll(5,parents[0],"morning:"+c.Id);
                 c.Activity=c.EarlyMinutes==0?"Home care":"Sleeping";
                 Children.Add(c);
+                foreach(var parent in parents) c.Trust[parent.Id]=50;
                 foreach(var adult in parents) Lives[adult.Id].Children.Add(c);
             }
             foreach(var g in Children.GroupBy(c=>c.Home))
@@ -81,6 +83,8 @@ namespace Aldermere.Town
                 if(c.Activity=="Chores" && Clock%60==0) appetite++;
                 c.Full=Math.Max(0,c.Full-appetite);
                 if(Schools) Learn(c);
+                if((c.Missing || c.Bereaved) && c.Guardian==null && awake && Clock<540)
+                    c.Activity=c.Age>=6?"Seeking help":"Waiting for an adult";
                 string shelf=c.Campus==""?"shelf:"+c.Home:c.Campus;
                 bool bedtime=Clock==bed-Tick && c.Age<7;
                 if(c.Full<=(bedtime?68:55) && awake && Count(shelf,"meal")>0)
@@ -148,8 +152,8 @@ namespace Aldermere.Town
                        need.Full<=85 && need.Activity!="Sleeping" && p.Full<=110)
                         Add(p,"family","share a meal with "+need.Name,"table",p.Home,25,
                             255+l.Care+(110-p.Full)*3,100,0,null,need.Id);
-                    var lonely=local.Where(c=>c.Activity!="Sleeping").OrderBy(c=>c.Attention).FirstOrDefault();
-                    if(lonely!=null) Add(p,"family","spend time with "+lonely.Name,"visitfamily",p.Home,45,l.Care+Math.Max(0,65-lonely.Attention)*3,100,0);
+                    var lonely=local.Where(c=>c.Activity!="Sleeping").OrderBy(c=>c.Attention-c.Distress).FirstOrDefault();
+                    if(lonely!=null) Add(p,"family","spend time with "+lonely.Name,"visitfamily",p.Home,45,l.Care+Math.Max(0,65-lonely.Attention+lonely.Distress)*3,100,0);
                 }
                 if(Portions(p)>local.Count && p.Full<40 && Has(p,"meal")==0)
                     Add(p,"hunger","eat from the family shelf","sharedmeal",p.Home,15,640,100,0);
@@ -213,7 +217,7 @@ namespace Aldermere.Town
                     goto case "visitfamily";
                 case "visitfamily":
                     if(l.Children.All(c=>c.Campus!="" || c.Activity=="Sleeping")){Fail(p,o,"asleep");return;}
-                    foreach(var c in l.Children.Where(x=>x.Campus=="" && x.Activity!="Sleeping")) c.Attention=Bound(c.Attention+24);
+                    foreach(var c in l.Children.Where(x=>x.Campus=="" && x.Activity!="Sleeping" && x.Joined<=p.Current.Minute)) { c.Attention=Bound(c.Attention+24); ComfortChild(c,p); }
                     l.LastVisit=Now; l.Visits++; l.Wellbeing=Bound(l.Wellbeing+12);
                     p.Company=Bound(p.Company+18);
                     foreach(var q in People.Where(x=>x!=p && x.Household==p.Household && x.At==p.Home && !x.Travelling && !x.Asleep))
@@ -238,6 +242,7 @@ namespace Aldermere.Town
                 if(Clock==360) { Morning(); if(Schools) SchoolMorning(); }
                 Visitors();
                 if(Now%Tick==0) Needs();
+                if(Now%60==0) CareHour();
                 if(Schools && Clock==960) TutorialsAtFour();
                 foreach(var p in People) FinishAtHome(p);
                 if(Now%5==0) foreach(var p in People) if(!p.Travelling && !p.Asleep) Notice(p);

@@ -53,6 +53,42 @@ static class Checks
         finally { File.Delete(file); File.Delete(file+".new"); }
     }
 
+    static void CareChecks()
+    {
+        var w=Program.New();
+        w.EnableSchools();
+        w.MissingTurners();
+        VerifyReplay(w);
+        var siblings=w.Children.Where(c=>c.Missing).ToList();
+        var cadel=w.ById["C01-0001-2"];
+        Require(siblings.Count==2 && siblings.All(c=>c.Guardian==cadel && c.Parents.Count==2 &&
+            c.Parents.All(p=>!w.People.Contains(p)) && c.Home==cadel.Household),"safe sibling placement");
+        Require(w.Count("shelf:C01-0003","meal")==0,"pantry moved");
+        w.AdvanceHomes(2*World.Day-w.Now-1);
+        int worry=siblings[0].Distress;
+        Require(siblings.All(c=>c.Missing && !c.Bereaved),"no early news");
+        w.AdvanceHomes(1);
+        Require(siblings.All(c=>c.Bereaved && !c.Missing) && siblings[0].Distress>worry,"news causes grief");
+        int grief=siblings[0].Distress;
+        w.AdvanceHomes(2*World.Day);
+        Require(siblings.All(c=>c.Trust[cadel.Id]>20 && c.Meals>0 && c.Distress<grief),"care builds trust");
+        w.Audit();
+
+        var alone=Program.New();
+        alone.EnableSchools();
+        alone.MissingTurners();
+        var kids=alone.Children.Where(c=>c.Missing).ToList();
+        foreach(var p in alone.People)
+            foreach(var parent in kids[0].Parents) p.Toward(parent).Trust=30;
+        alone.AdvanceHomes(2*World.Day);
+        Require(kids.All(c=>c.Guardian==null && c.HungryTicks>0),"no invented rescuer");
+        foreach(var c in kids) c.Trust["C01-0001-2"]=65;
+        alone.AdvanceHomes(World.Day);
+        Require(kids.All(c=>c.Guardian!=null),"trusted neighbour can intervene later");
+        alone.Audit();
+        Console.WriteLine("Guardianship checks passed.");
+    }
+
     static void SchoolChecks()
     {
         var w=Program.New();
@@ -92,6 +128,7 @@ static class Checks
 
     public static void Run()
     {
+        CareChecks();
         SchoolChecks();
         var open=Program.New();
         open.EnableSchools();

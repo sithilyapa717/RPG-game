@@ -1,0 +1,90 @@
+using System.Linq;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Aldermere.Town.Scene
+{
+    public sealed class Traveller : MonoBehaviour
+    {
+        public Neighbourhood town;
+        TownCamera view;
+        Transform avatar;
+        Material coat;
+
+        void Start()
+        {
+            view=FindAnyObjectByType<TownCamera>();
+            avatar=new GameObject("Traveller").transform;
+            avatar.SetParent(transform,false);
+            coat=new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            coat.color=new Color(.08f,.54f,.57f);
+            Part(PrimitiveType.Capsule,new Vector3(0,.82f,0),new Vector3(.69f,.72f,.69f));
+            Part(PrimitiveType.Sphere,new Vector3(0,1.65f,0),Vector3.one*.57f);
+            Part(PrimitiveType.Cylinder,new Vector3(0,1.76f,0),new Vector3(.94f,.045f,.94f));
+            view.Follow=avatar;
+        }
+        void Part(PrimitiveType shape,Vector3 pos,Vector3 size)
+        {
+            var part=GameObject.CreatePrimitive(shape);
+            Destroy(part.GetComponent<Collider>());
+            part.transform.SetParent(avatar,false);
+            part.transform.localPosition=pos;
+            part.transform.localScale=size;
+            part.GetComponent<Renderer>().sharedMaterial=coat;
+        }
+        void OnDestroy(){ if(coat!=null) Destroy(coat); }
+        static Vector3 At(Place p)=>new Vector3(p.X,0,p.Z);
+        void Update()
+        {
+            var w=town.World;
+            var k=Keyboard.current;
+            var start=At(w.Places[w.Stop]);
+            avatar.position=start;
+            if(k!=null && !town.Looking && !town.Paused)
+            {
+                if(k.homeKey.wasPressedThisFrame) view.Follow=avatar;
+                var dir=new Vector3(k.rightArrowKey.isPressed?1:k.leftArrowKey.isPressed?-1:0,0,
+                    k.upArrowKey.isPressed?1:k.downArrowKey.isPressed?-1:0);
+                if(w.Destination=="" && dir!=Vector3.zero)
+                {
+                    float best=.55f;
+                    foreach(var path in w.Paths)
+                    {
+                        if(path.Closed || (path.A!=w.Stop && path.B!=w.Stop)) continue;
+                        var next=w.Places[path.A==w.Stop?path.B:path.A];
+                        float score=Vector3.Dot((At(next)-start).normalized,dir.normalized);
+                        if(next.Locked || next.Far>0 || score<=best) continue;
+                        best=score;
+                        w.Destination=next.Id;
+                        view.Follow=avatar;
+                    }
+                }
+                if(k.bKey.wasPressedThisFrame) town.Say(w.BuyMeal());
+                if(k.tKey.wasPressedThisFrame || k.gKey.wasPressedThisFrame)
+                {
+                    var p=w.People.Where(x=>x.At==w.Stop && !x.Asleep && !x.Travelling)
+                        .OrderByDescending(x=>x==town.Selected).FirstOrDefault();
+                    town.Say(w.Meet(p,k.gKey.wasPressedThisFrame));
+                }
+            }
+            if(w.Destination=="") return;
+            var end=At(w.Places[w.Destination]);
+            if(w.Between(w.Stop,w.Destination).Closed || w.Places[w.Destination].Locked)
+            { w.Destination=""; w.Walked=0; return; }
+            if(!town.Paused && !town.Looking) w.Walked+=Time.deltaTime*3.5f;
+            avatar.position=Vector3.MoveTowards(start,end,w.Walked);
+            if(avatar.position==end) { w.Stop=w.Destination; w.Destination=""; w.Walked=0; }
+        }
+        void OnGUI()
+        {
+            if(town==null || town.World==null) return;
+            var w=town.World;
+            var r=w.EstateRegion;
+            if(r==null) return;
+            GUI.Box(new Rect((Screen.width-540)/2,Screen.height-82,540,74),
+                $"Traveller   •   {w.Stop}   •   {w.Count("traveller","meal")} meals   •   {w.Count("traveller",World.Copper)}c   •   {r.List.Count-r.Deaths+w.Children.Count+w.People.Count} residents\n"+
+                "Arrows walk   /   T talk   /   G give   /   B buy   /   Home follow\n"+
+                (r.News.LastOrDefault()??"Old Ford • West road"));
+        }
+    }
+}

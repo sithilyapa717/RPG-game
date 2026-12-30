@@ -12,7 +12,5 @@
   <ItemGroup>
     <Compile Include="../../game/simulated/Assets/Aldermere/Town/Rules/*.cs" LinkBase="Rules" />
     <None Include="../../game/simulated/Assets/StreamingAssets/Town/*.csv" LinkBase="Town" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="priorities.csv" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../game/simulated/Assets/Aldermere/Data/Residents.csv" Link="Residents.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

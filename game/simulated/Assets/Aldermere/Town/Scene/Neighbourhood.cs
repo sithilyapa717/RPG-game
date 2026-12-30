@@ -12,7 +12,7 @@ namespace Aldermere.Town.Scene
     public sealed class Neighbourhood : MonoBehaviour
     {
         public int seed = 1459;
-        [Tooltip("First name of the person whose next order the scene opens on. Empty starts on the first morning.")] public string openOnOrderFor = "Runa";
+        [Tooltip("First name of the resident initially selected in the panel.")] public string openOnOrderFor = "Runa";
         [Tooltip("Estate minutes per real second. 0.1 is the game's normal pace.")] public float speed = 0.1f;
         public Light sun;
         public GameObject barrier;
@@ -24,7 +24,7 @@ namespace Aldermere.Town.Scene
         public bool Looking => ahead != null;
         public float Minute => World.Now + part;
         public IReadOnlyList<Figure> Figures => figures;
-        public string SaveFile => System.IO.Path.Combine(Application.persistentDataPath, "neighbourhood.save");
+        public string SaveFile => System.IO.Path.Combine(Application.persistentDataPath, "estate-v2.save");
 
         readonly List<Figure> figures = new List<Figure>();
         readonly List<Interactable> objects = new List<Interactable>();
@@ -37,9 +37,13 @@ namespace Aldermere.Town.Scene
             view = FindAnyObjectByType<TownCamera>(); objects.AddRange(FindObjectsByType<Interactable>());
             foreach (var b in FindObjectsByType<Building>()) buildings.Add(b.place, b);
             figures.AddRange(FindObjectsByType<Figure>().OrderBy(f => f.id, StringComparer.Ordinal));
-            Use(new World(System.IO.Path.Combine(Application.streamingAssetsPath, "Town"), seed, Furnish));
+            var folder=System.IO.Path.Combine(Application.streamingAssetsPath,"Town");
+            var initial=new World(folder,seed,Furnish);
+            initial.StartEstate(folder,seed);
+            Use(initial);
+            gameObject.AddComponent<Traveller>().town=this;
             Selected = World.People.Find(p => p.First == openOnOrderFor);
-            if (Selected != null) Open(Selected);
+            // Begin at the gate. The panel can still jump to an order.
         }
 
         // Objects tagged in the scene decide what exists. A new tagged model is usable at once and a deleted one is gone.

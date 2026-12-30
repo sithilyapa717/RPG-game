@@ -6,7 +6,7 @@ static class EstateChecks
 {
     public static Region New()
     {
-        var r=new Region(); r.Init(AppContext.BaseDirectory,1459); return r;
+        var r=new Region(); r.Init(System.IO.Path.Combine(AppContext.BaseDirectory,"Town"),1459); return r;
     }
     public static void Bench()
     {
@@ -48,6 +48,3 @@ static class EstateChecks
         Console.WriteLine("Estate checks passed");
     }
 }
-
-
-

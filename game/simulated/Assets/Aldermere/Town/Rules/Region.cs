@@ -31,11 +31,12 @@ namespace Aldermere.Town
             if(News.Count>=48) News.RemoveAt(0);
             News.Add(Days+" "+s);
         }
-        public void Init(string directory,int seed)
+        public void Init(string directory,int seed,HashSet<string> local=null)
         {
             Seed=seed;
             foreach(var f in Table.Rows(directory,"Residents"))
             {
+                if(local!=null && local.Contains(f[0])) continue;
                 var c=new Citizen{Id=f[0],Name=f[4],Age=int.Parse(f[3]),Area=f[1],Home=f[2],Job=f[6],A=f[7],B=f[8],
                     Birthday=1+Roll(f[0],7,365),Coins=5+Roll(f[0],12,36)};
                 Residents.Add(c.Id,c); List.Add(c); Register(c);
@@ -103,4 +104,3 @@ namespace Aldermere.Town
         public long Money()=>List.Sum(x=>(long)x.Coins)+Treasury;
     }
 }
-

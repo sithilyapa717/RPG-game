@@ -128,6 +128,22 @@ static class Checks
 
     public static void Run()
     {
+        var folder=System.IO.Path.Combine(AppContext.BaseDirectory,"Town");
+        var integrated=new World(folder,1459);
+        integrated.StartEstate(folder,1459);
+        var receiver=integrated.People.First();
+        integrated.Stop=receiver.At;
+        integrated.Meet(receiver,true);
+        if(integrated.Count("traveller","meal")!=5 || integrated.EstateRegion.List.Count!=15976) throw new Exception("traveller");
+        var seller=integrated.ById["C01-0007-2"];
+        seller.At=seller.Usual;
+        seller.Full=100;
+        integrated.Stop=seller.At;
+        integrated.BuyMeal();
+        integrated.Audit();
+        if(integrated.Count("traveller","meal")!=6 || integrated.Count("traveller",World.Copper)>=20) throw new Exception("purchase");
+        VerifyReplay(integrated);
+        if(integrated.EstateRegion.Days!=1) throw new Exception("clock");
         CareChecks();
         SchoolChecks();
         var open=Program.New();
@@ -190,4 +206,3 @@ static class Checks
         Console.WriteLine("All checks passed.");
     }
 }
-

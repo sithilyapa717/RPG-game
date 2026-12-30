@@ -149,6 +149,7 @@ namespace Aldermere.Town
 
         public void Advance(int minutes)
         {
+            if(Lives.Count!=0) { AdvanceHomes(minutes); return; }
             if (minutes < 0) throw new ArgumentException("Time only runs forward");
             for (int end = Now + minutes; Now < end;)
             {

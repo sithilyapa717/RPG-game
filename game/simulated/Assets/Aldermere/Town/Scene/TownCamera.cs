@@ -15,8 +15,8 @@ namespace Aldermere.Town.Scene
             var k = Keyboard.current; var m = Mouse.current; Vector2 move = Vector2.zero;
             if (k != null)
             {
-                if (k.wKey.isPressed || k.upArrowKey.isPressed) move.y++; if (k.sKey.isPressed || k.downArrowKey.isPressed) move.y--;
-                if (k.dKey.isPressed || k.rightArrowKey.isPressed) move.x++; if (k.aKey.isPressed || k.leftArrowKey.isPressed) move.x--;
+                if (k.wKey.isPressed) move.y++; if (k.sKey.isPressed) move.y--;
+                if (k.dKey.isPressed) move.x++; if (k.aKey.isPressed) move.x--;
                 if (k.qKey.isPressed) yaw += 80 * Time.unscaledDeltaTime; if (k.eKey.isPressed) yaw -= 80 * Time.unscaledDeltaTime;
             }
             if (m != null && !OverPanel)

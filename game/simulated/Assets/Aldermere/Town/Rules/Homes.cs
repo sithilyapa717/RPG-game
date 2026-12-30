@@ -21,7 +21,7 @@ namespace Aldermere.Town
         public List<Child> Children = new List<Child>();
     }
 
-    // Offline-only extension of the existing neighbourhood. No Unity scene or runtime dependency.
+    // Household extension of the existing neighbourhood. No Unity scene or runtime dependency.
     public sealed partial class World
     {
         public readonly Dictionary<string,Life> Lives=new Dictionary<string,Life>();
@@ -239,7 +239,7 @@ namespace Aldermere.Town
             {
                 if(Now==0) { Morning(); if(Schools) SchoolMorning(); }
                 Now++;
-                if(Clock==360) { Morning(); if(Schools) SchoolMorning(); }
+                if(Clock==360) { EstateRegion?.Step(); Morning(); if(Schools) SchoolMorning(); }
                 Visitors();
                 if(Now%Tick==0) Needs();
                 if(Now%60==0) CareHour();

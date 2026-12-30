@@ -1,5 +1,7 @@
 # Old Ford household trial
 
+For the current Unity integration, benchmarks and limits see [the estate trial](../../game/simulated/PHASE_ONE_ESTATE.md). Rules now live in Assets/Aldermere/Town/Rules. Social contact now includes caregiver introductions and older siblings asking acquaintances for help. An older sibling can vouch for the household. The figures below describe earlier baseline runs. The current home regression finished with 178 supplied and 19 left, with no adult shelf meals.
+
 Run from this directory with the .NET 8 SDK.
 
     dotnet run -c Release -- check

@@ -89,5 +89,3 @@ namespace Aldermere.Town
         public long Surplus,Spoiled;
     }
 }
-
-

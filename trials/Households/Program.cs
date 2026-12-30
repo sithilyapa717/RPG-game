@@ -7,7 +7,7 @@ static class Program
     public static World New(int seed=1459)
     {
         var w=new World(System.IO.Path.Combine(AppContext.BaseDirectory,"Town"),seed);
-        w.SetUpHomes(AppContext.BaseDirectory);
+        w.SetUpHomes(System.IO.Path.Combine(AppContext.BaseDirectory,"Town"));
         return w;
     }
     static void Main(string[] args)
@@ -35,5 +35,3 @@ static class Program
         Console.WriteLine(string.Join(", ",w.Counts.Select(x=>x.Key+" "+x.Value)));
     }
 }
-
-

@@ -48,7 +48,7 @@ namespace Aldermere.Town
             };
             visit(typeof(World)); return shape = b.ToString();
         }
-        static bool Plain(Type t) => t == typeof(int) || t == typeof(bool) || t == typeof(float) || t.IsEnum;
+        static bool Plain(Type t) => t == typeof(int) || t == typeof(bool) || t == typeof(float) || t == typeof(long) || t.IsEnum;
         static bool Pair(Type t) => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(KeyValuePair<,>);
 
         sealed class Out
@@ -59,6 +59,7 @@ namespace Aldermere.Town
             {
                 if (t == typeof(int)) { w.Write((int)v); return; }
                 if (t == typeof(bool)) { w.Write((bool)v); return; }
+                if (t == typeof(long)) { w.Write((long)v); return; }
                 if (t == typeof(float)) { w.Write((float)v); return; }
                 if (t.IsEnum) { w.Write((int)v); return; }
                 if (Pair(t)) { var a = t.GetGenericArguments(); Value(a[0], t.GetProperty("Key").GetValue(v)); Value(a[1], t.GetProperty("Value").GetValue(v)); return; }
@@ -82,6 +83,7 @@ namespace Aldermere.Town
             {
                 if (t == typeof(int)) return r.ReadInt32();
                 if (t == typeof(bool)) return r.ReadBoolean();
+                if (t == typeof(long)) return r.ReadInt64();
                 if (t == typeof(float)) return r.ReadSingle();
                 if (t.IsEnum) return Enum.ToObject(t, r.ReadInt32());
                 if (Pair(t)) { var a = t.GetGenericArguments(); var k = Value(a[0]); return Activator.CreateInstance(t, k, Value(a[1])); }

@@ -15,7 +15,7 @@ namespace Aldermere.Land
     /// Nothing here decides anything. Buildings and objects are ordinary scene objects, so they can be moved, replaced or deleted.
     /// </summary>
     [DefaultExecutionOrder(10)]
-    public sealed class LivingTown : MonoBehaviour
+    public sealed partial class LivingTown : MonoBehaviour
     {
         public static LivingTown Current { get; private set; }
         public LandWorld world; public DayCycle time; public FlyCamera view;
@@ -27,6 +27,8 @@ namespace Aldermere.Land
 
         public sealed class Figure
         {
+            public GameObject Cart; public int Cargo;
+            public Vector3 Anchor; public float Blocked,Detour; public string Response; public Vector3 Gaze; public double Until,Again;
             public string Id, Name; public PersonRig Rig; public Person Person; public Citizen Citizen; public Child Child; public Routine.Sight Sight;
             public Vector3 At; public float Yaw, Distance, Sidestep; public Vector3 Offset; public bool Fresh = true, Hidden; public int Look;
             public Transform T => Rig.transform;
@@ -55,7 +57,7 @@ namespace Aldermere.Land
             for (int i = 0; i < 12; i++) { var l = new GameObject("Lamp light").AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.range = 13; l.intensity = 9; l.color = new Color(1, .72f, .4f); l.shadows = LightShadows.None; l.enabled = false; lights.Add(l); }
             if (lampGlass != null) glass = lampGlass.GetColor("_EmissionColor");
         }
-        void OnDestroy() { if (Current == this) Current = null; if (lampGlass != null) lampGlass.SetColor("_EmissionColor", glass); }
+        void OnDestroy() { ClearHomes(); foreach(var f in main) HouseMaker.Release(f.Cart); if (Current == this) Current = null; if (lampGlass != null) lampGlass.SetColor("_EmissionColor", glass); }
 
         // ---------- where things are ----------
         Vector3 Place(float east, float north) => new Vector3(east, 0, north) - world.Origin;
@@ -128,7 +130,7 @@ namespace Aldermere.Land
             if (!spare.TryGetValue(look, out var pool)) spare[look] = pool = new Stack<PersonRig>(); var rig = pool.Count > 0 ? pool.Pop() : Instantiate(folk[look], transform).GetComponent<PersonRig>();
             rig.name = name; rig.transform.localScale = Vector3.one * size; rig.Height = 1.76f * size; rig.gameObject.SetActive(true); rig.Take(Hold.Nothing); var f = new Figure { Id = id, Name = name, Rig = rig, Look = look }; Figures.Add(f); return f;
         }
-        void Release(Figure f) { if (f.Rig == null) return; f.Rig.gameObject.SetActive(false); spare[f.Look].Push(f.Rig); f.Rig = null; Figures.Remove(f); }
+        void Release(Figure f) { HouseMaker.Release(f.Cart); if (f.Rig == null) return; f.Rig.gameObject.SetActive(false); spare[f.Look].Push(f.Rig); f.Rig = null; Figures.Remove(f); }
 
         // ---------- every frame ----------
         void Update()
@@ -143,10 +145,11 @@ namespace Aldermere.Land
             var eye = view.At; var middle = Place(-150, 90); Near = new Vector2(eye.x - middle.x, eye.z - middle.z).magnitude < 900;
             if (contents.activeSelf != Near) contents.SetActive(Near); if (!Near) { foreach (var f in Figures) if (f.Rig.gameObject.activeSelf) f.Rig.gameObject.SetActive(false); Night(eye, false); return; }
             if (Rules.Things.Count != things || Rules.People.Count != main.Count) Bind(Session); if (Rules.Children.Count != young.Count) Children();
-            int estateDay = Rules.Now / World.Day; if (estateDay != day) { day = estateDay; Routine.Refresh(); ResetScan(); }
+            int estateDay = Rules.Now / World.Day; if (estateDay != day) { day = estateDay; ClearHomes(); Routine.Refresh(); ResetScan(); }
             float minute = Rules.Now % World.Day + (float)Session.Second / 60, pace = World.MetresPerMinute * (time.running ? time.Rate * time.speedUp / 60 : 0);
             Scan(eye, minute); var focus = Watch != null ? Watch.position : eye;
-            foreach (var f in main) Main(f, pace); foreach (var f in young) Young(f, pace); foreach (var f in citizens.Values) Ordinary(f, minute);
+            Houses(focus,minute);
+            foreach (var f in main) { Main(f, pace); Haul(f); } foreach (var f in young) Young(f, pace); foreach (var f in citizens.Values) Ordinary(f, minute);
             Separate();
             foreach (var f in Figures) { var d = f.At - focus; f.Distance = d.magnitude; }
             foreach (var o in objects) if (o.gameObject.activeSelf && o.Thing != null) o.Show(); Doors(eye); Barriers(); Night(eye, true);
@@ -163,7 +166,7 @@ namespace Aldermere.Land
         public int Revision {get;private set;}
         void ResetScan()
         {
-            scan=0; nearest.Clear(); pending.Clear(); Distant.Clear(); Revision++;
+            daysReady=false; scan=0; nearest.Clear(); pending.Clear(); Distant.Clear(); Revision++;
         }
         void Scan(Vector3 eye, float minute)
         {
@@ -175,8 +178,9 @@ namespace Aldermere.Land
             {
                 // Cold schedules can be expensive. Fill the first set of rigs progressively.
                 if(i>=12 && i%6==0 && Time.realtimeSinceStartupAsDouble>deadline) break;
-                var c = all[scan]; if (Session.Away(c.Id) || c.Death != 0) continue; var s = Routine.See(c, day, minute); if (Unseen(s)) continue;
-                pending.Add(new Background{Id=c.Id,True=new Vector3(s.E,0,s.N),Size=Size(c.Age),Yaw=Mathf.Atan2(s.FaceE,s.FaceN)*Mathf.Rad2Deg});
+                var c = all[scan]; if (Session.Away(c.Id) || c.Death != 0) continue; var s = Routine.See(c, day, minute); bool interior=s.Indoors && s.Site!=null && lodgings.ContainsKey(s.Site.Id) && Routine.Home(c)==s.Site;
+                if (Unseen(s) && !interior) continue;
+                if(!interior) pending.Add(new Background{Id=c.Id,True=new Vector3(s.E,0,s.N),Size=Size(c.Age),Yaw=Mathf.Atan2(s.FaceE,s.FaceN)*Mathf.Rad2Deg});
                 var p = Place(s.E, s.N); float dx = p.x - centre.x, dz = p.z - centre.z, far = dx * dx + dz * dz; if (far < sight * sight) nearest.Add((citizens.ContainsKey(c.Id) ? far * 0.85f : far, c));
             }
             if(scan<all.Count)
@@ -192,7 +196,7 @@ namespace Aldermere.Land
                     }
                 return;
             }
-            scan=0; nearest.Sort((a, b) => a.far.CompareTo(b.far)); if (nearest.Count > crowd) nearest.RemoveRange(crowd, nearest.Count - crowd);
+            daysReady=true; scan=0; nearest.Sort((a, b) => a.far.CompareTo(b.far)); if (nearest.Count > crowd) nearest.RemoveRange(crowd, nearest.Count - crowd);
             var keep = new HashSet<string>(nearest.Select(n => n.who.Id)); foreach (var id in citizens.Keys.Where(id => !keep.Contains(id) && id != chosen).ToList()) { Release(citizens[id]); citizens.Remove(id); }
             foreach (var n in nearest) if (!citizens.ContainsKey(n.who.Id)) { var f = New(n.who.Id, n.who.Name, Look(n.who.Id), Size(n.who.Age)); f.Citizen = n.who; citizens[n.who.Id] = f; }
             nearest.Clear();
@@ -204,7 +208,8 @@ namespace Aldermere.Land
 
         void Ordinary(Figure f, float minute)
         {
-            var s = f.Sight = Routine.See(f.Citizen, day, minute); f.Hidden = Unseen(s) || f.Citizen.Death != 0 || Session.Away(f.Id); if (Active(f, !f.Hidden)) return;
+            var s = f.Sight = Routine.See(f.Citizen, day, minute); f.Hidden = (Unseen(s) && !InFlat(f,out _)) || f.Citizen.Death != 0 || Session.Away(f.Id); if (Active(f, !f.Hidden)) return;
+            if(InFlat(f,out var unit)){ InRoom(f,unit); return; }
             var to = Place(s.E, s.N);
             YieldRoom(f,s,ref to);
             to.y = f.Fresh ? Level(s,to) : f.At.y;
@@ -243,6 +248,7 @@ namespace Aldermere.Land
                         float second=Mobility(b),total=first+second;
                         if(total==0) continue;
                         float d=delta.magnitude;
+                        if(pass==0) Encounter(a,b,delta,d);
                         var push=(d>.0001f?delta/d:Vector3.right)*((gap-d)/total);
                         a.At-=push*first;
                         b.At+=push*second;
@@ -260,7 +266,7 @@ namespace Aldermere.Land
                 }
                 if(!again) break;
             }
-            foreach(var f in bodies) if(f.Citizen!=null) Finish(f);
+            foreach(var f in bodies) if(f.Citizen!=null && !InFlat(f,out _)) Finish(f);
         }
         void Finish(Figure f)
         {
@@ -269,6 +275,15 @@ namespace Aldermere.Land
             var displacement=Flat(f.At-f.T.position);
             float moved=f.Fresh?0:displacement.magnitude;
             if(f.Fresh || moved>.001f) f.At.y=Level(s,f.At);
+            if(f.Until>Rules.Now+Session.Second/60)
+            {
+                var gaze=f.Gaze-f.At;
+                s.FaceE=gaze.x; s.FaceN=gaze.z; s.Act=Act.Talk;
+            }
+            else if(moved>.003f && s.Moving)
+            {
+                s.FaceE=displacement.x; s.FaceN=displacement.z;
+            }
             f.Yaw=Turn(f,Mathf.Atan2(s.FaceE,s.FaceN)*Mathf.Rad2Deg);
             f.Rig.Take(s.Load ? Hold.Crate : s.Moving ? s.Act == Act.Water ? Hold.Bucket : Hold.Nothing : s.Act == Act.Hammer ? Hold.Hammer : s.Act == Act.Sweep ? Hold.Broom : s.Act == Act.Guard ? Hold.Spear : s.Act == Act.Water ? Hold.Bucket : s.Act == Act.Carry ? Hold.Crate : Hold.Nothing);
             bool seat = !s.Moving && s.Act == Act.Sit && s.Site != null && s.Site.Role == "bench"; Draw(f, s.Act, moved, false, seat);
@@ -280,14 +295,32 @@ namespace Aldermere.Land
             if(f.Fresh || Flat(at-f.At+f.Offset).sqrMagnitude>16) { f.Offset=Vector3.zero; f.Sidestep=0; return; }
             float step=time.running?Time.deltaTime*Mathf.Min(3,time.speedUp):0;
             if(step<=0) { at+=f.Offset; return; }
+            if(f.Until>Rules.Now+Session.Second/60)
+            {
+                at=f.At;
+                return;
+            }
             var forward=new Vector3(sight.FaceE,0,sight.FaceN);
             var right=new Vector3(forward.z,0,-forward.x);
             float shift=0;
+            if(!sight.Moving || Flat(f.At-f.Anchor).sqrMagnitude>.035f)
+            {
+                f.Anchor=f.At;
+                f.Blocked=0;
+            }
+            else if(Flat(f.At-at).sqrMagnitude>.2f) f.Blocked+=step;
+            if(f.Blocked>.68f)
+            {
+                // Commit to one clear shoulder for a short time, even if a
+                // neighbour changes direction halfway through passing.
+                f.Detour=f.Sidestep<0?-.72f:.72f;
+                f.Blocked=0;
+            }
             if(sight.Moving)
             {
                 foreach(var other in Figures)
                 {
-                    if(other==f || other.Hidden || other.Fresh) continue;
+                    if(other==f || other.Hidden || other.Fresh || Mathf.Abs(other.At.y-f.At.y)>1.3f) continue;
                     // The route point has no elevation yet. Comparing its Y to
                     // the height of the street used to reject every neighbour.
                     var d=Flat(other.At-f.At);
@@ -295,12 +328,17 @@ namespace Aldermere.Land
                     float need=Footpaths.Pass(Vector3.Dot(forward,d),Vector3.Dot(right,d),f.Sidestep);
                     if(Mathf.Abs(need)>Mathf.Abs(shift)) shift=need;
                 }
-                if(!view.flying)
+                if(!view.flying && Mathf.Abs(view.At.y-view.clearance-f.At.y)<1.3f)
                 {
                     var player=view.At-at;
                     float need=Footpaths.Pass(Vector3.Dot(forward,player),Vector3.Dot(right,player),f.Sidestep);
                     if(Mathf.Abs(need)>Mathf.Abs(shift)) shift=need;
                 }
+            }
+            if(f.Detour!=0)
+            {
+                if(sight.Moving) f.Offset+=right*(Mathf.Sign(f.Detour)*step*1.45f);
+                f.Detour=Mathf.MoveTowards(f.Detour,0,step);
             }
             f.Sidestep=Mathf.Clamp(shift,-.57f,.57f);
             // When behind the timetable, step across the stream before
@@ -326,8 +364,8 @@ namespace Aldermere.Land
         {
             var p = f.Person; f.Hidden = p.At == "road" && !p.Travelling; if (Active(f, !f.Hidden)) return;
             var target = Spot(p, out var look); Walk(f, target, look, pace, out bool there, out float moved); var at = p.Station; bool sleeping = there && p.Asleep && at != null && at.Can.Contains("sleep"), sitting = there && !p.Asleep && at != null && at.Can.Contains("sit"), busy = there && p.Working && !p.Waiting;
-            var act = Act.Idle; if (busy && at != null) act = at.Can.Contains("shape") ? Act.Hammer : at.Can.Contains("weave") ? Act.Weave : at.Can.Contains("write") ? Act.Study : at.Can.Contains("watch") ? Act.Guard : at.Can.Contains("heat") ? Act.Water : Act.Serve; else if (busy) act = Act.Serve; else if (there && !p.Asleep && p.Doing?.With != null && p.Doing.With.At == p.At && !p.Doing.With.Travelling) act = Act.Talk;
-            f.Rig.Take(p.Travelling && Carrying(p) ? Hold.Crate : act == Act.Hammer ? Hold.Hammer : act == Act.Guard ? Hold.Spear : Hold.Nothing); Draw(f, act, moved, sleeping, sitting);
+            var act = Act.Idle; if (busy && at != null) act = at.Can.Contains("shape") || p.Doing?.Recipe?.Id=="dig" ? Act.Hammer : at.Can.Contains("weave") ? Act.Weave : at.Can.Contains("write") ? Act.Study : at.Can.Contains("watch") ? Act.Guard : at.Can.Contains("heat") ? Act.Water : Act.Serve; else if (busy) act = Act.Serve; else if (there && !p.Asleep && p.Doing?.With != null && p.Doing.With.At == p.At && !p.Doing.With.Travelling) act = Act.Talk;
+            f.Rig.Take(p.Travelling && Carrying(p) && Rules.CartLoad(p)==0 ? Hold.Crate : act == Act.Hammer ? Hold.Hammer : act == Act.Guard ? Hold.Spear : Hold.Nothing); Draw(f, act, moved, sleeping, sitting);
         }
         static bool Carrying(Person p)
         {
@@ -412,7 +450,7 @@ namespace Aldermere.Land
         /// <summary>A small push so the player does not stand inside people.</summary>
         public Vector3 Crowding(Vector3 at)
         {
-            var push = Vector3.zero; foreach (var f in Figures) { if (f.Hidden) continue; var d = Flat(at - f.At); float m = d.magnitude; if (m < 0.55f && m > 0.001f) push += d / m * (0.55f - m) * 6; } return push;
+            var push = Vector3.zero; foreach (var f in Figures) { if (f.Hidden || Mathf.Abs(f.At.y-at.y)>1.45f) continue; var d = Flat(at - f.At); float m = d.magnitude; if (m < 0.55f && m > 0.001f) push += d / m * (0.55f - m) * 6; } return push;
         }
 
         void Doors(Vector3 eye)

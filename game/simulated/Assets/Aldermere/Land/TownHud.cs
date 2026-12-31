@@ -87,8 +87,8 @@ namespace Aldermere.Land
             else if (f.Child != null) { var c = f.Child; who.text = c.Name + "  (" + c.Age + ")"; doing.text = c.Activity; why.text = "Parents: " + string.Join(", ", c.Parents.Select(p => p.Name)); more.text = "Health " + c.Health + ", fullness " + c.Full + (c.Distress > 30 ? ", upset" : ""); }
             else
             {
-                var c = f.Citizen; who.text = c.Name + "  (" + c.Age + ", " + c.Job + ")"; doing.text = f.Rig == null ? "indoors" : f.Sight.Doing; why.text = (c.Purpose != null && c.Agenda.Count > 0 ? "Trying to: " + c.Purpose.ToLowerInvariant() + "\nNext: " + string.Join(", then ", c.Agenda) : "") + (c.Diary.Count > 0 ? "\nLately: " + string.Join("; ", c.Diary.Skip(Mathf.Max(0, c.Diary.Count - 2)).Select(x => "day " + x)) : "");
-                more.text = "Health " + c.Health + ", food " + c.Food + (c.Hunger > 0 ? ", hungry" : "") + "\nCoins " + c.Coins + ", savings " + c.Savings + (c.Debt > 0 ? ", debt " + c.Debt : "") + "\nHousehold of " + w.EstateRegion.Homes[c.Home].Count(p => p.Death == 0);
+                var c = f.Citizen; who.text = c.Name + "  (" + c.Age + ", " + c.Job + ")"; doing.text = f.Rig == null ? "indoors" : f.Sight.Doing; why.text = (f.Response==null?"":f.Response+"\n") + (c.Purpose != null && c.Agenda.Count > 0 ? "Trying to: " + c.Purpose.ToLowerInvariant() + "\nNext: " + string.Join(", then ", c.Agenda) : "") + (c.Diary.Count > 0 ? "\nLately: " + string.Join("; ", c.Diary.Skip(Mathf.Max(0, c.Diary.Count - 2)).Select(x => "day " + x)) : "");
+                more.text = "Health " + c.Health + ", food " + c.Food + (c.Hunger > 0 ? ", hungry" : "") + "\nCoins " + c.Coins + ", savings " + c.Savings + (c.Debt > 0 ? ", debt " + c.Debt : "") + "\nHousehold of " + w.EstateRegion.Homes[c.Home].Count(p => p.Death == 0) + " / " + town.Routine.Flats[c.Home].Address;
             }
         }
 

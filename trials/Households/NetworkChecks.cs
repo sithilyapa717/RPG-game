@@ -40,7 +40,7 @@ static class NetworkChecks
         }
     }
     // Minutes run from 06:00, when the estate's own day begins.
-    // Everyone in the streets has one address, sleeps there, walks only on streets and never jumps from place to place.
+    // Everyone in the streets has one address, sleeps there, can take safe shortcuts and never jumps from place to place.
     static void Town(LandSession s)
     {
         var plan=TownPlan.Load(System.IO.Path.Combine(Root,"Town")); var region=s.Town.EstateRegion;
@@ -65,18 +65,22 @@ static class NetworkChecks
                 if(stop.Way!=null) for(float d=0;d<stop.Length;d+=4)
                 {
                     TownPlan.Sample(stop.Way,d,out var e,out var n,out _,out _);
-                    Check(OnStreet(plan,e,n) || plan.Sites.Values.Any(p=>TownPlan.Gap(e,n,p.E,p.N)<Math.Sqrt(p.Hx*p.Hx+p.Hz*p.Hz)+12),"street bounds "+c.Id);
+                    if(OnStreet(plan,e,n) || plan.Sites.Values.Any(p=>TownPlan.Gap(e,n,p.E,p.N)<Math.Sqrt(p.Hx*p.Hx+p.Hz*p.Hz)+12)) continue;
+                    // Shortcuts may leave a street, but only on dry land and
+                    // within half a shortcut of the original street network.
+                    Check(Math.Abs((e+29)*.904f-n*.427f)>28 && OnStreet(plan,e,n,20),
+                        $"unsafe shortcut {c.Id} at {e}, {n}");
                 }
         }
         Console.WriteLine(FormattableString.Invariant($"Walkable town: {town.People.Count} residents, {outside} outdoors and {walking} walking at 11:00, longest two-minute step {longest:0} m."));
         Check(outside>150 && walking>30,"visible town"); Check(longest<2*World.MetresPerMinute*1.5,"nobody jumps");
     }
-    static bool OnStreet(TownPlan plan,float e,float n)
+    static bool OnStreet(TownPlan plan,float e,float n,float margin=1)
     {
         foreach(var l in plan.Links)
         {
             float x=l.B.E-l.A.E, z=l.B.N-l.A.N, t=Math.Clamp(((e-l.A.E)*x+(n-l.A.N)*z)/(l.Length*l.Length),0,1);
-            if(TownPlan.Gap(e,n,l.A.E+x*t,l.A.N+z*t)<=l.Width/2+1) return true;
+            if(TownPlan.Gap(e,n,l.A.E+x*t,l.A.N+z*t)<=l.Width/2+margin) return true;
         }
         return false;
     }

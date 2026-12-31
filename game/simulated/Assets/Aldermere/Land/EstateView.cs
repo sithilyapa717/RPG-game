@@ -106,6 +106,11 @@ namespace Aldermere.Land
         Mesh distantMesh;
         Matrix4x4 meshPose;
         Vector3 lastOrigin;
+        // Interpolate successive census samples in true metres. A new
+        // resident, clock skip or change of origin never sweeps across town.
+        Dictionary<string,Vector3> previous=new Dictionary<string,Vector3>(),current=new Dictionary<string,Vector3>();
+        readonly List<(int batch,int index,Vector3 target,Vector3 delta)> gliding=new List<(int,int,Vector3,Vector3)>();
+        float sampleTime,interval;
         int revision=-1;
         bool refreshBatches;
         void Background(LandWorld world)
@@ -122,13 +127,33 @@ namespace Aldermere.Land
             int version=town && town.Near ? town.Revision : -1;
             if(refreshBatches || version!=revision || world.Origin!=lastOrigin)
             {
+                if(version!=revision)
+                {
+                    var swap=previous; previous=current; current=swap; current.Clear();
+                    interval=Mathf.Clamp(Time.unscaledTime-sampleTime,.025f,.35f);
+                    sampleTime=Time.unscaledTime;
+                }
+                gliding.Clear();
                 refreshBatches=false; revision=version; lastOrigin=world.Origin;
                 foreach(var batch in batches) batch.Clear();
                 void AddProxy(string id,Vector3 at,float yaw,float size,bool city)
                 {
                     var pos=at-world.Origin;
                     pos.y=city?town.Surface(pos):world.Ground(pos);
-                    batches[Key(id)%3].Add(Matrix4x4.TRS(pos,Quaternion.Euler(0,yaw,0),Vector3.one*size)*meshPose);
+                    int b=(int)(Key(id)%3);
+                    var matrix=Matrix4x4.TRS(pos,Quaternion.Euler(0,yaw,0),Vector3.one*size)*meshPose;
+                    if(city)
+                    {
+                        var absolute=pos+world.Origin;
+                        if(previous.TryGetValue(id,out var last))
+                        {
+                            var delta=last-absolute;
+                            if(delta.sqrMagnitude>.00001f && delta.sqrMagnitude<4)
+                                gliding.Add((b,batches[b].Count,matrix.GetColumn(3),delta));
+                        }
+                        current[id]=absolute;
+                    }
+                    batches[b].Add(matrix);
                 }
                 if(version>=0) foreach(var p in town.Distant)
                     AddProxy(p.Id,p.True,p.Yaw,p.Size,true);
@@ -136,6 +161,15 @@ namespace Aldermere.Land
                 {
                     var p=candidates[j]; AddProxy(p.id,p.position,Key(p.id)%360,p.small ? .66f : 1f,false);
                 }
+            }
+            float remaining=interval>0?Mathf.Clamp01(1-(Time.unscaledTime-sampleTime)/interval):0;
+            foreach(var glide in gliding)
+            {
+                var batch=batches[glide.batch];
+                var matrix=batch[glide.index];
+                var pos=glide.target+glide.delta*remaining;
+                matrix.m03=pos.x;matrix.m13=pos.y;matrix.m23=pos.z;
+                batch[glide.index]=matrix;
             }
             for(int b=0;b<batches.Length;b++)
             {

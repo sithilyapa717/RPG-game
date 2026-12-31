@@ -29,7 +29,17 @@ namespace Aldermere.Town
                 foreach(var b in Cover(l.A.E,l.A.N,l.B.E,l.B.N,l.Width)) b.Roads.Add(l);
             foreach(var s in map.Sites.Values)
             {
-                if(s.Role=="green" || s.Role=="pasture" || s.Role=="gate" || s.Role=="bench") continue;
+                if(s.Role=="green")
+                {
+                    // The eight-metre green describes the play area. Only
+                    // the model's central steps and plinth block movement.
+                    float half=s.Model=="Cross"?2f:1.05f;
+                    var pedestal=new TownPlan.Site{Id=s.Id,Role="pedestal",Model=s.Model,
+                        E=s.E,N=s.N,Turn=s.Turn,Hx=half,Hz=half};
+                    foreach(var b in Cover(s.E,s.N,s.E,s.N,half*2+1)) b.Walls.Add(pedestal);
+                    continue;
+                }
+                if(s.Role=="pasture" || s.Role=="gate" || s.Role=="bench") continue;
                 foreach(var b in Cover(s.E,s.N,s.E,s.N,s.Hx+s.Hz+1)) b.Walls.Add(s);
             }
         }
@@ -55,7 +65,41 @@ namespace Aldermere.Town
             }
         }
 
-        bool Clear(float e,float n,TownPlan.Site own)
+        // Try a shorter path across a courtyard or green. Remain on the
+        // bridge near the river and preserve both door approaches.
+        public bool CutAcross(List<float[]> points,TownPlan.Spot a,TownPlan.Spot b)
+        {
+            int first=a.Indoors?2:0, last=points.Count-1-(b.Indoors?2:0);
+            if(last-first<2) return false;
+            for(int i=first;i<last-1;i++)
+            {
+                int j=Math.Min(last,i+3);
+                var p=points[i]; var q=points[j];
+                float dx=q[0]-p[0],dz=q[1]-p[1],length=(float)Math.Sqrt(dx*dx+dz*dz);
+                if(length<1 || length>38) continue;
+                float old=0;
+                for(int n=i;n<j;n++) old+=TownPlan.Gap(points[n][0],points[n][1],points[n+1][0],points[n+1][1]);
+                if(old-length<.65f) continue;
+                bool clear=true;
+                int samples=(int)(length/.65f)+1;
+                for(int k=0;k<=samples && clear;k++)
+                {
+                    float e=p[0]+dx*k/samples,n=p[1]+dz*k/samples;
+                    if(Math.Abs((e+29)*.904f-n*.427f)<30){ clear=false; break; }
+                    if(!grid.TryGetValue((Cell(e),Cell(n)),out var block)) continue;
+                    foreach(var s in block.Walls)
+                    {
+                        float x=e-s.E,z=n-s.N;
+                        if(Math.Abs(x*s.FaceN-z*s.FaceE)<s.Hx+.78f && Math.Abs(x*s.FaceE+z*s.FaceN)<s.Hz+.78f)
+                        { clear=false; break; }
+                    }
+                }
+                if(clear){points.RemoveRange(i+1,j-i-1);return true;}
+            }
+            return false;
+        }
+
+        public bool Clear(float e,float n,TownPlan.Site own)
         {
             if(!grid.TryGetValue((Cell(e),Cell(n)),out var b)) return true;
             foreach(var l in b.Roads)
@@ -89,6 +133,47 @@ namespace Aldermere.Town
             }
         }
 
+        // A walker can favour a verge, wander across the middle or stay
+        // close to the centre with freight. Keep the two endpoints fixed.
+        public void Wander(List<float[]> path,uint seed,bool freight)
+        {
+            for(int i=path.Count-1;i>0;i--)
+            {
+                var a=path[i-1]; var b=path[i];
+                float x=b[0]-a[0],z=b[1]-a[1];
+                float length=(float)Math.Sqrt(x*x+z*z);
+                if(length<9) continue;
+                float e=(a[0]+b[0])*.5f,n=(a[1]+b[1])*.5f;
+                if(!grid.TryGetValue((Cell(e),Cell(n)),out var block)) continue;
+                TownPlan.Link road=null;
+                foreach(var l in block.Roads)
+                {
+                    float de=(l.B.E-l.A.E)/l.Length,dn=(l.B.N-l.A.N)/l.Length;
+                    if(Math.Abs(x*de+z*dn)<length*.98f) continue;
+                    float along=(e-l.A.E)*de+(n-l.A.N)*dn;
+                    if(along<0 || along>l.Length || Math.Abs((e-l.A.E)*dn-(n-l.A.N)*de)>1.25f) continue;
+                    road=l; break;
+                }
+                if(road==null) continue;
+                float u=(road.B.E-road.A.E)/road.Length,v=(road.B.N-road.A.N)/road.Length;
+                float edge=Math.Min(2.45f,road.Width*.5f-.53f);
+                float bias=freight?.1f:((int)(seed%201)-100)*.008f;
+                int steps=(int)Math.Ceiling(length/8);
+                for(int j=steps-1;j>=1;j--)
+                {
+                    float t=(float)j/steps,px=a[0]+t*x,pz=a[1]+t*z;
+                    float drift=.18f*(float)Math.Sin(seed%47+i+j*1.1);
+                    float offset=(bias+drift)*edge-((px-road.A.E)*v-(pz-road.A.N)*u);
+                    offset=Math.Max(-2,Math.Min(2,offset));
+                    float east=px+v*offset,north=pz-u*offset;
+                    float safeE=east,safeN=north;
+                    Outside(ref safeE,ref safeN,null);
+                    if(Math.Abs(east-safeE)+Math.Abs(north-safeN)>.01f) continue;
+                    path.Insert(i,new[]{east,north});
+                }
+            }
+        }
+
         // Lateral clearance only. Longitudinal progress stays on the street clock,
         // so a stationary person cannot deadlock a pair of approaching walkers.
         public static float Pass(float forward,float across,float previous)
@@ -113,7 +198,7 @@ namespace Aldermere.Town
                 if(d<.01f || f<.01f) { a=b; continue; }
                 float x=(b[0]-a[0])/d,z=(b[1]-a[1])/d,u=(c[0]-b[0])/f,v=(c[1]-b[1])/f;
                 float reach=Math.Min(1.3f,Math.Min(d,f)*.27f);
-                float side=Math.Min(width,reach*.70f);
+                float side=Math.Max(-reach*.70f,Math.Min(width,reach*.70f));
                 result.Add(new[]{b[0]-x*reach+z*side,b[1]-z*reach-x*side});
                 result.Add(new[]{b[0]+u*reach+v*side,b[1]+v*reach-u*side});
                 a=b;

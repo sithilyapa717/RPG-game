@@ -34,6 +34,10 @@ static class PedestrianChecks
         Check(Math.Abs(TownPlan.Gap(door.E,door.N,house.E,house.N)-house.Hz)<.001f,"door blocked");
         var path=map.Route(house.At(-1,0,true),house.Door);
         Check(path.Count>=3 && TownPlan.Gap(path[1][0],path[1][1],door.E,door.N)<.81f,"interior approach");
+        var cross=map.Sites["green:cross"];
+        var blocked=cross.At(.5f,.8f);
+        residents.Streets.StoppingPlace(blocked,73);
+        Check(TownPlan.Gap(blocked.E,blocked.N,cross.E,cross.N)>2.2f,"reserved a place on the market monument");
         var counter=map.Sites["stall:2"];
         var customer=counter.At(-.6f,3.55f);
         var street=counter.At(0,-4); street.Site=null;
@@ -47,6 +51,29 @@ static class PedestrianChecks
                 float x=e-counter.E,z=n-counter.N;
                 Check(Math.Abs(x*counter.FaceN-z*counter.FaceE)>counter.Hx ||
                       Math.Abs(x*counter.FaceE+z*counter.FaceN)>counter.Hz,"walked through a market counter");
+            }
+        }
+        Console.WriteLine(string.Join(", ",residents.People.GroupBy(c=>c.Job).Select(g=>g.Key+" "+g.Count())));
+        Console.WriteLine("Largest family "+residents.People.GroupBy(c=>c.Home).Max(g=>g.Count()));
+        Check(residents.Flats.Count==residents.People.Select(c=>c.Home).Distinct().Count(),"family addresses");
+        foreach(var unit in residents.Flats.Values)
+        {
+            Check(residents.Buildings[unit.House.Id][unit.Floor]==unit,"duplicate floor");
+            Check(unit.Members.All(c=>c.Home==unit.Family && residents.Home(c)==unit.House),"split family");
+            Check(unit.Members.Count<=unit.Columns*2,"insufficient sleeping spaces");
+            Check(unit.BedZ+1<unit.Partition && unit.TableX-unit.TableWidth/2>.66f,"blocked aisle");
+        }
+        for(int w=56;w<=92;w+=2)
+        for(int d=66;d<=88;d+=2)
+        {
+            var houseSize=new TownPlan.Site{Hx=w*.05f,Hz=d*.05f};
+            var flat=new FlatPlan(houseSize,"size test",0,w+d);
+            Check(flat.TableDepth>.52f && flat.TableX+flat.TableWidth*.5f<houseSize.Hx-.2f,"table fit");
+            Check(flat.Partition+2.1f<houseSize.Hz-1.1f,"chair clearance");
+            for(int i=0;i<flat.Columns;i++)
+            {
+                Check(Math.Abs(flat.BedX(i))+.47f<houseSize.Hx-.19f,"bed outside");
+                for(int j=0;j<i;j++) Check(Math.Abs(flat.BedX(i)-flat.BedX(j))>.94f,"bed overlap");
             }
         }
         int stopped=0, moving=0, outside=0, jumps=0, stuck=0;
@@ -87,6 +114,18 @@ static class PedestrianChecks
             if(!sight.Indoors) outside++;
             if(sight.Moving) moving++;
         }
+        Console.WriteLine($"Shortcuts {residents.Shortcuts} full {residents.FullStops}");
+        Check(residents.Shortcuts>0,"every path still follows streets");
+        for(int minute=0;minute<1440;minute+=15)
+        {
+            var spots=residents.People.Select(p=>residents.See(p,0,minute)).Where(a=>!a.Moving && !a.Indoors).ToList();
+            var ordered=spots.OrderBy(a=>a.E).ToArray();
+            for(int i=0;i<ordered.Length;i++)
+            for(int j=i+1;j<ordered.Length && ordered[j].E-ordered[i].E<.74f;j++)
+                Check(TownPlan.Gap(ordered[i].E,ordered[i].N,ordered[j].E,ordered[j].N)>.73f,"crowded stops");
+        }
+        var miner=s.Town.People.First(p=>p.Usual=="quarry");
+        Check(s.Town.CartLoad(miner)==Math.Min(3,s.Town.Count(miner.Id,"iron")),"cart manifest");
         Check(stopped==0 && jumps==0 && stuck==0,"stalled pedestrian, road stop or discontinuity");
         Check(residents.People.Count==r.Areas["C01"].Count,"unmapped city resident");
         var shifts=residents.People.Select(c=>residents.See(c,0,210)).Where(p=>p.Doing=="selling at a stall").GroupBy(p=>p.Site.Id);
@@ -101,6 +140,21 @@ static class PedestrianChecks
         var child=s.Town.Children.First(); child.Full=20; s.Town.OfferMeal(child);
         Check(child.Full>20 && s.Town.Count("traveller","meal")==meals-2,"child meal");
         s.Town.Audit();
+        var mine=Program.New();
+        var worker=mine.People.First(p=>p.Usual=="quarry");
+        int digging=0,loaded=0,highest=0;
+        for(int minute=0;minute<World.Day*4;minute++)
+        {
+            mine.Advance(1);
+            if(worker.Doing?.Recipe?.Id=="dig" && worker.Working) digging++;
+            int load=mine.CartLoad(worker);
+            if(worker.Travelling && load>0) loaded++;
+            highest=Math.Max(highest,load);
+        }
+        mine.Audit();
+        Check(digging>0 && loaded>0 && highest<=3,"quarry work and delivery");
+        Check(residents.Buildings.Keys.Where(id=>id.StartsWith("house:")).All(id=>residents.Locked(id,0,1020)),"late night bolts");
+        Console.WriteLine($"Quarry digging {digging} min, moving loaded {loaded} min, largest load {highest}");
         Console.WriteLine($"{residents.People.Count}/{r.Areas["C01"].Count} residents; {residents.Households} families. 09:00 {outside} outside, {moving} walking.");
         Console.WriteLine($"Road stops {stopped}, jumps {jumps}, stalled {stuck}. "+string.Join(", ",kinds.OrderByDescending(x=>x.Value).Take(6)));
     }

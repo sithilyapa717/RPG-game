@@ -65,6 +65,20 @@ namespace Aldermere.Town
             return Journeys(p.At == "road" ? "gate" : p.At, Avoided(p)).TryGetValue(to, out var x) ? x.Key : -1;
         }
 
+        // A miner can haul up to three bars in the quarry handcart.
+        // The existing order/pack/handover rules own the goods throughout.
+        public int CartLoad(Person p)
+        {
+            if(p.Doing?.Verb=="unload" && p.Doing.Item!=null)
+                return Count(p.Id+":cart",p.Doing.Item);
+            return p.Usual=="quarry" ? Math.Min(3,Count(p.Id,"iron")):0;
+        }
+        int JourneyMinutes(Person p,Path link)
+        {
+            int cargo=Math.Min(3,CartLoad(p));
+            return cargo==0 ? link.Minutes : link.Minutes+(link.Minutes*cargo+9)/10;
+        }
+
         void Go(Person p, string to)
         {
             if (p.At == to) { p.Travelling = false; Inside(p); return; } // already through the door
@@ -75,7 +89,7 @@ namespace Aldermere.Town
                 var route = new List<string>(); for (string n = to; n != null; n = j[n].Value) route.Add(n);
                 route.Reverse(); var first = Between(route[0], route[1]);
                 if (first.Closed) { SeeBarrier(p, first); continue; } // visible from here, so plan again at once
-                p.Route = route; p.Leg = 0; p.Travelling = true; p.LegStart = Now; p.Until = Now + first.Minutes; return;
+                p.Route = route; p.Leg = 0; p.Travelling = true; p.LegStart = Now; p.Until = Now + JourneyMinutes(p,first); return;
             }
             Fail(p, p.Doing, "road blocked");
         }
@@ -91,7 +105,7 @@ namespace Aldermere.Town
                 SeeBarrier(p, next); Tally("turned back at a barrier");
                 string to = p.Route[p.Route.Count - 1]; p.Travelling = false; Go(p, to); return; // same errand, another way round
             }
-            p.LegStart = Now; p.Until = Now + next.Minutes;
+            p.LegStart = Now; p.Until = Now + JourneyMinutes(p,next);
         }
 
         // ---- doors and keys ----

@@ -11,6 +11,7 @@ namespace Aldermere.Land
         [Tooltip("Real minutes for one full day while playing: 240 inside a settlement, 1440 in open country. The Land object sets this by place unless its Clock Follows Place is off.")] [Min(0.1f)] public float minutesPerDay = 240;
         [Min(1)] public int day = 1;
         public bool running = true;
+        [Tooltip("Fast forward. 1 is the normal pace of the place you are in.")] [Range(1, 60)] public float speedUp = 1;
         [Tooltip("How far the sun leans to the south at noon, in degrees.")] [Range(0, 70)] public float lean = 35;
         [Tooltip("Haze over distance. 0 is perfectly clear.")] [Range(0, 3)] public float haze = 1;
         public Light sun, moon;
@@ -41,8 +42,8 @@ namespace Aldermere.Land
         {
             if (Application.isPlaying && running && controlledFrame!=Time.frameCount)
             {
-                if(Session!=null) { Session.AdvanceSeconds(Time.deltaTime * Rate); Sync(); return; }
-                Later(Time.deltaTime * Rate / 3600);
+                if(Session!=null) { Session.AdvanceSeconds(Time.deltaTime * Rate * speedUp); Sync(); return; }
+                Later(Time.deltaTime * Rate * speedUp / 3600);
             }
             Apply();
         }

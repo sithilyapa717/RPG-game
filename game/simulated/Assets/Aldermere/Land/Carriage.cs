@@ -29,6 +29,7 @@ namespace Aldermere.Land
         bool journal;
         int departed, beforeDelivered;
         Vector2 newsScroll;
+        public string Notice => notice;
         string FileName => System.IO.Path.Combine(Application.persistentDataPath,"land-v3.save");
 
         [Tooltip("Starting estate seed. The separate F8 flood drill always uses 1459.")]
@@ -46,12 +47,12 @@ namespace Aldermere.Land
             var session=new LandSession(folder,estateSeed);
             graph=world.Map.Roads.Values.Select(p=>new EstateRoad{From=p.Id,To=p.To,Metres=p.Length}).ToArray();
             session.MapEstate(graph);
+            var town=LivingTown.Current;
+            if(town!=null) town.Furnish(session.Town);
             // Honour the designed scene start. Town begins at 06:00.
             session.AdvanceSeconds(System.Math.Max(0,((time.day-1)*24+time.hour-6)*3600d));
             time.Bind(session);
-            var market=gameObject.AddComponent<TownMarket>();
-            market.Build(world);
-            TownMarket.Enter(world,walker);
+            if(town!=null) town.Enter();
             gameObject.AddComponent<EstateView>().carriage=this;
             Locate();
         }
@@ -70,7 +71,7 @@ namespace Aldermere.Land
             if(k==null) return;
             if(k.mKey.wasPressedThisFrame && here?.Id==LandSession.City)
             {
-                TownMarket.Enter(world,walker); menu=false; journal=false;
+                LivingTown.Current?.Enter(); menu=false; journal=false;
             }
             if(k.jKey.wasPressedThisFrame) { journal=!journal; menu=false; newsScroll=Vector2.zero; }
             if(k.f8Key.wasPressedThisFrame) { ToggleTrial(); return; }
@@ -84,35 +85,33 @@ namespace Aldermere.Land
             {
                 Locate(); notice=time.Session.Carry(here?.Id);
             }
-            if(k.gKey.wasPressedThisFrame && !menu)
+            if(k.gKey.wasPressedThisFrame && !menu && here?.Id!=LandSession.City)
             {
                 Locate();
                 if(time.Session.DrainField(here?.Id)) { time.Sync(); notice="Four hours spent draining fields."; }
                 else notice="No flooded fields here.";
             }
         }
-        void Locate() => here=world.Map.PlaceAt(world.True(walker.transform.position),1.4f);
+        void Locate() => here=world.Map.PlaceAt(world.True(walker.At),1.4f);
 
         void ToggleTrial()
         {
-            walker.enabled=false;
             if(original==null)
             {
                 original=time.Session;
-                originalPosition=world.True(walker.transform.position); originalRotation=walker.transform.rotation;
+                originalPosition=world.True(walker.At); originalRotation=walker.Look;
                 originalFlying=walker.flying;
                 time.Bind(LandSession.FloodTrial(folder,graph));
                 var p=world.Map.Places[LandSession.Village].At-world.Origin;
-                p.y=world.Ground(p)+walker.clearance; walker.transform.position=p; walker.flying=false;
+                p.y=world.Ground(p)+walker.clearance; walker.flying=false; walker.Put(p,walker.Look);
                 notice="Flood trial. T advances an hour, Y advances a day.";
             }
             else
             {
                 time.Bind(original); original=null;
-                walker.transform.SetPositionAndRotation(originalPosition-world.Origin,originalRotation);
-                walker.flying=originalFlying; notice="Returned to the main estate.";
+                walker.flying=originalFlying; walker.Put(originalPosition-world.Origin,originalRotation); notice="Returned to the main estate.";
             }
-            walker.enabled=true; Locate(); journal=true; menu=false; newsScroll=Vector2.zero;
+            Locate(); journal=true; menu=false; newsScroll=Vector2.zero;
         }
 
         void Store(bool load)
@@ -124,16 +123,15 @@ namespace Aldermere.Land
                     if(!System.IO.File.Exists(FileName)) { notice="No land save yet."; return; }
                     var saved=LandSession.Load(FileName);
                     time.Bind(saved);
-                    walker.enabled=false;
-                    walker.transform.SetPositionAndRotation(new Vector3(saved.X,saved.Y,saved.Z)-world.Origin,Quaternion.Euler(saved.Pitch,saved.Yaw,0));
-                    walker.enabled=true; Locate(); menu=false;
+                    walker.Put(new Vector3(saved.X,saved.Y,saved.Z)-world.Origin,Quaternion.Euler(saved.Pitch,saved.Yaw,0));
+                    Locate(); menu=false;
                     notice="Estate restored.";
                 }
                 else
                 {
-                    var p=world.True(walker.transform.position); var session=time.Session;
+                    var p=world.True(walker.At); var look=walker.Look; var session=time.Session;
                     session.X=p.x; session.Y=p.y; session.Z=p.z;
-                    session.Yaw=walker.transform.eulerAngles.y; session.Pitch=walker.transform.eulerAngles.x;
+                    session.Yaw=look.eulerAngles.y; session.Pitch=Mathf.DeltaAngle(0,look.eulerAngles.x);
                     session.Save(FileName);
                     notice="Estate saved.";
                 }
@@ -162,8 +160,8 @@ namespace Aldermere.Land
             float rideLength=Road.Length;
             Road=null; world.Riding=null; time.Rate=normalRate; time.running=wasRunning;
             var p=walker.transform.position; p.y=world.Ground(p)+walker.clearance;
-            walker.transform.position=p; walker.enabled=true; Locate();
-            if(here?.Id==LandSession.City && Bound.Id==LandSession.City && Along>=rideLength) TownMarket.Enter(world,walker);
+            walker.enabled=true; walker.flying=false; walker.Put(p,Quaternion.Euler(10,walker.transform.eulerAngles.y,0)); Locate();
+            if(here?.Id==LandSession.City && Bound.Id==LandSession.City && Along>=rideLength) LivingTown.Current?.Arrive();
         }
         void Ride()
         {
@@ -191,9 +189,10 @@ namespace Aldermere.Land
         {
             if (world == null || world.Map == null || time.Session==null) return; float s = Mathf.Min(Mathf.Max(1, Screen.height / 900f),Screen.width/540f,Screen.height/480f); GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1)); float w = Screen.width / s, h = Screen.height / s;
             string place=Road!=null ? "To "+Bound.Name : here?.Name ?? "Open country";
-            GUI.Box(new Rect(12,12,300,64),"");
+            bool panel=TownHud.Shown && Road==null;
+            if(!panel) { GUI.Box(new Rect(12,12,300,64),"");
             GUI.Label(new Rect(24, 18, 280, 24), "Day " + time.day + ", " + time.Clock + "     " + place);
-            GUI.Label(new Rect(24, 42, 280, 24), Road==null ? "Clock "+time.Rate.ToString("0")+"x    T +1h    F5 save    F9 load" : "Travelling at "+(ride.Hours*360).ToString("0")+"x");
+            GUI.Label(new Rect(24, 42, 280, 24), Road==null ? "Clock "+time.Rate.ToString("0")+"x    T +1h    F5 save    F9 load" : "Travelling at "+(ride.Hours*360).ToString("0")+"x"); }
             if (Road != null)
             {
                 float left = (Road.Length - Along) / 1000; GUI.Box(new Rect(w / 2 - 230, h - 104, 460, 88), "");
@@ -202,8 +201,8 @@ namespace Aldermere.Land
                 GUI.Label(new Rect(w / 2 - 215, h - 50, 210, 28), "Arrival in "+Mathf.CeilToInt(Mathf.Max(0,10-(float)(Time.realtimeSinceStartupAsDouble-started)))+" s");
                 if (GUI.Button(new Rect(w / 2 + 5, h - 50, 210, 28), "Get off here (X)")) GetOff(); return;
             }
-            if(!menu) EstatePanel(w,h);
-            if (here == null || journal) return; if (!menu) { GUI.Box(new Rect(w / 2 - 150, h - 52, 300, 32), here.Id==LandSession.City?"C   Carriage      M   Market square":"C   Ask for a carriage"); return; }
+            if(!menu && (journal || !panel)) EstatePanel(w,h);
+            if (here == null || journal) return; if (!menu && panel && here.Id==LandSession.City) return; if (!menu) { GUI.Box(new Rect(w / 2 - 150, h - 52, 300, 32), here.Id==LandSession.City?"C   Carriage      M   Smithy":"C   Ask for a carriage"); return; }
             var list = world.Map.Places.Values.Where(p => p != here && (p.Kind == "city" || p.Kind == "town" || p.Kind == "village")).OrderBy(p => (p.At - here.At).sqrMagnitude).ToList();
             GUI.Box(new Rect(w / 2 - 250, h / 2 - 220, 500, 440), "Where to?"); scroll = GUI.BeginScrollView(new Rect(w / 2 - 240, h / 2 - 190, 480, 400), scroll, new Rect(0, 0, 455, list.Count * 32));
             for (int i = 0; i < list.Count; i++)

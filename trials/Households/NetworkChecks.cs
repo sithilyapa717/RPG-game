@@ -27,13 +27,58 @@ static class NetworkChecks
         return s;
     }
     public static void Years(int seed,int years) => LandSession.Study(System.IO.Path.Combine(Root,"Town"),Roads,seed,years);
+    // Prints where every resident of the walkable town is at one moment, for looking at on a map.
     public static void Street()
     {
         var s=New(); s.AdvanceSeconds(10800);
-        Console.WriteLine("id,x,z,model,palette,scale");
-        foreach(var p in s.Locals("C01"))
-            if(MarketQuarter.Place(p,540,out var x,out var z,out _))
-                Console.WriteLine(FormattableString.Invariant($"{p.Id},{x-MarketQuarter.East},{z-MarketQuarter.North},{MarketQuarter.Key(p.Id)%3},{p.Id[p.Id.Length-1]%3},{(p.Small?.66:1)}"));
+        var town=new Routine(TownPlan.Load(System.IO.Path.Combine(Root,"Town")),s.Town.EstateRegion);
+        Console.WriteLine("id,east,north,indoors,walking,doing");
+        foreach(var p in town.People)
+        {
+            var at=town.See(p,s.Town.Now/1440,s.Town.Now%1440);
+            Console.WriteLine(FormattableString.Invariant($"{p.Id},{at.E:0.0},{at.N:0.0},{at.Indoors},{at.Moving},{at.Doing}"));
+        }
+    }
+    // Minutes run from 06:00, when the estate's own day begins.
+    // Everyone in the streets has one address, sleeps there, walks only on streets and never jumps from place to place.
+    static void Town(LandSession s)
+    {
+        var plan=TownPlan.Load(System.IO.Path.Combine(Root,"Town")); var region=s.Town.EstateRegion;
+        var town=new Routine(plan,region); var again=new Routine(TownPlan.Load(System.IO.Path.Combine(Root,"Town")),region);
+        int day=s.Town.Now/1440, outside=0, walking=0; double longest=0;
+        Check(town.People.Count>800 && town.People.Select(c=>c.Id).Distinct().Count()==town.People.Count,"town residents");
+        Check(town.People.GroupBy(c=>c.Home).All(g=>g.Select(town.Home).Distinct().Count()==1),"one address per household");
+        foreach(var c in town.People)
+        {
+            var home=town.Home(c); var night=town.See(c,day,0); var late=town.See(c,day,1439);
+            Check(night.Indoors && night.Site==home && late.Indoors && late.Site==home,"home at night "+c.Id);
+            var last=night;
+            for(int m=2;m<1440;m+=2)
+            {
+                var at=town.See(c,day,m); var same=again.See(c,day,m);
+                Check(at.E==same.E && at.N==same.N && at.Doing==same.Doing,"same day every time "+c.Id);
+                double moved=TownPlan.Gap(last.E,last.N,at.E,at.N); longest=Math.Max(longest,moved);
+                last=at;
+                if(m==300) { if(!at.Indoors) outside++; if(at.Moving) walking++; }
+            }
+            foreach(var stop in town.For(c,day).Stops)
+                if(stop.Way!=null) for(float d=0;d<stop.Length;d+=4)
+                {
+                    TownPlan.Sample(stop.Way,d,out var e,out var n,out _,out _);
+                    Check(OnStreet(plan,e,n) || plan.Sites.Values.Any(p=>TownPlan.Gap(e,n,p.E,p.N)<Math.Sqrt(p.Hx*p.Hx+p.Hz*p.Hz)+12),"street bounds "+c.Id);
+                }
+        }
+        Console.WriteLine(FormattableString.Invariant($"Walkable town: {town.People.Count} residents, {outside} outdoors and {walking} walking at 11:00, longest two-minute step {longest:0} m."));
+        Check(outside>150 && walking>30,"visible town"); Check(longest<2*World.MetresPerMinute*1.5,"nobody jumps");
+    }
+    static bool OnStreet(TownPlan plan,float e,float n)
+    {
+        foreach(var l in plan.Links)
+        {
+            float x=l.B.E-l.A.E, z=l.B.N-l.A.N, t=Math.Clamp(((e-l.A.E)*x+(n-l.A.N)*z)/(l.Length*l.Length),0,1);
+            if(TownPlan.Gap(e,n,l.A.E+x*t,l.A.N+z*t)<=l.Width/2+1) return true;
+        }
+        return false;
     }
     public static void Choices()
     {
@@ -112,21 +157,7 @@ static class NetworkChecks
         var roster=File.ReadLines(System.IO.Path.Combine(Root,"Town","Residents.csv")).Skip(1).Select(l=>l.Split(',')).ToDictionary(a=>a[0],a=>a[1]);
         foreach(var c in all.Where(c=>roster[c.Id]!=c.Area || c.X*c.X+c.Z*c.Z>1).Take(14)) Console.WriteLine($"{c.Id} {roster[c.Id]} vs {c.Area} {c.X} {c.Z}");
         Check(all.Length==16000 && all.Select(c=>c.Id).Distinct().Count()==16000 && all.All(c=>roster[c.Id]==c.Area && c.X*c.X+c.Z*c.Z<=1),"roster");
-        int streets=0,visible=0;
-        foreach(var p in all)
-        {
-            if(!MarketQuarter.Place(p,540,out var x,out var z,out _)) continue;
-            streets++;
-            if(Math.Abs(x-MarketQuarter.East)<9 && z>MarketQuarter.North-16 && z<MarketQuarter.North+15) visible++;
-            for(int m=0;m<1440;m+=5)
-            {
-                MarketQuarter.Place(p,m,out x,out z,out _);
-                double dx=Math.Abs(Math.IEEERemainder(x-MarketQuarter.East,16)), dz=Math.Abs(Math.IEEERemainder(z-MarketQuarter.North,16));
-                Check(Math.Min(dx,dz)<1.5,"street bounds");
-            }
-        }
-        Console.WriteLine($"Market quarter: {streets} residents, {visible} in the opening street.");
-        Check(streets>60 && visible>4,"visible town");
+        Town(s);
         s.AdvanceSeconds(6*3600);
         Check(s.Locals("C01").Zip(all.Where(c=>c.Area=="C01"),(a,b)=>a.X!=b.X).Any(x=>x),"day movement");
         var book=r.List.Where(c=>c.Job=="merchant" && r.Available(c)).Take(5).ToList();

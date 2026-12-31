@@ -15,7 +15,8 @@ namespace Aldermere.Land
             new List<(float,Vector3,string,bool,int,string)>();
         readonly Material[] fabric=new Material[5];
         readonly GameObject[] designs=new GameObject[3];
-        TownMarket market;
+        readonly Material[] cloth=new Material[4];
+        static uint Key(string value) { uint h=2166136261; foreach(char c in value) h=unchecked((h^c)*16777619); return h; }
         readonly Dictionary<string,Vector3> last=new Dictionary<string,Vector3>();
         readonly Color[] colors={new Color(.14f,.38f,.46f),new Color(.43f,.39f,.23f),new Color(.46f,.25f,.37f),
             new Color(.85f,.25f,.11f),new Color(.96f,.64f,.19f)};
@@ -33,7 +34,6 @@ namespace Aldermere.Land
         }
         void Start()
         {
-            market=GetComponent<TownMarket>();
             int iDesign=0;
             foreach(var model in new[]{"Villager","VillagerB","VillagerC"})
             {
@@ -43,17 +43,24 @@ namespace Aldermere.Land
             }
             var shader=Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             if(!shader) { enabled=false; return; }
+            var suffix=new[]{"","Blue","Gold","Red"};
+            for(int i=0;i<cloth.Length;i++)
+            {
+                cloth[i]=new Material(shader){mainTexture=Resources.Load<Texture2D>("TownArt/Palette"+suffix[i]),enableInstancing=true};
+                cloth[i].SetFloat("_Smoothness",.12f);
+            }
             for(int i=0;i<fabric.Length;i++) fabric[i]=new Material(shader){color=colors[i]};
         }
         void OnDestroy()
         {
             foreach(var body in bodies) if(body) Destroy(body.gameObject);
             foreach(var material in fabric) if(material) Destroy(material);
+            foreach(var material in cloth) if(material) Destroy(material);
         }
         Transform Body()
         {
             var t=new GameObject("Resident").transform;
-            if(designs[0] && designs[1] && designs[2] && market && market.cloth[0])
+            if(designs[0] && designs[1] && designs[2] && cloth[0])
             {
                 foreach(var design in designs) Instantiate(design,t,false).SetActive(false);
 
@@ -101,21 +108,18 @@ namespace Aldermere.Land
             refresh=.2f;
             var world=carriage.world;
             var session=carriage.time.Session;
-            eye=world.True(carriage.walker.transform.position);
+            eye=world.True(carriage.walker.At);
             candidates.Clear();
             foreach(var place in world.Map.Places.Values)
             {
                 float dx=place.At.x-eye.x,dz=place.At.z-eye.z;
                 if(dx*dx+dz*dz>(place.Radius+85)*(place.Radius+85)) continue;
+                // Aldermere itself is drawn by LivingTown, where every person has a real address and a day of their own.
+                if(place.Id==LandSession.City && LivingTown.Current) continue;
                 foreach(var p in session.Locals(place.Id))
                 {
                     Vector3 at=place.At+new Vector3(p.X,0,p.Z)*place.Radius;
                     string action=p.Action;
-                    if(MarketQuarter.Place(p,session.Town.Clock+session.Second/60,out float x,out float z,out var task))
-                    {
-                        at=new Vector3(x,0,z); action=task;
-                    }
-                    else if(MarketQuarter.Contains(at.x,at.z)) at.z=MarketQuarter.North-42;
                     if(Mathf.Abs(at.x-eye.x)>85 || Mathf.Abs(at.z-eye.z)>85) continue;
                     Add(at,p.Name+"   "+action,p.Small,p.Hungry?3:p.Id[p.Id.Length-1]%3,p.Id);
                 }
@@ -137,13 +141,13 @@ namespace Aldermere.Land
                 pos.y=world.Ground(pos);
                 t.position=pos; t.name=item.name;
                 t.localScale=Vector3.one*(item.small ? .66f : 1f);
-                uint key=MarketQuarter.Key(item.id);
+                uint key=Key(item.id);
                 bool imported=t.childCount==3;
                 if(imported)
                 {
                     int model=(int)(key%3);
                     for(int j=0;j<3;j++) t.GetChild(j).gameObject.SetActive(j==model);
-                    t.GetChild(model).GetComponentInChildren<Renderer>().sharedMaterial=market.cloth[item.color==4?2:item.color];
+                    t.GetChild(model).GetComponentInChildren<Renderer>().sharedMaterial=cloth[item.color==4?2:item.color];
                 }
                 else t.GetChild(0).GetComponent<Renderer>().sharedMaterial=fabric[item.color];
                 Vector3 direction=last.TryGetValue(item.id,out var old)?item.position-old:Vector3.zero;

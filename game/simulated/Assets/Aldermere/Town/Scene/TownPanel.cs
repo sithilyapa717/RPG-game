@@ -163,7 +163,7 @@ namespace Aldermere.Town.Scene
         {
             switch (can) { case "heat": return "heating metal"; case "shape": return "hammering"; case "bind": return "fitting and binding"; case "weave": return "weaving"; case "cook": return "cooking"; case "write": return "writing"; case "watch": return "keeping watch"; case "trade": return "serving at the counter"; default: return can; }
         }
-        static string Reason(string goal)
+        public static string Reason(string goal)
         {
             switch (goal) { case "word": return "they made a promise"; case "living": return "they need to earn a living"; case "hunger": return "they are hungry"; case "larder": return "food at home is running low"; case "rest": return "nothing is more pressing"; case "company": return "they want company"; case "friend": return "they care about somebody"; case "news": return "somebody should hear this"; case "dream": return "it serves a long-term goal"; case "justice": return "they were wronged"; case "guilt": return "their conscience troubles them"; case "gear": return "their gear needs care"; default: return goal; }
         }

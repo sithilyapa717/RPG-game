@@ -19,7 +19,7 @@ namespace Aldermere.Town
         }
         public void Road(Citizen actor,Citizen target,Citizen witness)
         {
-            if(!Free(actor) || !Free(target) || actor==target || actor.Area!=target.Area || actor.Death!=0 || target.Death!=0 ||
+            if(!Free(actor) || !Free(target) || actor.Struck!=0 || target.Struck!=0 || actor==target || actor.Area!=target.Area || actor.Death!=0 || target.Death!=0 ||
                 actor.Age<18 || target.Age<18 || actor.Jail>Days || target.Jail>Days || target.Coins<1) return;
             bool hungry=Homes[actor.Home].Any(c=>c.Death==0 && c.Hunger>=2);
             bool debt=actor.Debt>actor.Coins;
@@ -48,29 +48,11 @@ namespace Aldermere.Town
         }
         void Economy()
         {
-            Provision();
-            foreach(var area in Areas.Values)
-            {
-                for(int i=0;i<area.Count;i++)
-                {
-                    var c=area[(i+Days*73)%area.Count];
-                    if(c.Death!=0) continue;
-                    Feed(c,Markets[c.Area]);
-                }
-                foreach(var c in area)
-                {
-                    if(c.Death!=0 || c.Age<18 || !Free(c)) continue;
-                    ThinkDay(c);
-                    if(c.Death!=0) continue;
-                    if(Roll(c.Id,22,1000)>=(c.Bandit?100:4)) continue;
-                    var victim=area[Roll(c.Id,23,area.Count)];
-                    var witness=Roll(c.Id,24,2)==0?null:area[Roll(c.Id,25,area.Count)];
-                    if(witness==null && Councils[c.Area].Patrol)
-                        witness=area.FirstOrDefault(g=>g.Job=="guard" && Free(g));
-                    Road(c,victim,witness);
-                }
-            }
-            if(Days%30==0) LabourMarket();
+            Provision(); Lean(List.Count-Deaths);
+            if(Everyday==null) WholeDay();
+            if(Days%30==0) { LabourMarket(); TradesMonth(); foreach(var c in List) c.StudyTime=0; }
+            if(Everyday!=null) foreach(var c in List) Intend(c);
+            Wake();
         }
         public long Surplus,Spoiled;
     }

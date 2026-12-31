@@ -85,7 +85,7 @@ namespace Aldermere.Town.Scene
                 var d = p.Current; why.text = d == null ? "" : "Because: " + Reason(d.Chosen.Goal) + (d.Rejected.Count > 0 ? "\nInstead of: " + string.Join("; ", d.Rejected.Take(3).Select(r => r.Way)) : "");
                 goal.text = (p.Dream != null ? "Long-term goal: " + p.Dream.Why : "") + "\nCoins " + town.World.Has(p, World.Copper) + ", food " + (town.World.Has(p, "meal") + town.World.Has(p, "provision")) + (p.Full < 60 ? ", hungry" : "") + (p.Rest < 200 ? ", tired" : "");
             }
-            var log = town.World.Log; news.text = string.Join("\n", log.Skip(Mathf.Max(0, log.Count - 9)).Reverse().Select(l => l.Substring(11)));
+            var log = town.World.Log; news.text = string.Join("\n", log.Skip(Mathf.Max(0, log.Count - 9)).Reverse().Select(l => l.Substring(Mathf.Max(0, l.IndexOf(':') - 2))));
             var mouse = UnityEngine.InputSystem.Mouse.current;
             if (mouse != null) { var s = mouse.position.ReadValue(); var at = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(s.x, Screen.height - s.y)); view.OverPanel = root.panel.Pick(at) != null; }
         }

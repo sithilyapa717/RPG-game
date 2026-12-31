@@ -36,7 +36,13 @@ namespace Aldermere.Town
             }
         }
 
-        static FieldInfo[] Fields(Type t) => t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+        // Looked up once per type, a world has many thousands of objects.
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, FieldInfo[]> fields = new System.Collections.Concurrent.ConcurrentDictionary<Type, FieldInfo[]>();
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Type> elements = new System.Collections.Concurrent.ConcurrentDictionary<Type, Type>();
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, (Type key, Type value, PropertyInfo k, PropertyInfo v)> pairs = new System.Collections.Concurrent.ConcurrentDictionary<Type, (Type, Type, PropertyInfo, PropertyInfo)>();
+        static (Type key, Type value, PropertyInfo k, PropertyInfo v) Halves(Type t) => pairs.GetOrAdd(t, x => { var a = x.GetGenericArguments(); return (a[0], a[1], x.GetProperty("Key"), x.GetProperty("Value")); });
+        static FieldInfo[] Fields(Type t) => fields.GetOrAdd(t, Find);
+        static FieldInfo[] Find(Type t) => t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
             .Where(f => !f.IsDefined(typeof(RebuiltAttribute), false)).OrderBy(f => f.Name, StringComparer.Ordinal).ToArray();
 
         static string Shape(Type root)
@@ -64,14 +70,16 @@ namespace Aldermere.Town
                 if (t == typeof(long)) { w.Write((long)v); return; }
                 if (t == typeof(float)) { w.Write((float)v); return; }
                 if (t.IsEnum) { w.Write((int)v); return; }
-                if (Pair(t)) { var a = t.GetGenericArguments(); Value(a[0], t.GetProperty("Key").GetValue(v)); Value(a[1], t.GetProperty("Value").GetValue(v)); return; }
+                if (Pair(t)) { var h = Halves(t); Value(h.key, h.k.GetValue(v)); Value(h.value, h.v.GetValue(v)); return; }
                 if (v == null) { w.Write(-1); return; }
                 if (t == typeof(string)) { w.Write(0); w.Write((string)v); return; }
                 if (known.TryGetValue(v, out int id)) { w.Write(id); return; }
                 known.Add(v, id = known.Count + 1); w.Write(id);
                 if (t.IsGenericType)
                 {
-                    var items = ((IEnumerable)v).Cast<object>().ToList(); w.Write(items.Count); var item = Element(t);
+                    var item = Element(t); if (v is IDictionary map) { w.Write(map.Count); var h = Halves(item); foreach (DictionaryEntry e in map) { Value(h.key, e.Key); Value(h.value, e.Value); } return; }
+                    if (v is List<int> whole) { w.Write(whole.Count); foreach (int x in whole) w.Write(x); return; }
+                    var items = v is IList list ? list : ((IEnumerable)v).Cast<object>().ToList(); w.Write(items.Count);
                     foreach (var x in items) Value(item, x);
                 }
                 else foreach (var f in Fields(t)) Value(f.FieldType, f.GetValue(v));
@@ -88,7 +96,7 @@ namespace Aldermere.Town
                 if (t == typeof(long)) return r.ReadInt64();
                 if (t == typeof(float)) return r.ReadSingle();
                 if (t.IsEnum) return Enum.ToObject(t, r.ReadInt32());
-                if (Pair(t)) { var a = t.GetGenericArguments(); var k = Value(a[0]); return Activator.CreateInstance(t, k, Value(a[1])); }
+                if (Pair(t)) { var h = Halves(t); var k = Value(h.key); return Activator.CreateInstance(t, k, Value(h.value)); }
                 int id = r.ReadInt32(); if (id == -1) return null;
                 if (t == typeof(string)) return r.ReadString();
                 if (known.TryGetValue(id, out var old)) return old;
@@ -100,15 +108,17 @@ namespace Aldermere.Town
                 bool sorted = t.GetGenericTypeDefinition() == typeof(SortedDictionary<,>);
                 var c = sorted ? Activator.CreateInstance(t, StringComparer.Ordinal) : Activator.CreateInstance(t); known.Add(id, c);
                 var item = Element(t); int n = r.ReadInt32(); var list = c as IList; var map = c as IDictionary; var add = list == null && map == null ? t.GetMethod("Add") : null;
+                if (map != null) { var h = Halves(item); for (int i = 0; i < n; i++) { var k = Value(h.key); map.Add(k, Value(h.value)); } return c; }
                 for (int i = 0; i < n; i++)
                 {
                     var x = Value(item);
-                    if (list != null) list.Add(x); else if (map != null) map.Add(item.GetProperty("Key").GetValue(x), item.GetProperty("Value").GetValue(x)); else add.Invoke(c, new[] { x });
+                    if (list != null) list.Add(x); else add.Invoke(c, new[] { x });
                 }
                 return c;
             }
         }
-        static Type Element(Type t) { var a = t.GetGenericArguments(); return a.Length == 2 ? typeof(KeyValuePair<,>).MakeGenericType(a) : a[0]; }
+        static Type Element(Type t) => elements.GetOrAdd(t, Inner);
+        static Type Inner(Type t) { var a = t.GetGenericArguments(); return a.Length == 2 ? typeof(KeyValuePair<,>).MakeGenericType(a) : a[0]; }
         sealed class Same : IEqualityComparer<object>
         {
             bool IEqualityComparer<object>.Equals(object a, object b) => ReferenceEquals(a, b);

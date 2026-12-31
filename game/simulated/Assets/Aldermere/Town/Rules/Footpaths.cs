@@ -4,13 +4,12 @@ using System.Linq;
 
 namespace Aldermere.Town
 {
-    // Street geometry is immutable during a visit. Index nearby edges and walls once.
+    // Street geometry is immutable during a visit, so nearby edges are indexed once. What is solid comes from the walking map.
     public sealed class Footpaths
     {
         sealed class Block
         {
             public List<TownPlan.Link> Roads=new List<TownPlan.Link>();
-            public List<TownPlan.Site> Walls=new List<TownPlan.Site>();
         }
         readonly Dictionary<(int,int),Block> grid=new Dictionary<(int,int),Block>();
         static int Cell(float x)=>(int)Math.Floor(x/12);
@@ -23,46 +22,83 @@ namespace Aldermere.Town
                 yield return block;
             }
         }
+        readonly TownPlan plan;
         public Footpaths(TownPlan map)
         {
+            plan=map;
             foreach(var l in map.Links)
                 foreach(var b in Cover(l.A.E,l.A.N,l.B.E,l.B.N,l.Width)) b.Roads.Add(l);
-            foreach(var s in map.Sites.Values)
-            {
-                if(s.Role=="green")
-                {
-                    // The eight-metre green describes the play area. Only
-                    // the model's central steps and plinth block movement.
-                    float half=s.Model=="Cross"?2f:1.05f;
-                    var pedestal=new TownPlan.Site{Id=s.Id,Role="pedestal",Model=s.Model,
-                        E=s.E,N=s.N,Turn=s.Turn,Hx=half,Hz=half};
-                    foreach(var b in Cover(s.E,s.N,s.E,s.N,half*2+1)) b.Walls.Add(pedestal);
-                    continue;
-                }
-                if(s.Role=="pasture" || s.Role=="gate" || s.Role=="bench") continue;
-                foreach(var b in Cover(s.E,s.N,s.E,s.N,s.Hx+s.Hz+1)) b.Walls.Add(s);
-            }
+            Build(null);
         }
 
-        // Keep the whole body outside solid facades. Only the centre of the
-        // front wall admits a resident who is using that particular door.
+        // ---------- what is solid ----------
+        public WalkMap Map {get;private set;}
+        int unreachable; public int Unreachable=>unreachable; /// Told about every spot that could not be reached, for the checks.
+        public Action<string> Lost;
+        // A closed building: nobody sees inside, so its whole floor counts as wall. Rooms you can look into keep their real walls and furniture.
+        static bool Shell(TownPlan.Site s)=>!TownPlan.Ground(s.Role) && s.Role!="stall" && s.Role!="green" && s.Role!="lot" && s.Role!="well" && s.Role!="lodge" && s.Model!="Pier" && s.Model!="FishWeir" &&
+            !TownPlan.OpenSided(s.Model) && !s.Id.StartsWith("place:",StringComparison.Ordinal);
+        /// Stamps the buildings that stand today over the settlement's other objects. Standing says how big each family house is now, or nothing for a bare plot.
+        public void Build(Func<TownPlan.Site,bool> standing)
+        {
+            Map=plan.Walk.Copy();
+            foreach(var s in plan.Sites.Values)
+                if(standing!=null && (s.Role=="home" || s.Role=="lot") ? standing(s) : Shell(s)) Map.Box(s.E,s.N,s.Turn,s.Hx,s.Hz);
+            Map.Widen();
+        }
+        /// The way in and out of a building: its own floor and the doorstep in front of the door.
+        public static bool Doorway(TownPlan.Site s,float e,float n,bool room)
+        {
+            if(s==null) return false;
+            float dx=e-s.E,dz=n-s.N,x=Math.Abs(dx*s.FaceN-dz*s.FaceE),z=dx*s.FaceE+dz*s.FaceN;
+            if(x<.62f && z>s.Hz-1.3f && z<s.Hz+1.25f) return true;
+            return !room && x<s.Hx && Math.Abs(z)<s.Hz;
+        }
+        /// Leads a walk round stalls, carts, walls and everything else that is really there. False when a spot cannot be reached.
+        public bool Clean(List<float[]> way,TownPlan.Spot a,TownPlan.Spot b)
+        {
+            var from=a.Indoors?a.Site:null; var to=b.Indoors?b.Site:null;
+            bool Room(TownPlan.Site s)=>s!=null && s.Id.StartsWith("place:",StringComparison.Ordinal);
+            bool strictA=Room(from),strictB=Room(to);
+            // People sit on a bench and serve behind a counter, so the very last step may touch it.
+            float ae=way[0][0],an=way[0][1],be=way[way.Count-1][0],bn=way[way.Count-1][1];
+            bool sa=!a.Indoors && !Map.Clear(ae,an), sb=!b.Indoors && !Map.Clear(be,bn);
+            bool Free(float e,float n)=>Doorway(from,e,n,strictA) || Doorway(to,e,n,strictB) ||
+                sa && TownPlan.Gap(e,n,ae,an)<1f || sb && TownPlan.Gap(e,n,be,bn)<1f;
+            Func<float,float,bool> wet=null;
+            if(plan.Area==LandSession.City || plan.Waters.Count>0) wet=(e,n)=>plan.NearWater(e,n,.6f) && !OnRoad(e,n) && !OnPier(e,n);
+            if(Map.Clean(way,Free,wet)) return true;
+            if(strictA || strictB) { strictA=strictB=false; if(Map.Clean(way,Free,wet)) return true; }
+System.Threading.Interlocked.Increment(ref unreachable); Lost?.Invoke((a.Site?.Id??"?")+(a.Indoors?" in":"")+" > "+(b.Site?.Id??"?")+" "+b.Site?.Model+(b.Indoors?" in":"")+" "+WalkMap.Note); return false;
+        }
+        TownPlan.Site[] piers;
+        /// A pier and the steps at its two ends stay dry.
+        bool OnPier(float e,float n)
+        {
+            piers??=plan.Sites.Values.Where(s=>s.Model=="Pier").ToArray();
+            foreach(var s in piers)
+            {
+                float dx=e-s.E,dz=n-s.N;
+                if(Math.Abs(dx*s.FaceN-dz*s.FaceE)<2.1f && Math.Abs(dx*s.FaceE+dz*s.FaceN)<13.5f) return true;
+            }
+            return false;
+        }
+        bool OnRoad(float e,float n)
+        {
+            if(!grid.TryGetValue((Cell(e),Cell(n)),out var b)) return false;
+            foreach(var l in b.Roads)
+            {
+                float x=l.B.E-l.A.E,z=l.B.N-l.A.N,t=Math.Max(0,Math.Min(1,((e-l.A.E)*x+(n-l.A.N)*z)/(l.Length*l.Length)));
+                if(TownPlan.Gap(e,n,l.A.E+t*x,l.A.N+t*z)<l.Width*.45f) return true;
+            }
+            return false;
+        }
+
+        // Moves a body that was pushed into something back to the nearest open ground.
         public void Outside(ref float e, ref float n, TownPlan.Site door)
         {
-            if(!grid.TryGetValue((Cell(e),Cell(n)),out var block)) return;
-            foreach(var s in block.Walls)
-            {
-                if(s.Role=="stall" || s.Model=="OpenForge" || s.Model=="Workshop" ||
-                   s.Model=="WeavingShed" || s.Model=="Stable") continue;
-                float dx=e-s.E,dz=n-s.N;
-                float radius=s.Hx+s.Hz+.5f;
-                if(dx*dx+dz*dz>radius*radius) continue;
-                float u=s.FaceE,v=s.FaceN,x=dx*v-dz*u,z=dx*u+dz*v;
-                float side=s.Hx+.26f-Math.Abs(x),front=s.Hz+.26f-Math.Abs(z);
-                if(side<=0 || front<=0) continue;
-                if(s==door && z>0 && Math.Abs(x)<.44f) continue;
-                if(side<front) { float push=x<0?-side:side; e+=v*push; n-=u*push; }
-                else { float push=z<0?-front:front; e+=u*push; n+=v*push; }
-            }
+            if(Map.Clear(e,n) || Doorway(door,e,n,false)) return;
+            Map.Nearest(ref e,ref n,1.4f);
         }
 
         // Try a shorter path across a courtyard or green. Remain on the
@@ -80,20 +116,10 @@ namespace Aldermere.Town
                 float old=0;
                 for(int n=i;n<j;n++) old+=TownPlan.Gap(points[n][0],points[n][1],points[n+1][0],points[n+1][1]);
                 if(old-length<.65f) continue;
-                bool clear=true;
+                bool clear=Map.Line(p[0],p[1],q[0],q[1]);
                 int samples=(int)(length/.65f)+1;
                 for(int k=0;k<=samples && clear;k++)
-                {
-                    float e=p[0]+dx*k/samples,n=p[1]+dz*k/samples;
-                    if(Math.Abs((e+29)*.904f-n*.427f)<30){ clear=false; break; }
-                    if(!grid.TryGetValue((Cell(e),Cell(n)),out var block)) continue;
-                    foreach(var s in block.Walls)
-                    {
-                        float x=e-s.E,z=n-s.N;
-                        if(Math.Abs(x*s.FaceN-z*s.FaceE)<s.Hx+.78f && Math.Abs(x*s.FaceE+z*s.FaceN)<s.Hz+.78f)
-                        { clear=false; break; }
-                    }
-                }
+                    if(plan.NearWater(p[0]+dx*k/samples,p[1]+dz*k/samples,2)) clear=false;
                 if(clear){points.RemoveRange(i+1,j-i-1);return true;}
             }
             return false;
@@ -101,7 +127,7 @@ namespace Aldermere.Town
 
         public bool Clear(float e,float n,TownPlan.Site own)
         {
-            if(!grid.TryGetValue((Cell(e),Cell(n)),out var b)) return true;
+            if(!grid.TryGetValue((Cell(e),Cell(n)),out var b)) return Map.Clear(e,n);
             foreach(var l in b.Roads)
             {
                 float x=l.B.E-l.A.E,z=l.B.N-l.A.N;
@@ -109,12 +135,7 @@ namespace Aldermere.Town
                 float gap=TownPlan.Gap(e,n,l.A.E+t*x,l.A.N+t*z);
                 if(gap<l.Width*.35f+.24f) return false;
             }
-            foreach(var s in b.Walls)
-            {
-                if(s==own && s.Role=="stall") continue;
-                float x=e-s.E,z=n-s.N;
-                if(Math.Abs(x*s.FaceN-z*s.FaceE)<s.Hx+.28f && Math.Abs(x*s.FaceE+z*s.FaceN)<s.Hz+.28f) return false;
-            }
+            if(!Map.Clear(e,n)) return false;
             return true;
         }
         public void StoppingPlace(TownPlan.Spot spot,uint key)
@@ -166,9 +187,7 @@ namespace Aldermere.Town
                     float offset=(bias+drift)*edge-((px-road.A.E)*v-(pz-road.A.N)*u);
                     offset=Math.Max(-2,Math.Min(2,offset));
                     float east=px+v*offset,north=pz-u*offset;
-                    float safeE=east,safeN=north;
-                    Outside(ref safeE,ref safeN,null);
-                    if(Math.Abs(east-safeE)+Math.Abs(north-safeN)>.01f) continue;
+                    if(!Map.Clear(east,north)) continue;
                     path.Insert(i,new[]{east,north});
                 }
             }

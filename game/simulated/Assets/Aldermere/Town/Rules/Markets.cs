@@ -55,17 +55,16 @@ namespace Aldermere.Town
                     if(!Grower(c)) continue;
                     m.Workers++; Workforce++;
                     // Three growing periods followed by winter. Herds supply food daily.
-                    if(c.Job=="herder")
-                    {
-                        int milk=season<270?8:6;
-                        m.Stored+=milk; Harvest+=milk;
-                    }
-                    else if(flooded>0) flooded--;
-                    else if(season<270) m.Growing+=11;
+                    if(c.Job=="farmer") { c.Flooded=flooded>0; if(c.Flooded) { flooded--; continue; } }
+                    // Where days are lived, food comes in as the work is done.
+                    if(Everyday!=null) continue;
+                    float full=Yield(c); int got=(int)full; if(Roll(c.Id,968,100)<(full-got)*100) got++;
+                    if(c.Job=="herder") { m.Stored+=got; Harvest+=got; } else m.Growing+=got;
                 }
+                if(Everyday==null && Hands>0 && season<270) foreach(var c in pair.Value) if(c.Hand && Able(c)) m.Growing+=6;
                 if(season==89 || season==179 || season==269)
                 {
-                    long crop=m.Growing*(90+Roll(pair.Key,410,21))/100;
+                    long crop=(long)(m.Growing*(90+Roll(pair.Key,410,21))/100*(.88f+.12f*Math.Min(1,Cover(pair.Key,"miller"))));
                     Harvest+=crop; m.Stored+=crop; m.Growing=0;
                 }
                 routes+=m.Merchants;
@@ -142,6 +141,7 @@ namespace Aldermere.Town
 
         void Feed(Citizen c, Granary market)
         {
+            if(Goes_without(c)) { c.Hunger=1; return; }
             var donor=market.Stored>0?null:c.Food>0?c:Homes[c.Home].Find(x=>x.Food>0);
             if(market.Stored>0 || donor!=null)
             {

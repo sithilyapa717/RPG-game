@@ -31,6 +31,8 @@ namespace Aldermere.Town
         public bool Returning;
         public int ClosedUntil;
         public int Pack, HandDelivered;
+        /// <summary>Pays somebody for their time.</summary>
+        public void PayFor(string id,int n) { Town.PayOut(n); if(Town.EstateRegion.Residents.TryGetValue(id,out var c)) c.Coins+=n; else Town.PayIn(id,n); }
         public int Purse => Town.Count("traveller",World.Copper);
 
         // A trader buys the grain from a miller. A city buyer pays carriage on receipt.

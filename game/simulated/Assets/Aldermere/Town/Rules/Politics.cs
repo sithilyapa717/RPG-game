@@ -17,6 +17,7 @@ namespace Aldermere.Town
         public int Weddings,Alliances,Deaths,Trips;
         public string Last="No public notice yet.";
         public int Danger=35, Watch, Clinic, Ballot;
+        public float Cold=1; // how many more fall ill for want of warm clothes
     }
 
     public sealed partial class Region
@@ -39,7 +40,7 @@ namespace Aldermere.Town
             c.Skill=Roll(c.Id,75,50)+(c.Job=="guard" || c.Job=="warden"?30:0);
         }
 
-        bool Free(Citizen c)=>(Haul==null || (!Haul.Away(c.Id) && !Haul.OnWatch(c))) && c.Death==0 && c.Jail<=Days && c.ReturnDay==0 && c.DrainUntil<=Days && c.ProjectDue==0 && c.Health>=50;
+        bool Free(Citizen c)=>(Haul==null || (!Haul.Away(c.Id) && !Haul.OnWatch(c))) && c.Death==0 && c.Jail<=Days && c.ReturnDay==0 && c.DrainUntil<=Days && c.ProjectDue==0 && c.Struck==0 && c.Health>=50;
         bool Eligible(Citizen c)=>Free(c) && c.Age>=18 && c.Partner==null && c.Betrothed==null &&
             c.Due==0 && c.Mourning<=Days;
 
@@ -102,7 +103,7 @@ namespace Aldermere.Town
             var old=Homes[b.Home];
             foreach(var x in old.Where(x=>x==b || (x.Death==0 && x.Age<18 &&
                 (x.A==b.Id || x.B==b.Id || x.Guardian==b.Id))).ToList())
-            { old.Remove(x); x.Home=a.Home; Homes[a.Home].Add(x); }
+            { old.Remove(x); x.Home=a.Home; Homes[a.Home].Add(x); Relocate(x,a.Area); }
             Councils[a.Area].Last=a.Name+" married "+b.Name+(a.Alliance?" across council lines":"");
             Tell(Councils[a.Area].Last);
         }
@@ -155,7 +156,10 @@ namespace Aldermere.Town
                     }
                 }
                 if(Roll(a.Id,81,100)<20)
-                    Speak(a,voters[Roll(a.Id,82,voters.Count)],town);
+                {
+                    var other=Acquaintance(a,82,voters);
+                    if(other!=null && other.Age>=18) Speak(a,other,town);
+                }
             }
         }
     }

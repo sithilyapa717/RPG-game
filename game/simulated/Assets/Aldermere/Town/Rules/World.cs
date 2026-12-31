@@ -143,7 +143,10 @@ namespace Aldermere.Town
                 return (int)(h % (uint)sides);
             }
         }
-        public static string Stamp(int minute) => (10 + (minute + 360) / Day) + " Reaping " + ((minute + 360) % Day / 60).ToString("00") + ":" + ((minute + 360) % 60).ToString("00");
+        static readonly string[] months = { "Thaw", "Rill", "Bloom", "Leaf", "Hay", "Sun", "Reaping", "Sheaf", "Press", "Smoke", "Frost", "Dark", "Hearth" };
+        /// <summary>Twelve months of 30 days and five Hearth Days. The world opens on 10 Reaping, day 190 of the year 418.</summary>
+        public static string Date(int minute) { int day = (189 + (minute + 360) / Day) % 365; return day % 30 + 1 + " " + months[day / 30]; }
+        public static string Stamp(int minute) => Date(minute) + " " + ((minute + 360) % Day / 60).ToString("00") + ":" + ((minute + 360) % 60).ToString("00");
         public void Note(string text) => Log.Add(Stamp(Now) + "  " + text);
         void Tally(string what) { Counts.TryGetValue(what, out var n); Counts[what] = n + 1; }
 

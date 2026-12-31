@@ -67,6 +67,14 @@ namespace Aldermere.Town.Editing
             m.subMeshCount = glow.Count > 0 ? 2 : 1; m.SetTriangles(solid, 0); if (glow.Count > 0) m.SetTriangles(glow, 1); m.RecalculateBounds(); return m;
         }
         public bool Shines => glow.Count > 0;
+        // Stamps everything drawn so far into another model.
+        public void CopyTo(Kit to, Vector3 at, float turn, float scale = 1)
+        {
+            using (to.In(at, turn, scale))
+            {
+                int start = to.v.Count; for (int i = 0; i < v.Count; i++) { to.v.Add(to.M.MultiplyPoint3x4(v[i])); to.n.Add(to.M.MultiplyVector(n[i]).normalized); to.uv.Add(uv[i]); } foreach (int i in solid) to.solid.Add(start + i); foreach (int i in glow) to.glow.Add(start + i);
+            }
+        }
 
         // ---------- parts of buildings ----------
         // Walls stand on y = 0 with the front door towards +z.
@@ -125,7 +133,9 @@ namespace Aldermere.Town.Editing
         }
         public void Chimney(float x, float z, float low, float high, int colour = Brick) { Box(x, (low + high) / 2, z, 0.7f, high - low, 0.7f, colour); Box(x, high, z, 0.9f, 0.16f, 0.9f, StoneDark); Box(x, high + 0.16f, z, 0.36f, 0.26f, 0.36f, Clay); for (float y = low + 0.5f; y < high - 0.2f; y += 0.62f) Box(x, y, z, 0.74f, 0.07f, 0.74f, Rust); }
         public void Plinth(float hx, float hz, float top = 0.16f, int colour = Stone) { Box(0, top / 2 - 0.6f, 0, hx * 2 + 0.3f, top + 1.2f, hz * 2 + 0.3f, colour); int m = Mathf.RoundToInt(hx * 1.6f); for (int i = 0; i < m; i++) foreach (int s in new[] { -1, 1 }) Box(-hx + (i + 0.5f) * hx * 2 / m, top - 0.13f, s * (hz + 0.16f), hx * 1.7f / m, 0.2f, 0.06f, (i + s) % 3 == 0 ? StoneDark : StoneLight); Solid(0, top / 2 - 0.6f, 0, hx * 2 + 0.3f, top + 1.2f, hz * 2 + 0.3f); }
-        public void Step(float x, float z, float w) { Wall(x, 0, z + 0.3f, w, 0.2f, 0.7f, StoneLight); }
+        /// <summary>Where the doorsteps are: position of the outer edge, and width.</summary>
+        public readonly List<Vector4> Steps = new List<Vector4>();
+        public void Step(float x, float z, float w) { var edge = M.MultiplyPoint3x4(new Vector3(x, 0, z + 0.65f)); var way = M.MultiplyVector(Vector3.forward); if (way.z > .9f) Steps.Add(new Vector4(edge.x, edge.y, edge.z, w)); Wall(x, 0, z + 0.3f, w, 0.2f, 0.7f, StoneLight); }
         public void Sign(float x, float y, float z, int board, Action<Kit> mark) { Beam(new Vector3(x, y, z), new Vector3(x, y, z + 1), 0.07f, Iron); foreach (float d in new[] { 0.25f, 0.85f }) Beam(new Vector3(x, y, z + d), new Vector3(x, y - 0.22f, z + d), 0.025f, Iron); Box(x, y - 0.55f, z + 0.55f, 0.07f, 0.66f, 0.8f, board); Box(x, y - 0.2f, z + 0.55f, 0.1f, 0.06f, 0.86f, Timber); Box(x, y - 0.9f, z + 0.55f, 0.1f, 0.06f, 0.86f, Timber); foreach (int s in new[] { -1, 1 }) using (In(new Vector3(x + s * 0.05f, y - 0.55f, z + 0.55f), 90 * s)) mark(this); }
         public void Crate(float x, float y, float z, float s, int c = Plank) { Box(x, y + s / 2, z, s, s, s, c); foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) { Box(x + a * s * 0.46f, y + s / 2, z + b * s * 0.46f, s * 0.14f, s * 1.04f, s * 0.14f, Wood); Box(x, y + s / 2 + a * s * 0.46f, z + b * s * 0.47f, s, s * 0.12f, s * 0.12f, Wood); } }
         public void Barrel(float x, float y, float z, float r = 0.34f, float h = 0.95f) { Tube(x, y + h * 0.25f, z, r * 0.84f, h / 2, Oak, 9, r); Tube(x, y + h * 0.75f, z, r, h / 2, Oak, 9, r * 0.84f); foreach (float t in new[] { 0.16f, 0.84f }) Tube(x, y + h * t, z, r * 0.96f, 0.07f, Iron, 9); Tube(x, y + h + 0.01f, z, r * 0.76f, 0.02f, Plank, 9); }

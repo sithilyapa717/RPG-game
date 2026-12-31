@@ -30,7 +30,7 @@ namespace Aldermere.Land
         int departed, beforeDelivered;
         Vector2 newsScroll;
         public string Notice => notice;
-        string FileName => System.IO.Path.Combine(Application.persistentDataPath,"land-v3.save");
+        string FileName => System.IO.Path.Combine(Application.persistentDataPath,"land-v5.save");
 
         [Tooltip("Starting estate seed. The separate F8 flood drill always uses 1459.")]
         public int estateSeed=1459;
@@ -44,6 +44,7 @@ namespace Aldermere.Land
         {
             if(world==null || world.Map==null || time==null || walker==null) { enabled=false; return; }
             folder=System.IO.Path.Combine(Application.streamingAssetsPath,"Town");
+            Adventure.Prepare(world);
             var session=new LandSession(folder,estateSeed);
             graph=world.Map.Roads.Values.Select(p=>new EstateRoad{From=p.Id,To=p.To,Metres=p.Length}).ToArray();
             session.MapEstate(graph);
@@ -54,6 +55,7 @@ namespace Aldermere.Land
             time.Bind(session);
             if(town!=null) town.Enter();
             gameObject.AddComponent<EstateView>().carriage=this;
+            gameObject.AddComponent<Adventure>().carriage=this;
             Locate();
         }
 
@@ -68,17 +70,18 @@ namespace Aldermere.Land
             }
             look-=Time.unscaledDeltaTime;
             if(look<=0) { look=.25f; Locate(); }
-            if(k==null) return;
+            if(k==null || Hero.Held) return;
+            if(k.f5Key.wasPressedThisFrame && original==null) Store(false);
+            if(k.f9Key.wasPressedThisFrame && original==null) Store(true);
+            if(Adventure.Current!=null && Adventure.Current.Inside!=null) return;
             if(k.mKey.wasPressedThisFrame && here?.Id==LandSession.City)
             {
                 LivingTown.Current?.Enter(); menu=false; journal=false;
             }
-            if(k.jKey.wasPressedThisFrame) { journal=!journal; menu=false; newsScroll=Vector2.zero; }
+            if(k.oKey.wasPressedThisFrame) { journal=!journal; menu=false; newsScroll=Vector2.zero; }
             if(k.f8Key.wasPressedThisFrame) { ToggleTrial(); return; }
             if(k.yKey.wasPressedThisFrame && journal) time.Later(24);
             if(k.tKey.wasPressedThisFrame) time.Later(1);
-            if(k.f5Key.wasPressedThisFrame && original==null) Store(false);
-            if(k.f9Key.wasPressedThisFrame && original==null) Store(true);
             if(here==null) menu=false;
             else if(k.cKey.wasPressedThisFrame) { menu=!menu; journal=false; }
             if(k.hKey.wasPressedThisFrame && !menu)
@@ -121,22 +124,28 @@ namespace Aldermere.Land
                 if(load)
                 {
                     if(!System.IO.File.Exists(FileName)) { notice="No land save yet."; return; }
-                    var saved=LandSession.Load(FileName);
-                    time.Bind(saved);
-                    walker.Put(new Vector3(saved.X,saved.Y,saved.Z)-world.Origin,Quaternion.Euler(saved.Pitch,saved.Yaw,0));
-                    Locate(); menu=false;
-                    notice="Estate restored.";
+                    Restore(FileName,"Estate restored.");
                 }
                 else
                 {
-                    var p=world.True(walker.At); var look=walker.Look; var session=time.Session;
-                    session.X=p.x; session.Y=p.y; session.Z=p.z;
-                    session.Yaw=look.eulerAngles.y; session.Pitch=Mathf.DeltaAngle(0,look.eulerAngles.x);
-                    session.Save(FileName);
+                    Mark(time.Session);
+                    time.Session.Save(FileName);
                     notice="Estate saved.";
                 }
             }
             catch(System.Exception e) { notice="Save or load failed. See console."; Debug.LogException(e); }
+        }
+        /// <summary>Notes where the player stands. Under the ground that is the door they came in by.</summary>
+        public void Mark(LandSession session)
+        {
+            var game=Adventure.Current; var p=game!=null && game.Inside!=null ? game.Outside+Vector3.up*walker.clearance : world.True(walker.At); var look=walker.Look;
+            session.X=p.x; session.Y=p.y; session.Z=p.z; session.Yaw=look.eulerAngles.y; session.Pitch=Mathf.DeltaAngle(0,look.eulerAngles.x);
+        }
+        public void Restore(string file,string said)
+        {
+            var saved=LandSession.Load(file); if(Adventure.Current!=null) Adventure.Current.Leave(false);
+            time.Bind(saved); var p=new Vector3(saved.X,saved.Y,saved.Z)-world.Origin; p.y=Mathf.Max(p.y,world.Ground(p)+walker.clearance);
+            walker.Put(p,Quaternion.Euler(saved.Pitch,saved.Yaw,0)); Locate(); menu=false; notice=said;
         }
         public bool Board(string from,string to)
         {
@@ -150,6 +159,8 @@ namespace Aldermere.Land
             normalRate=time.Rate; wasRunning=time.running; time.running=false;
             Road=road; Along=rest=yaw=0; pitch=4; Bound=world.Map.Places[to];
             menu=false; walker.enabled=false; world.Riding=this; charged=0;
+            if(model==null && EstateArt.Get!=null && EstateArt.Get.Find("Carriage")!=null) model=Instantiate(EstateArt.Get.Find("Carriage"),transform).transform;
+            if(model!=null) model.gameObject.SetActive(true);
             started=Time.realtimeSinceStartupAsDouble; Place(); return true;
         }
         public void GetOff()
@@ -159,9 +170,10 @@ namespace Aldermere.Land
             notice=$"Trip took {passed/60} h {passed%60} min. Estate delivered {time.Session.Delivered-beforeDelivered} rations.";
             float rideLength=Road.Length;
             Road=null; world.Riding=null; time.Rate=normalRate; time.running=wasRunning;
-            var p=walker.transform.position; p.y=world.Ground(p)+walker.clearance;
+            var p=walker.transform.position; p.y=world.Footing(p)+walker.clearance;
             walker.enabled=true; walker.flying=false; walker.Put(p,Quaternion.Euler(10,walker.transform.eulerAngles.y,0)); Locate();
-            if(here?.Id==LandSession.City && Bound.Id==LandSession.City && Along>=rideLength) LivingTown.Current?.Arrive();
+            if(model!=null) model.gameObject.SetActive(false);
+            if(Along>=rideLength) { if(Bound.Id==LandSession.City) LivingTown.Current?.Arrive(); else LivingTown.Current?.Visit(Bound.Id); Locate(); }
         }
         void Ride()
         {
@@ -178,7 +190,7 @@ namespace Aldermere.Land
         {
             Along = Mathf.Min(Along, Road.Length); float reach = 70;
             Vector3 a = LandMap.On(Road, Mathf.Max(0, Along - reach * .4f)), b = LandMap.On(Road, Mathf.Min(Road.Length, Along + reach)), at = LandMap.On(Road, Along); at.y = (a.y + b.y + at.y * 2) / 4;
-            var way = b - a; way.y *= .6f; if (way.sqrMagnitude < 1) way = walker.transform.forward; var face = Quaternion.LookRotation(way); var local = at - world.Origin; float ground = world.Ground(local); if (ground > local.y) local.y = ground;
+            var way = b - a; way.y *= .6f; if (way.sqrMagnitude < 1) way = walker.transform.forward; var face = Quaternion.LookRotation(way); var local = at - world.Origin; float ground = world.Footing(local); if (ground > local.y || world.Detailed(local)) local.y = ground + .08f;
             if (model != null) model.SetPositionAndRotation(local, face);
             walker.transform.position = local + Vector3.up * seatHeight; var turn = Quaternion.Euler(pitch, face.eulerAngles.y + yaw, 0);
             walker.transform.rotation = Road != null && Along > 0 ? Quaternion.Slerp(walker.transform.rotation, turn, 1 - Mathf.Exp(-5 * Time.deltaTime)) : turn;
@@ -222,7 +234,7 @@ namespace Aldermere.Land
             float width=Mathf.Min(510,w-24);
             GUI.Box(new Rect(12,80,width,144),"");
             GUILayout.BeginArea(new Rect(24,86,width-24,134));
-            string summary=original==null?"J   Journal    F8   Trial":"TRIAL    F8 return";
+            string summary=original==null?"O   Estate records    F8   Trial":"TRIAL    F8 return";
             if(here!=null && region.Areas.TryGetValue(here.Id,out var people))
             {
                 int locals=town.People.Count(p=>p.Id.StartsWith(here.Id+"-"))+town.Children.Count(c=>c.Died==0 && c.Id.StartsWith(here.Id+"-"));

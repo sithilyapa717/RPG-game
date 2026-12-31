@@ -34,7 +34,7 @@ namespace Aldermere.Land
         void Update()
         {
             var k = Keyboard.current; var m = Mouse.current; if (k == null || m == null) return;
-            if (k.fKey.wasPressedThisFrame) Fly(!flying);
+            if (k.fKey.wasPressedThisFrame && !Hero.Held && (hero == null || !hero.Under)) Fly(!flying);
             if (hero != null && !flying) return;
             if (m.rightButton.isPressed) { var d = m.delta.ReadValue() * .12f; yaw += d.x; pitch = Mathf.Clamp(pitch - d.y, -89, 89); }
             float wheel = m.scroll.ReadValue().y; if (flying && wheel != 0 && !TownHud.Over) flySpeed = Mathf.Clamp(flySpeed * (wheel > 0 ? 1.25f : .8f), 2, 1500);

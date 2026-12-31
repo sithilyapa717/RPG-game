@@ -15,13 +15,20 @@ namespace Aldermere.Town
         public sealed class Site
         {
             public string Id, Model, Role, Label;
-            public float E, N, Turn, Hx, Hz;
+            public float E, N, Turn, Hx, Hz, Wide, Deep; // Wide and Deep are the plot a home stands on
             public float FaceE => (float)Math.Sin(Turn * Math.PI / 180);
             public float FaceN => (float)Math.Cos(Turn * Math.PI / 180);
             // right and ahead are measured from the centre, looking out through the door
-            public Spot At(float right, float ahead, bool indoors = false) =>
-                new Spot { Site = this, E = E + FaceE * ahead + FaceN * right, N = N + FaceN * ahead - FaceE * right, Turn = Turn, Indoors = indoors };
-            public Spot Door => At(0, Hz + 1.1f);
+            public Spot At(float right, float ahead, bool indoors = false)
+            {
+                // Everybody at a pier stands on its deck. In front of it means the end that touches land.
+                if (Model == "Pier") { right = Math.Max(-1.4f, Math.Min(1.4f, right)); ahead = ahead > Hz ? -Hz - 1.7f : Math.Max(-Hz, ahead); }
+                if (Model == "FishWeir") ahead = -Hz - 1.2f; // the weir stands in the water, its people on the bank
+                return new Spot { Site = this, E = E + FaceE * ahead + FaceN * right, N = N + FaceN * ahead - FaceE * right, Turn = Turn, Indoors = indoors };
+            }
+            Spot door; float doorAt;
+            // Kept, so that its street is looked up only once. Houses move their front wall when they grow.
+            public Spot Door { get { float at = Hz + 1.1f; if (door == null || doorAt != at) { door = At(0, at); doorAt = at; } return door; } }
         }
         public sealed class Spot { public Site Site; public float E, N, Turn; public bool Indoors; public Link Link; public float Along; }
 
@@ -36,21 +43,60 @@ namespace Aldermere.Town
         public static float QuarterNorth(float x, float z) => North(SmithyU - z, SmithyV + x);
         public const float QuarterTurn = -64.717f; // compass direction of the quarter's own z axis
 
+        // Every other settlement keeps its coordinates relative to its own centre, so far corners of the estate stay exact.
+        public string Area = LandSession.City; public float CentreE, CentreN;
+        public readonly List<float[]> Waters = new List<float[]>(); // east, north, east, north, half width
+        public bool NearWater(float e, float n, float bank)
+        {
+            if (Area == LandSession.City) return Math.Abs((e - RiverE) * .904f - n * .427f) < 28 + bank;
+            foreach (var w in Waters)
+            {
+                float x = w[2] - w[0], z = w[3] - w[1], l = x * x + z * z, t = l < 0.01f ? 0 : Math.Max(0, Math.Min(1, ((e - w[0]) * x + (n - w[1]) * z) / l));
+                if (Gap(e, n, w[0] + x * t, w[1] + z * t) < w[4] + bank) return true;
+            }
+            return false;
+        }
+        // Yards and sheds without a front wall: people stand in them, not behind a door.
+        public static bool OpenSided(string model) => model == "OpenForge" || model == "Workshop" || model == "WeavingShed" || model == "Stable" || model == "SawYard" || model == "MasonYard" || model == "ThreshingFloor" || model == "MineHead";
+        // Ground people walk over, rather than walls they walk around.
+        public static bool Ground(string role) => role == "pasture" || role == "gate" || role == "bench" || role == "field" || role == "burial" || role == "ground";
+
         public readonly Dictionary<string, Node> Nodes = new Dictionary<string, Node>();
         public readonly List<Link> Links = new List<Link>();
         public readonly Dictionary<string, Site> Sites = new Dictionary<string, Site>();
         float[,] far; int[,] via;
+        string walkFile = ""; WalkMap walk;
+        /// Everything solid that was really built here, apart from houses.
+        public WalkMap Walk => walk ??= WalkMap.Load(walkFile);
+        public void ForgetWalk() => walk = null;
 
         static float Num(string s) => float.Parse(s, CultureInfo.InvariantCulture);
-        public static TownPlan Load(string folder)
+        /// The city, together with the free plots, fields and yards laid out around it later. Pass false for the city's own three tables only.
+        public static TownPlan Load(string folder, bool additions = true)
         {
-            var t = new TownPlan();
+            var t = new TownPlan { walkFile = System.IO.Path.Combine(folder, "..", "Estate", "walk", LandSession.City + ".bytes") };
             foreach (var r in Table.Rows(folder, "streets")) t.Nodes.Add(r[0], new Node { Id = r[0], E = Num(r[1]), N = Num(r[2]), Index = t.Nodes.Count });
             foreach (var r in Table.Rows(folder, "links")) t.Join(r[0], r[1], Num(r[2]));
             foreach (var r in Table.Rows(folder, "buildings"))
                 t.Sites.Add(r[0], new Site { Id = r[0], Model = r[1], Role = r[2], Label = r[3], E = Num(r[4]), N = Num(r[5]), Turn = Num(r[6]), Hx = Num(r[7]), Hz = Num(r[8]) });
+            if (additions && System.IO.File.Exists(System.IO.Path.Combine(folder, "..", "Estate", "city.csv")))
+                foreach (var r in Table.Rows(System.IO.Path.Combine(folder, "..", "Estate"), "city"))
+                    t.Sites.Add(r[1], new Site { Id = r[1], Model = r[2], Role = r[3], Label = r[4], E = Num(r[5]), N = Num(r[6]), Turn = Num(r[7]), Hx = Num(r[8]), Hz = Num(r[9]), Wide = Num(r[10]), Deep = Num(r[11]) });
             t.Measure(); return t;
         }
+        /// All the settlements outside the city, read once from tables with an area column.
+        public static Dictionary<string, TownPlan> LoadEstate(string folder)
+        {
+            var all = new Dictionary<string, TownPlan>();
+            foreach (var r in Table.Rows(folder, "areas")) all.Add(r[0], new TownPlan { Area = r[0], CentreE = Num(r[1]), CentreN = Num(r[2]), walkFile = System.IO.Path.Combine(folder, "walk", r[0] + ".bytes") });
+            foreach (var r in Table.Rows(folder, "waters")) all[r[0]].Waters.Add(new[] { Num(r[1]), Num(r[2]), Num(r[3]), Num(r[4]), Num(r[5]) });
+            foreach (var r in Table.Rows(folder, "streets")) { var t = all[r[0]]; t.Nodes.Add(r[1], new Node { Id = r[1], E = Num(r[2]), N = Num(r[3]), Index = t.Nodes.Count }); }
+            foreach (var r in Table.Rows(folder, "links")) all[r[0]].Join(r[1], r[2], Num(r[3]));
+            foreach (var r in Table.Rows(folder, "buildings"))
+                all[r[0]].Sites.Add(r[1], new Site { Id = r[1], Model = r[2], Role = r[3], Label = r[4], E = Num(r[5]), N = Num(r[6]), Turn = Num(r[7]), Hx = Num(r[8]), Hz = Num(r[9]), Wide = Num(r[10]), Deep = Num(r[11]) });
+            return all;
+        }
+        public bool Measured => order != null;
         public void Join(string a, string b, float width)
         {
             var x = Nodes[a]; var y = Nodes[b]; Links.Add(new Link { A = x, B = y, Width = width, Length = Gap(x.E, x.N, y.E, y.N) });
@@ -64,7 +110,7 @@ namespace Aldermere.Town
             foreach (var l in Links) far[l.A.Index, l.B.Index] = far[l.B.Index, l.A.Index] = l.Length;
             for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
                 if (far[i, k] + far[k, j] < far[i, j] - 0.001f) { far[i, j] = far[i, k] + far[k, j]; via[i, j] = k; }
-            order = Nodes.Values.OrderBy(x => x.Index).ToArray();
+            order = Nodes.Values.OrderBy(x => x.Index).ToArray(); _ = Walk;
         }
         Node[] order;
         public float Distance(string a, string b) => far[Nodes[a].Index, Nodes[b].Index];
@@ -147,12 +193,14 @@ namespace Aldermere.Town
             route.Insert(leaving?index+1:index,new[]{far.E,far.N});
         }
         public static float Length(List<float[]> r) { float d = 0; for (int i = 1; i < r.Count; i++) d += Gap(r[i][0], r[i][1], r[i - 1][0], r[i - 1][1]); return d; }
-        public static void Sample(List<float[]> r, float metres, out float e, out float n, out float de, out float dn)
+        /// <summary>The length of every piece of a way, so that following it needs no square roots.</summary>
+        public static float[] Legs(List<float[]> r) { var l = new float[r.Count]; for (int i = 1; i < r.Count; i++) l[i] = Gap(r[i][0], r[i][1], r[i - 1][0], r[i - 1][1]); return l; }
+        public static void Sample(List<float[]> r, float metres, out float e, out float n, out float de, out float dn, float[] legs = null)
         {
             de = 0; dn = 1; e = r[0][0]; n = r[0][1];
             for (int i = 1; i < r.Count; i++)
             {
-                float d = Gap(r[i][0], r[i][1], r[i - 1][0], r[i - 1][1]); if (d < 0.0001f) continue;
+                float d = legs != null ? legs[i] : Gap(r[i][0], r[i][1], r[i - 1][0], r[i - 1][1]); if (d < 0.0001f) continue; if (metres > d && i < r.Count - 1) { metres -= d; continue; }
                 de = (r[i][0] - r[i - 1][0]) / d; dn = (r[i][1] - r[i - 1][1]) / d;
                 if (metres <= d || i == r.Count - 1) { float m = Math.Max(0, Math.Min(d, metres)); e = r[i - 1][0] + de * m; n = r[i - 1][1] + dn * m; return; }
                 metres -= d;

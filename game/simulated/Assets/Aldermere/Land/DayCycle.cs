@@ -42,7 +42,7 @@ namespace Aldermere.Land
         {
             if (Application.isPlaying && running && controlledFrame!=Time.frameCount)
             {
-                if(Session!=null) { Session.AdvanceSeconds(Time.deltaTime * Rate * speedUp); Sync(); return; }
+                if(Session!=null) { if(LivingTown.Current!=null && LivingTown.Current.Waking) { var town=Session.Town; town.EstateRegion.Everyday.Until(town.Now%Aldermere.Town.World.Day); Apply(); return; } Session.AdvanceSeconds(Time.deltaTime * Rate * speedUp); Sync(); return; }
                 Later(Time.deltaTime * Rate * speedUp / 3600);
             }
             Apply();
@@ -53,6 +53,8 @@ namespace Aldermere.Land
         public string Clock => Session!=null ? $"{Session.Town.Clock/60:00}:{Session.Town.Clock%60:00}" : Mathf.FloorToInt(hour).ToString("00") + ":" + Mathf.FloorToInt(hour % 1 * 60).ToString("00");
         public void Later(float hours) { if(Session!=null){ Session.AdvanceSeconds(hours*3600d); Sync(); return; } hour += hours; while (hour >= 24) { hour -= 24; day++; } }
 
+        /// <summary>Set while the player is under the ground: no sun, no sky, only the lamps.</summary>
+        public bool Indoors { get; set; }
         void Apply()
         {
             if (sun == null || moon == null) return;
@@ -84,6 +86,7 @@ namespace Aldermere.Land
             RenderSettings.fogDensity = 0.000032f * haze;     // real mountain air: ranges fade over tens of kilometres
             RenderSettings.fogColor = Color.Lerp(horizon, zenith, .16f) * .95f + glow * .22f;
 
+            if (Indoors) { sun.enabled = moon.enabled = false; RenderSettings.ambientSkyColor = new Color(.24f, .25f, .31f); RenderSettings.ambientEquatorColor = new Color(.2f, .2f, .24f); RenderSettings.ambientGroundColor = new Color(.1f, .1f, .11f); RenderSettings.fogColor = new Color(.02f, .02f, .03f); }
             Shader.SetGlobalVector(SunDir, toSun); Shader.SetGlobalVector(MoonDir, toMoon);
             Shader.SetGlobalColor(Zenith, zenith); Shader.SetGlobalColor(Horizon, horizon); Shader.SetGlobalColor(Glow, glow);
             Shader.SetGlobalFloat(Night, 1 - day);

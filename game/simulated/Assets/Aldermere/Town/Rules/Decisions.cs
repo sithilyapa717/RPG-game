@@ -163,16 +163,29 @@ namespace Aldermere.Town
             return true;
         }
 
-        public void ThinkDay(Citizen c)
+        public void ThinkDay(Citizen c) { if(Intend(c)) DoErrand(c); }
+        bool Needy(Citizen c)=>c.Hunger>0 || (Markets[c.Area].Stored==0 && Dependent(c)!=null);
+
+        // In the morning people decide what they mean to get done today.
+        bool Intend(Citizen c)
         {
-            if(c.Age<18 || !Free(c) || c.LastPlanDay==Days) return;
-            bool hungry=c.Hunger>0 || (Markets[c.Area].Stored==0 && Dependent(c)!=null);
+            c.Errand=null;
+            if(c.Age<18 || !Free(c) || c.LastPlanDay==Days) return false;
+            bool hungry=Needy(c);
             if(c.Agenda.Count>0 && (hungry!=(c.Purpose=="Survive" || c.Purpose=="Protect child") ||
                 (c.Purpose=="Reduce debt" && c.Debt==0)))
             { c.Agenda.Clear(); Record(c,"Priorities changed"); }
             if(c.Agenda.Count==0 && (hungry || c.Debt>0 || (c.NextThink<=Days && c.Age<50 && Roll(c.Id,680,90)==0)))
                 Consider(c);
-            if(c.Agenda.Count==0) return;
+            if(c.Agenda.Count==0) return false;
+            c.Errand=c.Agenda[0]; return true;
+        }
+        // The errand itself, at the place and the minute they get to it.
+        internal void DoErrand(Citizen c)
+        {
+            if(c.Agenda.Count==0 || c.Agenda[0]!=c.Errand || c.LastPlanDay==Days || !Free(c)) return;
+            if(Everyday!=null && (c.Purpose=="Survive" || c.Purpose=="Protect child") && !Needy(c) && Dependent(c)==null)
+            { c.Agenda.Clear(); c.Intention="There was enough to eat after all"; Record(c,c.Intention); return; }
             c.LastPlanDay=Days;
             string step=c.Agenda[0];
             if(!Execute(c,step))

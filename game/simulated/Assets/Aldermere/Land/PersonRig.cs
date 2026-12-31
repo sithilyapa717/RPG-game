@@ -13,6 +13,9 @@ namespace Aldermere.Land
         float stride, beat; Hold holding = Hold.Nothing; bool fresh = true;
         public float Height { get; set; } = 1.76f;
 
+        float swingFor, swingLong; bool swingBig;
+        /// <summary>One blow with whatever is in the right hand.</summary>
+        public void Swing(float seconds, bool big) { swingFor = swingLong = seconds; swingBig = big; }
         public void Take(Hold h)
         {
             if (h == holding && !fresh) return; holding = h; fresh = false;
@@ -44,6 +47,7 @@ namespace Aldermere.Land
             }
             if (seated) { legA = legB = -84; bob = -0.42f; lean = 0; if (act != Act.Serve && act != Act.Weave) { l = -28; r = -34 + Mathf.Sin(beat * 0.8f) * 10; } }
             if (lying) { legA = legB = l = r = 0; tiltL = -4; tiltR = 4; }
+            if (swingFor > 0 && !lying) { swingFor -= seconds; float t = 1 - Mathf.Clamp01(swingFor / swingLong), cut = t < .4f ? Mathf.SmoothStep(0, 1, t / .4f) : 1 - (t - .4f) / .6f; r = t < .4f ? Mathf.Lerp(-30, swingBig ? -185 : -130, cut) : Mathf.Lerp(-25, swingBig ? -185 : -130, cut * cut); if (swingBig) l = r * .8f; turn = Mathf.Lerp(-24, 26, t); lean = swingBig ? 14 : 7; }
             // Limbs hang from the body, so leaning and turning carries them along.
             var pose = lying ? Quaternion.Euler(-90, 0, 0) : Quaternion.Euler(lean, turn, 0);
             transform.GetChild(0).localPosition = lying ? new Vector3(0, 0.66f / size, -0.85f) : new Vector3(0, bob, 0);

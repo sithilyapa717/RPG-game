@@ -30,7 +30,7 @@ namespace Aldermere.Town.Editing
         [MenuItem("Aldermere/Town/Set the town on the ground again", priority = 41)]
         static void Settle()
         {
-            var town = Object.FindAnyObjectByType<LivingTown>(); if (town == null || EditorApplication.isPlayingOrWillChangePlaymode) return; plan = TownPlan.Load(Data); contents = town.contents.transform; paint = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Town.mat");
+            var town = Object.FindAnyObjectByType<LivingTown>(); if (town == null || EditorApplication.isPlayingOrWillChangePlaymode) return; plan = TownPlan.Load(Data, false); contents = town.contents.transform; paint = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Town.mat");
             foreach (var g in contents.GetComponentsInChildren<Grounded>()) { var t = g.transform; Undo.RecordObject(t, "Set the town on the ground"); var p = t.position; p.y = Rest(p.x, p.z, t.rotation, g.half) + g.lift; t.position = p; }
             var old = contents.Find("Streets"); if (old != null) { var mesh = Streets(); var f = old.GetComponent<MeshFilter>(); EditorUtility.CopySerialized(mesh, f.sharedMesh); Object.DestroyImmediate(mesh); } EditorSceneManager.MarkSceneDirty(town.gameObject.scene);
         }
@@ -38,7 +38,7 @@ namespace Aldermere.Town.Editing
         public static string Run(bool newPlan = true, bool newModels = true)
         {
             string note = newPlan ? TownLayout.Write(Data) : "plan kept"; AssetDatabase.Refresh(); if (SceneManager.GetActiveScene().path != Scene) EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
-            plan = TownPlan.Load(Data); made.Clear(); drawn.Clear(); lamps = new List<Vector3>(); meshes = new List<Mesh>(); if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Aldermere/Town", "Models");
+            plan = TownPlan.Load(Data, false); made.Clear(); drawn.Clear(); lamps = new List<Vector3>(); meshes = new List<Mesh>(); if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Aldermere/Town", "Models");
             var world = Object.FindAnyObjectByType<LandWorld>(); Pieces(); Materials();
             foreach (var name in new[] { "Aldermere", "Hero", "Town panel" }) { var old = GameObject.Find("/" + name); if (old != null) Object.DestroyImmediate(old); }
             if (newModels) { foreach (var m in TownModels.All) Model(m.Key, m.Value()); Folk(); AssetDatabase.SaveAssets(); }
@@ -52,14 +52,14 @@ namespace Aldermere.Town.Editing
         }
 
         // ---------- ground ----------
-        static void Pieces()
+        internal static void Pieces()
         {
             foreach (int x in new[] { -400, 300 }) foreach (int z in new[] { -500, 300 })
             {
                 int px = Mathf.FloorToInt((x + LandMap.Width / 2) / LandMap.Piece), pz = Mathf.FloorToInt((z + LandMap.Height / 2) / LandMap.Piece); if (!LandTile.Open.ContainsKey(LandTile.Key(px, pz))) EditorSceneManager.OpenScene(LandWorld.ScenePath(px, pz), OpenSceneMode.Additive);
             }
         }
-        static float Ground(float e, float n)
+        internal static float Ground(float e, float n)
         {
             int x = Mathf.FloorToInt((e + LandMap.Width / 2) / LandMap.Piece), z = Mathf.FloorToInt((n + LandMap.Height / 2) / LandMap.Piece); var tile = LandTile.Open[LandTile.Key(x, z)]; return tile.Terrain.SampleHeight(new Vector3(e, 0, n)) + tile.transform.position.y;
         }
@@ -71,6 +71,13 @@ namespace Aldermere.Town.Editing
 
         // ---------- assets ----------
         static string PathOf(string model) => Folder + "/" + model.Replace(':', '_') + ".prefab";
+        // Baking a model again keeps the same asset, so everything already placed with it, in this scene or any settlement, simply shows the new shape.
+        static void Keep(ref Mesh mesh, string path)
+        {
+            var old = AssetDatabase.LoadAssetAtPath<Mesh>(path); if (old == null) { AssetDatabase.CreateAsset(mesh, path); return; }
+            foreach (var part in AssetDatabase.LoadAllAssetsAtPath(path)) if (part != old && part != null) { AssetDatabase.RemoveObjectFromAsset(part); Object.DestroyImmediate(part, true); }
+            string name = mesh.name; EditorUtility.CopySerialized(mesh, old); old.name = name; EditorUtility.SetDirty(old); Object.DestroyImmediate(mesh); mesh = old;
+        }
         static string Fresh(string path) { AssetDatabase.DeleteAsset(path); return path; }
         static void Materials()
         {
@@ -80,7 +87,7 @@ namespace Aldermere.Town.Editing
         }
         static void Model(string name, TownModels.Model m)
         {
-            drawn[name] = m; var g = new GameObject(name.Replace(':', '_')); var mesh = m.Kit.Bake(g.name); AssetDatabase.CreateAsset(mesh, Fresh(Folder + "/" + g.name + ".asset")); var near = Skin(g, mesh, m.Kit.Shines);
+            drawn[name] = m; var g = new GameObject(name.Replace(':', '_')); var mesh = m.Kit.Bake(g.name); Keep(ref mesh, Folder + "/" + g.name + ".asset"); var near = Skin(g, mesh, m.Kit.Shines);
             if (mesh.vertexCount > 1500) // a plainer version for the distance
             {
                 Kit.Plain = true; TownModels.Model far; try { far = TownModels.All[name](); } finally { Kit.Plain = false; } var small = far.Kit.Bake(g.name + " far"); AssetDatabase.AddObjectToAsset(small, mesh); var d = new GameObject("Far"); d.transform.SetParent(g.transform, false); var r = Skin(d, small, far.Kit.Shines);
@@ -101,8 +108,11 @@ namespace Aldermere.Town.Editing
                 var bk = new Kit(); float wide = Mathf.Abs(m.Doors[0].Wide) * m.Doors.Count; bk.Box(0, 1.05f, 0, wide + .3f, .16f, .1f, Kit.Iron); bk.Box(0, 1.05f, .08f, .22f, .28f, .08f, Kit.Brass); var bar = new GameObject("Lock"); bar.transform.SetParent(g.transform, false); bar.transform.localPosition = new Vector3(0, .1f, m.Room.y + .06f); var bm = bk.Bake(g.name + " lock"); AssetDatabase.AddObjectToAsset(bm, mesh); Skin(bar, bm, false); bar.SetActive(false); b.bar = bar;
             }
             if (name.StartsWith("carry:") || name.StartsWith("used:")) foreach (var c in g.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
-            made[name] = PrefabUtility.SaveAsPrefabAsset(g, Fresh(PathOf(name))); Object.DestroyImmediate(g);
+            if (name == "Pier") { var deck = g.AddComponent<Deck>(); deck.length = 21.8f; deck.width = 4.2f; deck.flat = .695f; }
+            made[name] = PrefabUtility.SaveAsPrefabAsset(g, PathOf(name)); Object.DestroyImmediate(g);
         }
+        /// <summary>Bakes just these models into prefabs and leaves every other prefab alone.</summary>
+        public static int Make(IEnumerable<string> names) { Materials(); int n = 0; foreach (var name in names) { Model(name, TownModels.All[name]()); n++; } AssetDatabase.SaveAssets(); return n; }
         static MeshRenderer Skin(GameObject g, Mesh mesh, bool shines) { g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = shines ? new[] { paint, glow } : new[] { paint }; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off; return r; }
 
         // Cuts the three first villager models into a body, two arms and two legs, and dresses them in twelve ways.

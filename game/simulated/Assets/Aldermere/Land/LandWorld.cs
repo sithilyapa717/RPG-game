@@ -37,13 +37,15 @@ namespace Aldermere.Land
         void OnEnable()
         {
             Current = this; Origin = Vector3.zero; if (farHeights == null || paths == null) return;
-            Map = new LandMap(farHeights, paths); BuildFar(); if (Application.isPlaying) { Application.backgroundLoadingPriority = ThreadPriority.Low; SceneManager.sceneLoaded += Arrived; }
+            Map = new LandMap(farHeights, paths); EstatePlans.Begin(); BuildFar(); if (Application.isPlaying) { ReadSpots(); if (!TryGetComponent<RoadRibbons>(out _)) gameObject.AddComponent<RoadRibbons>(); Application.backgroundLoadingPriority = ThreadPriority.Low; SceneManager.sceneLoaded += Arrived; }
         }
         void OnDisable() { SceneManager.sceneLoaded -= Arrived; if (Current == this) Current = null; ClearFar(); }
 
         // ---------- the rough distant land ----------
-        void ClearFar() { if (farRoot == null) return; foreach (var f in farRoot.GetComponentsInChildren<MeshFilter>(true)) Kill(f.sharedMesh); Kill(farRoot.gameObject); farRoot = null; }
-        static void Kill(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+        FarPlaces towns; /// <summary>The simple versions of every settlement.</summary>
+        public FarPlaces Towns => towns;
+        void ClearFar() { if (farRoot == null) return; towns = null; foreach (var f in farRoot.GetComponentsInChildren<MeshFilter>(true)) if (f.sharedMesh != null && f.sharedMesh.hideFlags != HideFlags.None) Kill(f.sharedMesh); Kill(farRoot.gameObject); farRoot = null; }
+        internal static void Kill(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
         readonly int[] roughness = new int[LandMap.Across * LandMap.Down], level = new int[LandMap.Across * LandMap.Down];
         readonly Dictionary<int, (int[] index, List<int> rim, Vector3[] v, Vector3[] m)> grids = new Dictionary<int, (int[], List<int>, Vector3[], Vector3[])>();
         readonly System.Diagnostics.Stopwatch watch = new System.Diagnostics.Stopwatch();
@@ -58,6 +60,7 @@ namespace Aldermere.Land
                 var g = new GameObject("Distant " + tx + " " + tz) { hideFlags = HideFlags.HideAndDontSave }; g.transform.SetParent(farRoot, false); g.transform.localPosition = new Vector3(tx * LandMap.Piece - LandMap.Width / 2, 0, tz * LandMap.Piece - LandMap.Height / 2);
                 g.AddComponent<MeshFilter>().sharedMesh = FarMesh(tx, tz, level[k]); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = farMaterial; r.shadowCastingMode = ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off; far[k] = r;
             }
+            towns = new FarPlaces(this, farRoot); for (int i = 0; i < level.Length; i++) towns.Relaid(i); towns.Update(eye, true);
         }
         /// <summary>Where the land is being looked at from, as a true position.</summary>
         Vector3 Eye()
@@ -77,7 +80,7 @@ namespace Aldermere.Land
             {
                 int k = LandTile.Key(x, z), want = Wanted(k, x, z, eye, 1); if (want == level[k] || far[k] == null) continue;
                 if (want > level[k] && Wanted(k, x, z, eye, .88f) == level[k]) continue;      // no flicker on the boundary
-                var f = far[k].GetComponent<MeshFilter>(); Kill(f.sharedMesh); f.sharedMesh = FarMesh(x, z, level[k] = want); if (watch.Elapsed.TotalMilliseconds > 2) return;
+                var f = far[k].GetComponent<MeshFilter>(); Kill(f.sharedMesh); f.sharedMesh = FarMesh(x, z, level[k] = want); towns?.Relaid(k); if (watch.Elapsed.TotalMilliseconds > 2) return;
             }
         }
         Mesh FarMesh(int tx, int tz, int detail)
@@ -91,6 +94,14 @@ namespace Aldermere.Land
             }
             for (int i = 0; i < rim.Count; i++) { v[row * row + i] = v[rim[i]] + Vector3.down * 90; m[row * row + i] = m[rim[i]]; }
             var mesh = new Mesh { name = "Distant " + tx + " " + tz, hideFlags = HideFlags.HideAndDontSave }; mesh.SetVertices(v); mesh.SetNormals(m); mesh.SetTriangles(sh.index, 0); mesh.UploadMeshData(true); return mesh;
+        }
+        public int Detail(int tile) => level[tile];
+        /// <summary>Height of the rough land as it is drawn right now, at a true position.</summary>
+        public float Surface(Vector3 at)
+        {
+            float px = (at.x + LandMap.Width / 2) / LandMap.Piece, pz = (at.z + LandMap.Height / 2) / LandMap.Piece; int tx = Mathf.Clamp(Mathf.FloorToInt(px), 0, LandMap.Across - 1), tz = Mathf.Clamp(Mathf.FloorToInt(pz), 0, LandMap.Down - 1);
+            int skip = 1 << level[LandTile.Key(tx, tz)], n = LandMap.FarStep / skip; float x = Mathf.Clamp((px - tx) * n, 0, n - .001f), z = Mathf.Clamp((pz - tz) * n, 0, n - .001f); int i = (int)x, j = (int)z; x -= i; z -= j;
+            float H(int a, int b) => Map.Far(tx * LandMap.FarStep + (i + a) * skip, tz * LandMap.FarStep + (j + b) * skip); return x + z <= 1 ? H(0, 0) + (H(1, 0) - H(0, 0)) * x + (H(0, 1) - H(0, 0)) * z : H(1, 1) + (H(0, 1) - H(1, 1)) * (1 - x) + (H(1, 0) - H(1, 1)) * (1 - z);
         }
         static (int[], List<int>, Vector3[], Vector3[]) Grid(int n)
         {
@@ -107,13 +118,13 @@ namespace Aldermere.Land
         void Update()
         {
             if (Map == null) return;
-            HideCovered(); Refine();
+            HideCovered(); Refine(); towns?.Update(Eye());
             if (!Application.isPlaying || Camera.main == null) return;
             var cam = Camera.main.transform; Vector3 flat = cam.position; flat.y = 0;
             if (Mathf.Max(Mathf.Abs(flat.x), Mathf.Abs(flat.z)) > 3000) { Slide(new Vector3(Mathf.Round(flat.x / 1000) * 1000, 0, Mathf.Round(flat.z / 1000) * 1000)); }
             var at = True(cam.position); if (Time.deltaTime > 0) motion = Vector3.Lerp(motion, (at - last) / Time.deltaTime, .05f); last = at;
             if (time != null && clockFollowsPlace && Riding == null) time.Rate = Map.PlaceAt(at, 1.4f) != null ? inSettlements : inOpenCountry;
-            check -= Time.unscaledDeltaTime; if (check > 0) return; check = .15f;
+            check -= Time.unscaledDeltaTime; if (check > 0) return; check = .15f; Places(at);
             var ahead = at + Vector3.ClampMagnitude(new Vector3(motion.x, 0, motion.z) * 12, 2000); int bx = -1, bz = -1; float best = loadWithin;
             for (int z = 0; z < LandMap.Down; z++) for (int x = 0; x < LandMap.Across; x++)
             {
@@ -123,6 +134,35 @@ namespace Aldermere.Land
             }
             if (bx >= 0 && busy.Count < 2) Load(bx, bz);
         }
+        // ---------- settlements, bridges and ruins: small scenes of their own ----------
+        public const string PlaceFolder = "Assets/Aldermere/Land/Settlements/";
+        sealed class Spot { public string Name; public Vector2 At; public float Reach; public Scene Scene; public bool Open, Busy; }
+        readonly Dictionary<string, Spot> spots = new Dictionary<string, Spot>(); int moving; [Tooltip("Buildings load this far beyond the edge of a place.")] public float placesWithin = 1500;
+        void ReadSpots()
+        {
+            spots.Clear(); moving = 0; var list = Resources.Load<TextAsset>("EstateScenes"); if (list == null) return; var plain = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var line in list.text.Split('\n')) { var f = line.Trim().Split(','); if (f.Length == 4) spots[f[0]] = new Spot { Name = f[0], At = new Vector2(float.Parse(f[1], plain), float.Parse(f[2], plain)), Reach = float.Parse(f[3], plain) }; }
+        }
+        void Places(Vector3 at)
+        {
+            Spot next = null; float best = float.MaxValue; foreach (var s in spots.Values)
+            {
+                float d = new Vector2(at.x - s.At.x, at.z - s.At.y).magnitude - s.Reach; if (s.Busy) continue;
+                if (s.Open && d > placesWithin + 700) { s.Busy = true; var gone = SceneManager.UnloadSceneAsync(s.Scene); if (gone == null) { s.Busy = s.Open = false; continue; } gone.completed += _ => { s.Busy = s.Open = false; }; }
+                else if (!s.Open && d < placesWithin && d < best) { best = d; next = s; }
+            }
+            if (next == null || moving > 0) return; var how = new LoadSceneParameters(LoadSceneMode.Additive); AsyncOperation go;
+#if UNITY_EDITOR
+            go = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(PlaceFolder + next.Name + ".unity", how);
+#else
+            go = SceneManager.LoadSceneAsync(PlaceFolder + next.Name + ".unity", how);
+#endif
+            if (go == null) { next.Busy = true; return; } moving++; next.Busy = true; go.completed += _ => { moving--; next.Busy = false; next.Open = true; next.Scene = SceneManager.GetSceneByPath(PlaceFolder + next.Name + ".unity"); };
+        }
+        /// <summary>True when every place within this many metres has its buildings.</summary>
+        public bool PlacesReady(Vector3 at, float within) { foreach (var s in spots.Values) if (!s.Open && new Vector2(at.x - s.At.x, at.z - s.At.y).magnitude - s.Reach < within) return false; return true; }
+        /// <summary>What somebody stands on here: a bridge, or the ground.</summary>
+        public float Footing(Vector3 at) => Deck.Under(at, Ground(at));
         static float Away(int x, int z, Vector3 at)
         {
             float px = at.x + LandMap.Width / 2 - x * LandMap.Piece, pz = at.z + LandMap.Height / 2 - z * LandMap.Piece;
@@ -140,7 +180,7 @@ namespace Aldermere.Land
         }
         void Arrived(Scene scene, LoadSceneMode mode)
         {
-            if (!scene.name.StartsWith("Land_") || Origin == Vector3.zero) return;
+            if (!scene.name.StartsWith("Land_") && !spots.ContainsKey(scene.name) || Origin == Vector3.zero) return;
             foreach (var g in scene.GetRootGameObjects()) g.transform.position -= Origin;
         }
         void Slide(Vector3 by)

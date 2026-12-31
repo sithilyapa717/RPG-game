@@ -54,7 +54,7 @@ namespace Aldermere.Town
                     Tell(kid.Name+" needs a guardian in "+kid.Area);
                     continue;
                 }
-                Homes[kid.Home].Remove(kid); kid.Home=keeper.Home; Homes[kid.Home].Add(kid);
+                Homes[kid.Home].Remove(kid); kid.Home=keeper.Home; Homes[kid.Home].Add(kid); Relocate(kid,keeper.Area);
                 kid.Guardian=keeper.Id; Placed++;
             }
         }
@@ -124,12 +124,13 @@ namespace Aldermere.Town
                 if(town.Clinic>0){ town.Clinic--; Healing++; risk=2; }
                 if(Roll(c.Id,112,100)<risk){ Die(c,"wounds"); return; }
             }
-            if(c.FeverUntil==0 && Roll(c.Id,103,100000)<(c.GriefUntil>Days?80:38))
+            if(c.FeverUntil==0 && Roll(c.Id,103,100000)<(c.GriefUntil>Days?80:38)*town.Cold)
             {
                 c.FeverUntil=Days+6; c.Health=Math.Max(1,c.Health-18); Fevers++;
                 if(Roll(c.Id,104,100)<28)
                 {
-                    var contact=Homes[c.Home].FirstOrDefault(x=>x!=c && x.Death==0 && x.FeverUntil==0 && x.ReturnDay==0);
+                    var met=Everyday!=null && Roll(c.Id,113,2)==0?Acquaintance(c,114,null):null;
+                    var contact=met!=null && met.FeverUntil==0 && met.ReturnDay==0?met:Homes[c.Home].FirstOrDefault(x=>x!=c && x.Death==0 && x.FeverUntil==0 && x.ReturnDay==0);
                     if(contact!=null){ contact.FeverUntil=Days+7; contact.Health=Math.Max(1,contact.Health-18); Fevers++; }
                 }
             }
@@ -166,7 +167,7 @@ namespace Aldermere.Town
             {
                 var area=pair.Value; var town=Councils[pair.Key];
                 if((Days-1)%30==0) CouncilDay(area,town);
-                town.Watch=0;
+                town.Watch=0; town.Cold=1+.6f*(1-Math.Min(1,Cover(pair.Key,"weaver")));
                 foreach(var member in area)
                     if((member.Job=="guard" || member.Job=="watch" || member.Job=="warden") && Free(member))
                         town.Watch++;
@@ -178,7 +179,7 @@ namespace Aldermere.Town
                         if(member.WardArt && Free(member)) wards++;
                         if(member.HealingArt && Free(member)) medics++;
                     }
-                    town.Clinic=Math.Max(1,area.Count/(town.Patrol?400:140))+medics;
+                    { float healers=Math.Min(1.25f,Cover(pair.Key,"healer")); town.Clinic=Math.Max(healers>.2f?1:0,(int)(area.Count/(town.Patrol?400:140)*healers))+medics; }
                     town.Danger=Math.Min(95,Math.Max(5,town.Danger-Math.Min(3,wards)+Roll(pair.Key,111,7)-(town.Patrol && town.Watch>0?4:1)));
                 }
                 foreach(var c in area) Hazards(c,town,area);

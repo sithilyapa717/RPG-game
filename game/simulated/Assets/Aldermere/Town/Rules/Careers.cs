@@ -31,7 +31,7 @@ namespace Aldermere.Town
             {
                 if(Free(c))
                 {
-                    bool attended=Roll(c.Id,401,100)<80;
+                    bool attended=Roll(c.Id,401,100)<80 && (Everyday==null || c.StudyTime>=1500);
                     c.SchoolDays+=attended?22:4;
                     if(c.Noble && attended){ c.ExtraClasses+=4; c.SchoolDays+=4; }
                 }
@@ -80,6 +80,8 @@ namespace Aldermere.Town
             }
             if(Free(adult) && Free(c))
             {
+                if(Everyday!=null && c.StudyTime<600) return;
+                if(c.Inspired) { c.Training+=2; return; } // their mind is made up already
                 if(c.Trade!=adult.Job) c.Training/=2;
                 c.Trade=adult.Job; c.Mentor=adult.Id; c.Training++;
             }
@@ -89,10 +91,13 @@ namespace Aldermere.Town
         {
             Careers++;
             var teacher=Teacher(c);
-            string family=c.Trade??teacher?.Job;
+            string family=Useful(c,c.Trade??teacher?.Job);
             int preference=Math.Min(90,60+c.Training);
-            if(c.SchoolDays>=180) c.Job=c.School=="Sword"?"guard":"warden";
-            else if(c.Plot>0) c.Job=c.Trade=="herder"?"herder":"farmer";
+            var call=Resilient?Callings.LastOrDefault(x=>x.Closed==0 && x.Area==c.Area):null;
+            if(c.Inspired && c.Trade!=null) { c.Job=c.Trade; c.Mastery=Math.Max(c.Mastery,30+c.Intelligence/4+Math.Min(15,c.Training/4)); }
+            else if(call!=null && Roll(c.Id,969,100)<30+Math.Min(30,call.Months*5)) { c.Job=call.Trade; c.Mastery=Math.Max(c.Mastery,18); call.Taken++; Refilled++; }
+            else if(c.SchoolDays>=180) c.Job=c.School=="Sword"?"guard":"warden";
+            else if(c.Plot>0 && (family==null || family=="farmer" || family=="herder")) c.Job=c.Trade=="herder"?"herder":"farmer";
             else if(family!=null && family!="retired" && Roll(c.Id,402,100)<preference) c.Job=family;
             else c.Job=PriceIndex>=3?"farmer":(c.Skill>40?"smith":"labourer");
             if(c.Job==family) FamilyCareers++;

@@ -12,6 +12,27 @@ static class Program
     }
     static void Main(string[] args)
     {
+        if(args.FirstOrDefault()=="runa"){RunaProbe.Go(int.Parse(args[1]));return;}
+        if(args.FirstOrDefault()=="samelives"){LivesChecks.Same(args[1]);return;}
+        if(args.FirstOrDefault()=="drift"){var r=LivesChecks.Fresh(int.Parse(args[1])); int from=int.Parse(args[2])*365; for(int d=0;d<from;d++) r.Step(); DriftProbe.Go(r,r.Step,int.Parse(args[3])*365);return;}
+        if(args.FirstOrDefault()=="places_"){PlaceProbe.Go(int.Parse(args[1]),int.Parse(args[2]));return;}
+        if(args.FirstOrDefault()=="shock"){ShockChecks.Run(args[1],int.Parse(args[2]),int.Parse(args[3]),args.Length<5);return;}
+        if(args.FirstOrDefault()=="people"){ShockChecks.People(int.Parse(args[1]));return;}
+        if(args.FirstOrDefault()=="homes"){HomeProbe.Go();return;}
+        if(args.FirstOrDefault()=="indoors"){IndoorChecks.Go(int.Parse(args[1]),int.Parse(args[2]));return;}
+        if(args.FirstOrDefault()=="lives"){LivesChecks.Compare(args.Length>1?int.Parse(args[1]):3,args.Length>2);return;}
+        if(args.FirstOrDefault()=="livescost"){LivesProbe.Plan(args.Length>1?int.Parse(args[1]):6);return;}
+        if(args.FirstOrDefault()=="journey"){JourneyChecks.Run();return;}
+        if(args.FirstOrDefault()=="fair"){JourneyChecks.Fair();return;}
+        if(args.FirstOrDefault()=="houses"){HousingChecks.Run(args.Length>1?int.Parse(args[1]):1459,args.Length>2?int.Parse(args[2]):3);return;}
+        if(args.FirstOrDefault()=="saving"){HousingChecks.Saving(args.Length>1?int.Parse(args[1]):1459,args.Length>2?int.Parse(args[2]):25,args.Length>3?int.Parse(args[3]):12);return;}
+        if(args.FirstOrDefault()=="places"){SettlementChecks.Run(args.Length>1?int.Parse(args[1]):0,args.Length>2?int.Parse(args[2]):1);return;}
+        if(args.FirstOrDefault()=="whywalk"){WalkChecks.Why(args[1]);return;}
+        if(args.FirstOrDefault()=="drawdoor"){WalkChecks.Draw(args[1],args[2]);return;}
+        if(args.FirstOrDefault()=="lively"){WalkChecks.Streets(args[1]);return;}
+        if(args.FirstOrDefault()=="jobs"){WalkChecks.Jobs(args.Skip(1).ToArray());return;}
+        if(args.FirstOrDefault()=="walls"){bool city=args.Length<3;WalkChecks.Run(city?0:int.Parse(args[1]),city?1:int.Parse(args[2]),city);return;}
+        if(args.FirstOrDefault()=="leaps"){WalkChecks.Leaps(args.Skip(1).ToArray());return;}
         if(args.FirstOrDefault()=="feet"){PedestrianChecks.Run();return;}
         if(args.FirstOrDefault()=="street"){NetworkChecks.Street();return;}
         if(args.FirstOrDefault()=="years"){NetworkChecks.Years(int.Parse(args[1]),args.Length>2?int.Parse(args[2]):10);return;}

@@ -38,11 +38,17 @@ namespace Aldermere.Land.Editing
             }
         }
         public static bool IsOpen(int x, int z) => SceneManager.GetSceneByPath(LandWorld.ScenePath(x, z)).isLoaded;
-        public static void OpenPiece(int x, int z) { if (!IsOpen(x, z) && File.Exists(LandWorld.ScenePath(x, z))) EditorSceneManager.OpenScene(LandWorld.ScenePath(x, z), OpenSceneMode.Additive); }
+        public static void OpenPiece(int x, int z) { if (!IsOpen(x, z) && File.Exists(LandWorld.ScenePath(x, z))) EditorSceneManager.OpenScene(LandWorld.ScenePath(x, z), OpenSceneMode.Additive); foreach (var p in Buildings(x, z)) if (!SceneManager.GetSceneByPath(p).isLoaded) EditorSceneManager.OpenScene(p, OpenSceneMode.Additive); }
+        // The settlements, bridges and ruins standing on a piece.
+        static System.Collections.Generic.IEnumerable<string> Buildings(int x, int z)
+        {
+            var list = Resources.Load<TextAsset>("EstateScenes"); if (list == null) yield break; var plain = System.Globalization.CultureInfo.InvariantCulture; foreach (var line in list.text.Split('\n')) { var f = line.Trim().Split(','); if (f.Length == 4 && Mathf.FloorToInt((float.Parse(f[1], plain) + LandMap.Width / 2) / LandMap.Piece) == x && Mathf.FloorToInt((float.Parse(f[2], plain) + LandMap.Height / 2) / LandMap.Piece) == z) yield return LandWorld.PlaceFolder + f[0] + ".unity"; }
+        }
         public static void ClosePiece(int x, int z)
         {
             var s = SceneManager.GetSceneByPath(LandWorld.ScenePath(x, z)); if (!s.isLoaded || !EditorSceneManager.SaveModifiedScenesIfUserWantsTo(new[] { s })) return;
-            AssetDatabase.SaveAssets(); UpdateDistant(); EditorSceneManager.CloseScene(s, true);
+            var standing = new System.Collections.Generic.List<Scene>(); foreach (var p in Buildings(x, z)) { var b = SceneManager.GetSceneByPath(p); if (b.isLoaded) standing.Add(b); } if (standing.Count > 0 && !EditorSceneManager.SaveModifiedScenesIfUserWantsTo(standing.ToArray())) return;
+            AssetDatabase.SaveAssets(); UpdateDistant(); EditorSceneManager.CloseScene(s, true); foreach (var b in standing) EditorSceneManager.CloseScene(b, true);
         }
         public static void CloseAll() { for (int z = 0; z < LandMap.Down; z++) for (int x = 0; x < LandMap.Across; x++) ClosePiece(x, z); }
         public static void Look(Vector2 at, float size) { var v = SceneView.lastActiveSceneView; var w = World; if (v == null || w == null) return; var p = new Vector3(at.x, 0, at.y); p.y = w.Map.Ground(p); v.LookAt(p, Quaternion.Euler(28, 0, 0), size, false, true); }
@@ -62,7 +68,7 @@ namespace Aldermere.Land.Editing
         {
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes); var have = new System.Collections.Generic.HashSet<string>(); foreach (var s in list) have.Add(s.path);
             void Add(string p) { if (File.Exists(p) && have.Add(p)) list.Add(new EditorBuildSettingsScene(p, true)); }
-            Add("Assets/Scenes/Land.unity"); for (int z = 0; z < LandMap.Down; z++) for (int x = 0; x < LandMap.Across; x++) Add(LandWorld.ScenePath(x, z)); EditorBuildSettings.scenes = list.ToArray();
+            Add("Assets/Scenes/Land.unity"); for (int z = 0; z < LandMap.Down; z++) for (int x = 0; x < LandMap.Across; x++) Add(LandWorld.ScenePath(x, z)); foreach (var p in Directory.GetFiles(LandWorld.PlaceFolder, "*.unity")) Add(p.Replace('\\', '/')); EditorBuildSettings.scenes = list.ToArray();
         }
     }
 }

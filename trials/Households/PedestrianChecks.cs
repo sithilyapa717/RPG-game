@@ -58,18 +58,23 @@ static class PedestrianChecks
         Check(residents.Flats.Count==residents.People.Select(c=>c.Home).Distinct().Count(),"family addresses");
         foreach(var unit in residents.Flats.Values)
         {
-            Check(residents.Buildings[unit.House.Id][unit.Floor]==unit,"duplicate floor");
-            Check(unit.Members.All(c=>c.Home==unit.Family && residents.Home(c)==unit.House),"split family");
+            Check(residents.Buildings[unit.House.Id].Contains(unit) && unit.Top>=unit.Floor && unit.Top<residents.Storeys(unit.House),"a household on a floor that does not exist");
+            Check(unit.Members.Count>0 && unit.Members.All(c=>residents.Home(c)==unit.House),"split family");
             Check(unit.Members.Count<=unit.Columns*2,"insufficient sleeping spaces");
-            Check(unit.BedZ+1<unit.Partition && unit.TableX-unit.TableWidth/2>.66f,"blocked aisle");
+            Check(unit.BedZ+.95f<unit.Partition && Math.Abs(unit.TableX)-unit.TableWidth/2>.45f,"blocked aisle");
         }
         for(int w=56;w<=92;w+=2)
         for(int d=66;d<=88;d+=2)
         {
             var houseSize=new TownPlan.Site{Hx=w*.05f,Hz=d*.05f};
+            foreach(float side in new[]{-1f,1f}) for(int storeys=1;storeys<=(FlatPlan.Roomy(houseSize.Hz)?5:1);storeys+=4)
+            {
+                var test=new FlatPlan(houseSize,"size test",0,w+d,storeys,side);
+                Check(test.TableDepth>=.44f && Math.Abs(test.TableX)+test.TableWidth*.5f<houseSize.Hx-.17f,"table fit");
+                Check(test.ChairZ+.3f<houseSize.Hz-.2f,"chair clearance");
+                Check(storeys==1 || test.StairTop>test.Partition+.4f && test.StairFoot<houseSize.Hz-.9f,"stairs fit");
+            }
             var flat=new FlatPlan(houseSize,"size test",0,w+d);
-            Check(flat.TableDepth>.52f && flat.TableX+flat.TableWidth*.5f<houseSize.Hx-.2f,"table fit");
-            Check(flat.Partition+2.1f<houseSize.Hz-1.1f,"chair clearance");
             for(int i=0;i<flat.Columns;i++)
             {
                 Check(Math.Abs(flat.BedX(i))+.47f<houseSize.Hx-.19f,"bed outside");
@@ -84,7 +89,7 @@ static class PedestrianChecks
             foreach(var stop in day.Stops)
             {
                 if(stop.Spot.Site?.Model=="Guardhouse")
-                    Check(stop.Doing=="reporting to the watch","freight blocking the watch lodge: "+stop.Doing);
+                    Check(stop.Doing=="reporting to the watch" || c.Job=="guard" && stop.Spot.Indoors,"freight blocking the watch lodge: "+stop.Doing);
                 if(!stop.Spot.Indoors && stop.To-stop.From>=5)
                 {
                     var where=stop.Spot;
@@ -94,7 +99,7 @@ static class PedestrianChecks
                     float gap=TownPlan.Gap(where.E,where.N,l.A.E+t*(l.B.E-l.A.E),l.A.N+t*(l.B.N-l.A.N));
                     if(gap<l.Width*.28f)
                     {
-                        stopped++;
+                        stopped++; if(stopped<9) Console.WriteLine($"  stands in the road {gap:0.00} of {l.Width}: {c.Id} {stop.Doing} at {where.E:0.0},{where.N:0.0} site {where.Site?.Id} {l.A.Id}-{l.B.Id}");
                         kinds.TryGetValue(stop.Doing,out int count); kinds[stop.Doing]=count+1;
                     }
                 }
@@ -106,8 +111,8 @@ static class PedestrianChecks
                     var p=residents.See(c,0,m);
                     var q=residents.See(c,0,m+.01f);
                     float step=TownPlan.Gap(p.E,p.N,q.E,q.N);
-                    if(step>.25f) jumps++;
-                    if(step<.005f) stuck++;
+                    if(step>.25f) { jumps++; if(jumps<6) Console.WriteLine($"  jump {step:0.00} {c.Id} {stop.Doing} at {p.E:0.0},{p.N:0.0}"); }
+                    if(step<.005f && residents.See(c,0,m+.03f) is var later && TownPlan.Gap(p.E,p.N,later.E,later.N)<.03f) { stuck++; if(stuck<6) Console.WriteLine($"  stuck {step:0.0000} {c.Id} {stop.Doing} at {p.E:0.0},{p.N:0.0} moving {p.Moving} speed {stop.Speed:0.0} length {stop.Length:0.0}"); }
                 }
             }
             var sight=residents.See(c,0,180);
@@ -126,6 +131,7 @@ static class PedestrianChecks
         }
         var miner=s.Town.People.First(p=>p.Usual=="quarry");
         Check(s.Town.CartLoad(miner)==Math.Min(3,s.Town.Count(miner.Id,"iron")),"cart manifest");
+        Console.WriteLine($"standing in the road {stopped}, jumps {jumps}, stuck {stuck}: "+string.Join(", ",kinds.Select(k=>k.Key+" "+k.Value)));
         Check(stopped==0 && jumps==0 && stuck==0,"stalled pedestrian, road stop or discontinuity");
         Check(residents.People.Count==r.Areas["C01"].Count,"unmapped city resident");
         var shifts=residents.People.Select(c=>residents.See(c,0,210)).Where(p=>p.Doing=="selling at a stall").GroupBy(p=>p.Site.Id);

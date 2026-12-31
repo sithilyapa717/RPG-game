@@ -37,7 +37,7 @@ namespace Aldermere.Town
             int plots=Areas[area].Count(x=>x.Death==0 && x.Job=="farmer" && x.Age>=18 && x.Age<70);
             if(plots==0) return;
             var plan=new FloodPlan{Area=area,Lost=(plots*percent+99)/100,Start=Days,End=Days+90};
-            Floods.Add(area,plan); Plans.Add(plan);
+            Floods.Add(area,plan); Plans.Add(plan); FloodHouses(area,percent);
             if(Haul?.Network==true && percent>=25 && Haul.Roads.ContainsKey(area))
                 Haul.CloseRoad(area,1440+percent*12);
             Tell("Flood in "+area+". Farmers are checking their fields.");

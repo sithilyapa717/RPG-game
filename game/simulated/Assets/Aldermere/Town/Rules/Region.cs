@@ -50,11 +50,16 @@ namespace Aldermere.Town
                 if(a!=null && b!=null && a!=b && a.Home==b.Home && a.Partner==null && b.Partner==null)
                 { a.Partner=b.Id; b.Partner=a.Id; }
             }
+            Healers();
             OpenMarkets();
+            SurveyHousing(directory);
+            Remember(); Wake();
         }
         public void Die(Citizen c,string cause="age",Citizen killer=null)
         {
             if(c.Death!=0) return;
+            // Whoever falls during the day lies where they fell and is mourned in the evening.
+            if(inDay && Everyday!=null) { if(c.Struck==0) { c.Struck=Days+1; c.StruckCause=cause; c.StruckBy=killer?.Id; } return; }
             c.Death=Days+1; c.Health=0; Deaths++;
             c.Coins+=c.Savings; c.Savings=0;
             PassFarm(c);
@@ -73,6 +78,7 @@ namespace Aldermere.Town
             }
             Treasury+=c.Coins; c.Coins=0;
             Loss(c,cause,killer);
+            Mourn(c);
             Tell(c.Name+" died from "+cause+". Living heirs "+heirs.Count);
         }
         // Sample the opening population across waiting, pregnancy and recovery.
@@ -120,15 +126,17 @@ namespace Aldermere.Town
             if(a.Debt+b.Debt>0 || a.GriefUntil>Days || b.GriefUntil>Days) wait+=600;
             if(PriceIndex>=4) wait+=1200;
             if(a.Plot!=0 || b.Plot!=0) wait-=180;
-            return wait;
+            return Math.Max(240,wait-Room(a.Area));
         }
 
-        public void Step()
+        public void Step() { Everyday?.Finish(); Routine.Still(Pass); Everyday?.Dawn(); }
+        void Pass()
         {
             Days++;
             PlanDay();
             DistrictDay();
             WorkshopDay();
+            HousingDay();
             int n=List.Count;
             for(int i=0;i<n;i++)
             {
@@ -150,8 +158,10 @@ namespace Aldermere.Town
                 if(c.Betrothed!=null && c.Wedding<=Days) Wedding(c);
                 if(c.Death==0) Family(c);
             }
+            SetOff();
             Economy();
+            SetOff();
         }
-        public long Money()=>List.Sum(x=>(long)x.Coins+x.Savings)+Treasury+SchoolFund+ForeignCoins;
+        public long Money()=>List.Sum(x=>(long)x.Coins+x.Savings)+Treasury+SchoolFund+ForeignCoins+BuildingFund;
     }
 }

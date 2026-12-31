@@ -18,7 +18,7 @@ namespace Aldermere.Land
             if(dt<=0 || motion.magnitude>dt*5 || Vector3.Dot(motion,delta/distance)<1.95f*dt) return;
             Bumps++;
             React(a,b,now); React(b,a,now);
-            if(a==Chosen || b==Chosen || a.Distance<5) Say(a.Name+" and "+b.Name+" bumped shoulders. "+a.Response);
+            if(!Adventure.Busy && (a==Chosen || b==Chosen || a.Distance<5)) Say(a.Name+" and "+b.Name+" bumped shoulders. "+a.Response);
         }
         static void React(Figure a,Figure b,double now)
         {

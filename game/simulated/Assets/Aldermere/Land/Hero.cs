@@ -17,14 +17,23 @@ namespace Aldermere.Land
         /// <summary>Set while the camera watches somebody else.</summary>
         public Transform Watching { get; set; }
         public bool Here => view != null && view.enabled && !view.flying;
-        CharacterController body; float fall, shown; Vector3 last; Renderer[] looks; bool visible = true;
+        /// <summary>Set while a conversation is open or you are down: the keys do not move you.</summary>
+        public static bool Held; public float Slow { get; set; } = 1;
+        /// <summary>The floor you stand on below ground, or not a number in the open.</summary>
+        public float Deep { get; set; } = float.NaN; public bool Under => !float.IsNaN(Deep);
+        Vector3 push; float dashing, dashSpeed; Vector3 dashWay;
+        public void Dash(float speed, float seconds) { var k = Keyboard.current; var way = Vector3.zero; if (k != null) { if (k.wKey.isPressed) way.z++; if (k.sKey.isPressed) way.z--; if (k.dKey.isPressed) way.x++; if (k.aKey.isPressed) way.x--; } if (way == Vector3.zero) way.z = -1; dashWay = Quaternion.Euler(0, Yaw, 0) * way.normalized; dashSpeed = speed; dashing = seconds; }
+        public void Shove(Vector3 by) => push = by;
+        public void Face(float yaw) => transform.rotation = Quaternion.Euler(0, yaw, 0);
+        bool eyes; CharacterController body; float fall, shown; Vector3 last; Renderer[] looks; bool visible = true;
 
         void Awake() { body = GetComponent<CharacterController>(); looks = rig.GetComponentsInChildren<Renderer>(true); shown = distance; last = transform.position; rig.Take(Hold.Nothing); }
         public void Put(Vector3 feet, float yaw, float pitch)
         {
             if (body == null) Awake(); body.enabled = false; transform.SetPositionAndRotation(feet, Quaternion.Euler(0, yaw, 0)); body.enabled = true; fall = 0; last = feet; Yaw = yaw; Pitch = Mathf.Clamp(pitch, -35, 75); Watching = null; Follow(true);
         }
-        void Show(bool on) { if (visible == on) return; visible = on; foreach (var r in looks) r.enabled = on; }
+        // Whatever you carry comes and goes with you.
+        void Show(bool on) { if (visible == on && (on || Time.frameCount % 20 != 0)) return; visible = on; foreach (var r in rig.GetComponentsInChildren<Renderer>(true)) r.enabled = on; }
 
         void Update()
         {
@@ -32,22 +41,24 @@ namespace Aldermere.Land
             if (!Here) { body.enabled = false; if (view != null && !view.enabled) Show(false); return; }
             if (!body.enabled) { body.enabled = true; last = transform.position; }
             var k = Keyboard.current; var m = Mouse.current; float dt = Mathf.Min(Time.deltaTime, 0.05f); var go = Vector3.zero;
-            if (m != null)
+            if (m != null && !Held)
             {
                 if (m.rightButton.isPressed) { var d = m.delta.ReadValue() * .12f; Yaw += d.x; Pitch = Mathf.Clamp(Pitch - d.y, -35, 75); }
                 float wheel = m.scroll.ReadValue().y; if (wheel != 0 && !TownHud.Over) distance = Mathf.Clamp(distance * (wheel > 0 ? .88f : 1.14f), 1.6f, 16);
             }
+            if (Held) { if (Adventure.Current != null && Adventure.Current.You != null && Adventure.Current.You.Down > 0) return; k = null; }
             if (k != null)
             {
                 if (k.wKey.isPressed || k.upArrowKey.isPressed) go.z++; if (k.sKey.isPressed || k.downArrowKey.isPressed) go.z--; if (k.dKey.isPressed || k.rightArrowKey.isPressed) go.x++; if (k.aKey.isPressed || k.leftArrowKey.isPressed) go.x--;
                 if (go != Vector3.zero) Watching = null;
             }
-            Move(world, Quaternion.Euler(0, Yaw, 0) * Vector3.ClampMagnitude(go, 1) * (k != null && k.leftShiftKey.isPressed ? run : walk), k != null && k.spaceKey.wasPressedThisFrame, dt);
+            Move(world, Quaternion.Euler(0, Yaw, 0) * Vector3.ClampMagnitude(go, 1) * (k != null && k.leftShiftKey.isPressed ? run : walk) * Slow, k != null && k.spaceKey.wasPressedThisFrame, dt);
         }
 
         public void Move(LandWorld world, Vector3 pace, bool leap, float dt)
         {
-            float ground = world.Ground(transform.position); bool solid = world.Detailed(transform.position);
+            if (dashing > 0) { dashing -= dt; pace = dashWay * dashSpeed; } if (push != Vector3.zero) { pace += push; push = Vector3.MoveTowards(push, Vector3.zero, dt * 16); }
+            float ground = Under ? Deep : world.Ground(transform.position); bool solid = Under || world.Detailed(transform.position);
             // Until the detailed ground has loaded, stand on the known height instead of falling through.
             if (!solid) { var p = transform.position + pace * dt; p.y = world.Ground(p); body.enabled = false; transform.position = p; body.enabled = true; fall = 0; }
             else
@@ -65,8 +76,10 @@ namespace Aldermere.Land
         {
             if (view == null) return; Vector3 from = (Watching != null ? Watching.position : transform.position) + Vector3.up * shoulder; var look = Quaternion.Euler(Pitch, Yaw, 0); float room = distance;
             if (Physics.SphereCast(from, 0.22f, look * Vector3.back, out var hit, distance, ~(1 << 2), QueryTriggerInteraction.Ignore)) room = Mathf.Max(0.05f, hit.distance);
+            // In a small room there is no space behind you, so you see it with your own eyes.
+            if (Watching == null) { eyes = room < (eyes ? 1.9f : 1.45f); if (eyes) room = 0.05f; } else eyes = false;
             shown = now || room < shown ? room : Mathf.Lerp(shown, room, 1 - Mathf.Exp(-6 * Time.unscaledDeltaTime));
-            var at = from + look * Vector3.back * shown; var world = LandWorld.Current; if (world != null && world.Map != null) at.y = Mathf.Max(at.y, world.Ground(at) + 0.25f);
+            var at = from + look * Vector3.back * shown; var world = LandWorld.Current; if (world != null && world.Map != null) at.y = Mathf.Max(at.y, (Under ? Deep : world.Ground(at)) + 0.25f);
             view.transform.SetPositionAndRotation(at, look); Show(Watching != null || shown > 0.75f);
         }
     }

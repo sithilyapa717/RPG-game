@@ -8,7 +8,7 @@ using Gap = Aldermere.Town.Editing.Kit.Gap;
 namespace Aldermere.Town.Editing
 {
     // Placeholder models for the town, drawn in the same style as the first market models. Front doors face +z.
-    public static class TownModels
+    public static partial class TownModels
     {
         public sealed class Leaf { public Vector3 Hinge; public float Wide, High, Swing; public int Colour; } // one swinging door
         public sealed class Model { public Kit Kit = new Kit(); public List<Leaf> Doors = new List<Leaf>(); public Vector2 Room; public float Floor; public List<Vector3> Lamps = new List<Vector3>(); }
@@ -17,6 +17,8 @@ namespace Aldermere.Town.Editing
         public static readonly Dictionary<string, Func<Model>> All = new Dictionary<string, Func<Model>>();
         static void Add(string name, Action<Model, Kit> draw) => All[name] = () => { var m = new Model(); draw(m, m.Kit); return m; };
 
+        /// <summary>Everything drawn for the places outside the city.</summary>
+        public static readonly List<string> EstateNames = new List<string>();
         static TownModels()
         {
             // ---------- ordinary homes: six shapes in three colour schemes ----------
@@ -153,6 +155,7 @@ namespace Aldermere.Town.Editing
             // ---------- things people carry ----------
             Add("carry:crate", (m, k) => k.Crate(0, -0.2f, 0, 0.42f)); Add("carry:hammer", (m, k) => { k.Box(0, 0, 0.16f, 0.04f, 0.04f, 0.46f, K.Wood); k.Box(0, 0, 0.38f, 0.1f, 0.24f, 0.1f, K.Iron); }); Add("carry:broom", (m, k) => { k.Box(0, -0.1f, 0.05f, 0.035f, 1.5f, 0.035f, K.Wood); k.Box(0, -0.88f, 0.05f, 0.28f, 0.26f, 0.1f, K.Straw, null, 0.5f); });
             Add("carry:spear", (m, k) => { k.Box(0, 0.25f, 0, 0.04f, 2.1f, 0.04f, K.Wood); k.Tube(0, 1.42f, 0, 0.06f, 0.3f, K.Silver, 4, 0); }); Add("carry:bucket", (m, k) => { k.Tube(0, -0.26f, 0, 0.12f, 0.26f, K.Oak, 8, 0.16f); k.Box(0, -0.06f, 0, 0.02f, 0.16f, 0.02f, K.Iron); }); Add("carry:shield", (m, k) => { k.Tube(0, 0, 0, 0.36f, 0.06f, K.Oak, 10, -1, Quaternion.Euler(90, 0, 0)); k.Tube(0, 0, 0, 0.38f, 0.03f, K.Iron, 10, -1, Quaternion.Euler(90, 0, 0)); k.Ball(0, 0, 0.05f, 0.18f, 0.18f, 0.12f, K.Steel); });
+            var before = new HashSet<string>(All.Keys); Estate(); foreach (var n in All.Keys) if (!before.Contains(n)) EstateNames.Add(n);
         }
 
         // ---------- shared shapes ----------
@@ -166,9 +169,9 @@ namespace Aldermere.Town.Editing
         // A house nobody can enter yet: ridge along the street.
         static void Closed(Kit k, float hx, float hz, float height, float rise, int wall, int roof, int shutter, float upper = 0, int frame = K.Timber, float door = 1.05f)
         {
-            k.Plinth(hx, hz); float top = height; k.Wall(0, height / 2 + 0.1f, 0, hx * 2, height, hz * 2, wall); float dx = door > 1.6f ? 0 : -hx * 0.45f;
+            k.Plinth(hx, hz); float top = height; k.Wall(0, height / 2 + 0.1f, 0, hx * 2, height, hz * 2, wall); const float dx = 0; // people walk in through the middle
             var hole = new Gap(dx, 0, 2.4f, door + 0.5f); using (k.In(new Vector3(0, 0, hz))) k.Frame(hx * 2, 0.16f, height + 0.1f, frame, 1.7f, true, hole); using (k.In(new Vector3(0, 0, -hz), 180)) k.Frame(hx * 2, 0.16f, height + 0.1f, frame); foreach (int s in new[] { -1, 1 }) using (k.In(new Vector3(s * hx, 0, 0), 90 * s)) { k.Frame(hz * 2, 0.16f, height + 0.1f, frame); k.Window(hz * 0.4f, 1.55f, 0.02f, 0.7f, 0.85f, frame, -1); }
-            k.Door(dx, hz + 0.04f, door, Mathf.Min(height - 0.4f, door > 1.6f ? 2.7f : 2.05f), shutter < 0 ? K.Brown : shutter, frame); k.Step(dx, hz + 0.1f, door + 0.7f); if (door <= 1.6f) k.Window(hx * 0.42f, 1.55f, hz + 0.02f, 0.95f, 0.95f, frame, shutter); else foreach (int s in new[] { -1, 1 }) k.Window(s * hx * 0.62f, 1.75f, hz + 0.02f, 1, 1.2f, frame, shutter);
+            k.Door(dx, hz + 0.04f, door, Mathf.Min(height - 0.4f, door > 1.6f ? 2.7f : 2.05f), shutter < 0 ? K.Brown : shutter, frame); k.Step(dx, hz + 0.1f, door + 0.7f); if (door <= 1.6f) foreach (int s in new[] { -1, 1 }) k.Window(s * hx * 0.6f, 1.55f, hz + 0.02f, hx < 3 ? 0.7f : 0.9f, 0.95f, frame, hx < 3.4f ? -1 : shutter); else foreach (int s in new[] { -1, 1 }) k.Window(s * hx * 0.62f, 1.75f, hz + 0.02f, 1, 1.2f, frame, shutter);
             float ox = hx, oz = hz; if (upper > 0)
             {
                 ox += 0.22f; oz += 0.32f; k.Wall(0, height + 0.1f + upper / 2, 0, ox * 2, upper, oz * 2, wall); for (int i = 0; i < 6; i++) k.Box(-hx + hx * 2 * (i + 0.5f) / 6, height + 0.02f, hz + 0.2f, 0.16f, 0.16f, 0.5f, frame);
@@ -181,10 +184,10 @@ namespace Aldermere.Town.Editing
         // The same house with its gable end to the street.
         static void Turned(Kit k, float hx, float hz, float height, float rise, int wall, int roof, int shutter, float upper = 0, int frame = K.Timber, float door = 1.05f, bool entrance = true)
         {
-            k.Plinth(hx, hz); float full = height + upper; k.Wall(0, full / 2 + 0.1f, 0, hx * 2, full, hz * 2, wall); foreach (int s in new[] { 0, 1 }) using (k.In(new Vector3(0, 0, s == 0 ? hz : -hz), s * 180)) { k.Frame(hx * 2, 0.16f, height + 0.1f, frame, 1.7f, true, new Gap(-hx * 0.35f, 0, 2.4f, 1.5f)); if (upper > 0) k.Frame(hx * 2, height + 0.1f, full + 0.1f, frame); }
+            k.Plinth(hx, hz); float full = height + upper; k.Wall(0, full / 2 + 0.1f, 0, hx * 2, full, hz * 2, wall); foreach (int s in new[] { 0, 1 }) using (k.In(new Vector3(0, 0, s == 0 ? hz : -hz), s * 180)) { k.Frame(hx * 2, 0.16f, height + 0.1f, frame, 1.7f, true, new Gap(0, 0, 2.4f, 1.5f)); if (upper > 0) k.Frame(hx * 2, height + 0.1f, full + 0.1f, frame); }
             foreach (int s in new[] { -1, 1 }) using (k.In(new Vector3(s * hx, 0, 0), 90 * s)) { k.Frame(hz * 2, 0.16f, height + 0.1f, frame, 2); if (upper > 0) k.Frame(hz * 2, height + 0.1f, full + 0.1f, frame, 2); int n = Mathf.Max(1, Mathf.RoundToInt(hz / 2)); for (int i = 0; i < n; i++) { float x = (i + 0.5f) / n * hz * 2 - hz; k.Window(x, height > 5 ? 3.2f : 1.55f, 0.02f, height > 5 ? 0.9f : 0.7f, height > 5 ? 2.6f : 0.85f, frame, -1); if (upper > 0) k.Window(x, height + upper * 0.55f, 0.02f, 0.65f, 0.8f, frame, -1); } }
-            if (entrance) { k.Door(door > 1.6f ? 0 : -hx * 0.35f, hz + 0.04f, door, Mathf.Min(height - 0.4f, 2.05f), shutter < 0 ? K.Brown : shutter, frame); k.Step(door > 1.6f ? 0 : -hx * 0.35f, hz + 0.1f, door + 0.7f); }
-            k.Window(hx * 0.45f, 1.55f, hz + 0.02f, 0.85f, 0.95f, frame, hx < 3 ? -1 : shutter); if (upper > 0) k.Window(0, height + upper * 0.55f, hz + 0.02f, 0.95f, 0.95f, frame, shutter); if (rise > 2.2f) k.Window(0, full + rise * 0.3f, hz + 0.06f, 0.55f, 0.6f, frame, -1);
+            if (entrance) { k.Door(0, hz + 0.04f, door, Mathf.Min(height - 0.4f, 2.05f), shutter < 0 ? K.Brown : shutter, frame); k.Step(0, hz + 0.1f, door + 0.7f); }
+            foreach (int s in new[] { -1, 1 }) k.Window(s * hx * 0.63f, 1.55f, hz + 0.02f, hx < 3 ? 0.65f : 0.8f, 0.95f, frame, hx < 3.6f ? -1 : shutter); if (upper > 0) k.Window(0, height + upper * 0.55f, hz + 0.02f, 0.95f, 0.95f, frame, shutter); if (rise > 2.2f) k.Window(0, full + rise * 0.3f, hz + 0.06f, 0.55f, 0.6f, frame, -1);
             using (k.In(Vector3.zero, 90)) k.Roof(hz, hx, full + 0.1f, rise, roof, wall, frame, 0.45f, roof == K.Clay ? K.Tile : roof == K.Slate ? K.Navy : roof == K.Oak ? K.Wood : roof == K.Navy ? K.Slate : -1);
         }
         // A real room: doorway, floor, thick walls and usually a shop window you can look through.

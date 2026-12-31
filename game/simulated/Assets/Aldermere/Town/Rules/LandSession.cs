@@ -6,6 +6,10 @@ namespace Aldermere.Town
         public World Town;
         public float X,Y,Z,Yaw,Pitch;
         long remainder;
+        /// Trials wait for every plan, so they never depend on how fast the computer is. The game goes on and lets everybody catch up a moment later.
+        [Rebuilt] public bool Waits;
+        /// Lets everybody of the estate live their whole day, wherever the player is.
+        public void Wake(System.Collections.Generic.IEnumerable<TownPlan> plans) { Town.EstateRegion.Everyday?.Close(); new Lives(Town.EstateRegion,plans); }
         public double Second => remainder/1000000d;
 
         public LandSession(string folder,int seed)
@@ -27,13 +31,16 @@ namespace Aldermere.Town
             while(minutes>0)
             {
                 int part=TripMinutes==0 ? minutes : Math.Min(minutes,NextStop()-Town.Now);
+                if(You!=null) part=Math.Min(part,You.Due-Town.Now);
                 if(part<=0) throw new InvalidOperationException("Freight schedule is behind the clock");
                 Town.Advance(part); minutes-=part;
+                Town.EstateRegion.Everyday?.Until(Town.Now%World.Day,Waits);
                 if(Network) Arrivals();
                 if(TripMinutes>0 && Town.Now==NextEvent)
                 {
                     if(Network) Exchange(); else MarketEvent();
                 }
+                if(You!=null && Town.Now>=You.Due) YouTick();
             }
         }
         public void Save(string file) => World.WriteState(file,this);

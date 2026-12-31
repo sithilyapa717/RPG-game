@@ -7,7 +7,7 @@ namespace Aldermere.Town
     {
         // Timed reservations belong to the day, not to the camera or the rig pool.
         readonly Dictionary<(int,int),List<Stop>> occupied=new Dictionary<(int,int),List<Stop>>();
-        int plannedDay=-1, cursor;
+        int plannedDay=-1, cursor, shortcuts, fullStops;
         static int Cell(float p)=>(int)Math.Floor(p);
         bool Free(TownPlan.Spot p,float start,float end)
         {
@@ -24,15 +24,17 @@ namespace Aldermere.Town
             }
             return true;
         }
+        // Rooms have space for everybody, except the inn whose chairs you can count.
+        static bool Shared(Stop s)=>!s.Spot.Indoors || s.Spot.Site?.Id=="place:inn";
         void Book(Stop s)
         {
-            if(s.Spot.Indoors && s.Spot.Site?.Id!="place:inn") return;
+            if(!Shared(s)) return;
             var key=(Cell(s.Spot.E),Cell(s.Spot.N));
             if(!occupied.TryGetValue(key,out var list)) occupied[key]=list=new List<Stop>();
             list.Add(s);
         }
-        public int Shortcuts {get;private set;}
-        public int FullStops {get;private set;}
+        public int Shortcuts=>shortcuts;
+        public int FullStops=>fullStops;
 
         // A bout starts and ends at the reserved spot. Position depends on
         // world time alone, so a child keeps playing outside the camera view.
@@ -56,7 +58,7 @@ namespace Aldermere.Town
             for(float step=.32f;step<reach+.32f;step+=.32f)
             {
                 float e=sight.E+dx*step,n=sight.N+dz*step;
-                if(!streets.Clear(e,n,null)){reach=step-.32f;break;}
+                if(!streets.Clear(e,n,null) || !streets.Map.Line(sight.E+dx*(step-.32f),sight.N+dz*(step-.32f),e,n)){reach=step-.32f;break;}
             }
             if(reach<.3f) return;
             float phase=t/.78f;
@@ -70,10 +72,15 @@ namespace Aldermere.Town
             bool load,float speed,uint seed,TownPlan.Spot home)
         {
             var site=destination.Site;
+            if(Swift)
+            {
+                float far=1.28f*TownPlan.Gap(last.Spot.E,last.Spot.N,destination.E,destination.N),there=last.To+far/speed;
+                return new Stop{Spot=destination,Speed=speed,From=there,To=there+minutes,Act=act,Doing=doing,Length=far,Load=load};
+            }
             // Open yards aren't extra rooms. Unstaffed benches and shop counters
             // cannot accept an unlimited number of apprentices or customers.
             if(destination.Indoors && site!=null &&
-               (site.Model=="Workshop" || site.Model=="Stable" || site.Model=="WeavingShed" || site.Model=="OpenForge"))
+               TownPlan.OpenSided(site.Model))
                 destination=site.At((seed%2==0?-1:1)*(1.25f+seed%300*.01f),site.Hz+1.25f);
             for(int attempt=0; ;attempt++)
             {
@@ -83,7 +90,7 @@ namespace Aldermere.Town
                     bool seat=act==Act.Sit && site?.Role=="bench";
                     if(attempt>26 || seat && attempt>3)
                     {
-                        FullStops++;
+                        System.Threading.Interlocked.Increment(ref fullStops);
                         spot=home;
                         if(act==Act.Sit) doing=doing=="eating at midday"?"eating at midday":"resting at home";
                         else if(act==Act.Carry) doing="sorting supplies at home while the yard clears";
@@ -112,12 +119,12 @@ namespace Aldermere.Town
                 float width=load?.35f:((int)(seed%199)-99)*.012f;
                 var way=Footpaths.Lane(path,width);
                 streets.Wander(way,seed,load);
+                if(!streets.Clean(way,last.Spot,spot) && attempt<=26) continue;
                 float length=TownPlan.Length(way), arrive=last.To+length/speed;
                 if((!spot.Indoors || spot.Site?.Id=="place:inn") && !Free(spot,arrive,arrive+minutes)) continue;
-                if(shortcut) Shortcuts++;
+                if(shortcut) System.Threading.Interlocked.Increment(ref shortcuts);
                 var stop=new Stop{Spot=spot,Speed=speed,From=arrive,To=arrive+minutes,Act=act,
                     Doing=doing,Way=way,Length=length,Load=load};
-                Book(stop);
                 return stop;
             }
         }

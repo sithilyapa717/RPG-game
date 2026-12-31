@@ -24,16 +24,40 @@ namespace Aldermere.Town
             return h;
         }
         static float Offset(uint bits) => (bits%10001-5000f)/5000;
-        public MapResident(string id,string name,string area,string home,string activity,int minute,bool small,bool hungry,string job=null)
+        public MapResident(string id,string name,string area,string home,string activity,float minute,bool small,bool hungry,string job=null,float radius=180,bool stay=false)
         {
             Home=home; Job=job; Detailed=job==null; Id=id; Name=name; Area=area; Small=small; Hungry=hungry;
             uint h=Hash(home), who=Hash(id), work=Hash(id+"work");
             int begin=420+(int)(who%120), end=960+(int)(who%150);
-            float blend=Math.Max(0,Math.Min(1,Math.Min(minute-begin,end-minute)/40f));
-            if(small) blend*=.2f;
             float x=.60f*Offset(h)+.04f*Offset(who), z=.60f*Offset(h>>16)+.04f*Offset(who>>16);
-            X=x+blend*(.65f*Offset(work)-x); Z=z+blend*(.65f*Offset(work>>16)-z);
-            Action=activity;
+            X=x; Z=z; Action=activity;
+            if(stay || minute<=begin || minute>=end) return;
+            // Each hamlet has a shared gathering point and work areas. Exact surveyed
+            // streets are only available in Aldermere. Scale walking time with metres.
+            float wx=.65f*Offset(work), wz=.65f*Offset(work>>16);
+            if(small) { wx=x*.8f+wx*.2f; wz=z*.8f+wz*.2f; }
+            float mx=.16f*Offset(who), mz=.16f*Offset(who>>16);
+            float pace=(small?9f:11f+who%4)/Math.Max(1,radius);
+            float commute=Math.Max(.01f,TownPlan.Gap(x,z,wx,wz)/pace);
+            float workAmount=Math.Min(1,Math.Min(minute-begin,end-minute)/commute);
+            X=x+(wx-x)*workAmount; Z=z+(wz-z)*workAmount;
+            if(workAmount<1) { Action=minute<600?"Leaving home":"Returning home"; return; }
+            float lunch=690+who%85;
+            float walk=Math.Max(.01f,TownPlan.Gap(wx,wz,mx,mz)/pace);
+            float visit=Math.Min(1,Math.Max(0,1-(Math.Abs(minute-lunch)-12)/walk));
+            if(visit>0)
+            {
+                X=wx+(mx-wx)*visit; Z=wz+(mz-wz)*visit;
+                Action=visit==1?(hungry?"Asking for food":"Midday break"):minute<lunch?"Walking to the square":"Returning to work";
+            }
+            else if(!small && (job=="farmer" || job=="herder" || job=="watch" || job=="warden"))
+            {
+                // Alternate short rounds and working stops, returning to the same post.
+                float period=(minute+who%47)%50;
+                float fraction=Math.Min(1,Math.Max(0,(Math.Min(period,50-period)-3)/Math.Max(1,.22f/pace)));
+                float weight=Math.Min(1,Math.Min(Math.Min(minute-begin-commute,end-minute-commute),Math.Abs(minute-lunch)-12-walk)/8);
+                X=wx*(1-.22f*fraction*weight); Z=wz*(1-.22f*fraction*weight);
+            }
         }
     }
 
@@ -61,7 +85,8 @@ namespace Aldermere.Town
             r.OpenFamilies();
         }
 
-        public IEnumerable<MapResident> Locals(string area)
+        public IEnumerable<MapResident> Locals(string area) => AtRadius(area,180);
+        public IEnumerable<MapResident> AtRadius(string area,float radius)
         {
             var region=Town.EstateRegion;
             if(!region.Areas.TryGetValue(area,out var people)) yield break;
@@ -70,7 +95,7 @@ namespace Aldermere.Town
                 if(c.Death!=0 || Away(c.Id)) continue;
                 string activity=c.Jail>region.Days ? "Detained" : c.DrainUntil>region.Days ? "Drain fields" :
                     c.Hunger>0 ? c.Purpose??"Find food" : Town.Clock<360 || Town.Clock>=1320 ? "Rest" : c.Intention??c.Job;
-                yield return new MapResident(c.Id,c.Name,area,c.Home,activity,Town.Clock,c.Age<12,c.Hunger>0,c.Job);
+                yield return new MapResident(c.Id,c.Name,area,c.Home,activity,Town.Clock+(float)Second/60,c.Age<12,c.Hunger>0,c.Job,radius,c.Age<4 || c.Jail>region.Days || c.Health<35);
             }
             // The detailed households include residents of F120 and Ironhold.
             foreach(var p in Town.People)

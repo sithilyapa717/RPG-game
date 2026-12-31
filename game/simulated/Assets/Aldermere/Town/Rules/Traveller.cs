@@ -62,6 +62,44 @@ namespace Aldermere.Town
             return vendor.First+" sold you a meal for "+price+" copper.";
         }
 
+        public string OfferMeal(Citizen receiver)
+        {
+            var r=EstateRegion;
+            if(receiver==null || receiver.Death!=0 || r==null || !r.Residents.TryGetValue(receiver.Id,out var current) ||
+               current!=receiver || r.Haul?.Away(receiver.Id)==true) return "They are no longer here.";
+            if(Count("traveller","meal")<=0) return "No meals left.";
+            var dependent=r.Homes[receiver.Home].Where(c=>c!=receiver && c.Death==0 && c.Hunger>0 && c.Age<18 &&
+                c.Area==receiver.Area && r.Haul?.Away(c.Id)!=true).OrderByDescending(c=>c.Hunger).FirstOrDefault();
+            bool share=receiver.Age>=18 && dependent!=null && (receiver.Hunger==0 || receiver.Loyalty>=80);
+            var eater=share?dependent:receiver;
+            if(eater.Hunger==0 && eater.Food>=5) return receiver.Name+" already has enough. Try another household.";
+            Use("traveller","meal",1);
+            string action;
+            if(eater.Hunger>0)
+            {
+                eater.Hunger=0; r.Consumed++;
+                action=share?"shared your meal with "+eater.Name:"ate your meal";
+            }
+            else { eater.Food++; action="saved your meal for later"; }
+            Rapport.TryGetValue(receiver.Id,out int trust);
+            Rapport[receiver.Id]=Bound(trust+8);
+            r.RememberShock(receiver,"I "+action);
+            if(share) r.RememberShock(eater,"Received the traveller's meal from "+receiver.Name);
+            string result=receiver.Name+" "+action+".";
+            Note(result); return result;
+        }
+
+        public string OfferMeal(Child child)
+        {
+            if(child==null || child.Died!=0 || child.Campus!="" || !Children.Contains(child)) return "They are away.";
+            if(Count("traveller","meal")<=0) return "No meals left.";
+            if(child.Full>=120) return child.Name+" is full.";
+            Use("traveller","meal",1);
+            child.Full+=Food["meal"]; child.Meals++; child.Distress=System.Math.Max(0,child.Distress-5);
+            Note("Traveller gave "+child.Name+" a meal.");
+            return child.Name+" ate your meal.";
+        }
+
         public string Meet(Person p,bool offer)
         {
             if(p==null || p.At!=Stop || Destination!="" || p.Asleep || p.Travelling) return "Find an awake neighbour at your stop.";

@@ -58,7 +58,7 @@ namespace Aldermere.Land
             tests.style.display = news.style.display = panels && town.Near ? DisplayStyle.Flex : DisplayStyle.None;
             for (int i = 0; i < speeds.Count; i++) speeds[i].style.backgroundColor = (town.time.running ? town.time.speedUp : 0) == Rates[i] ? Lit : Idle;
             string note = town.Message.Length > 0 ? town.Message : carriage != null ? carriage.Notice : ""; Fill(message, note);
-            Fill(prompt, near != null && !near.Hidden ? "E  Talk to " + near.Name + (near.Person != null ? "     G  Give a meal" : "") : town.view.flying ? "Flying.  F  Land here" : hero != null && hero.Watching != null ? "Watching " + town.Chosen?.Name + ".  Walk to return to your character" : "");
+            Fill(prompt, near != null && !near.Hidden ? "E  Talk to " + near.Name + "     G  Give a meal" : town.view.flying ? "Flying.  F  Land here" : hero != null && hero.Watching != null ? "Watching " + town.Chosen?.Name + ".  Walk to return to your character" : "");
             var m = Mouse.current; if (m != null)
             {
                 var s = m.position.ReadValue(); Over = root.panel != null && root.panel.Pick(RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(s.x, Screen.height - s.y))) != null; if (!Over && m.leftButton.wasPressedThisFrame && town.Near) Click(s);

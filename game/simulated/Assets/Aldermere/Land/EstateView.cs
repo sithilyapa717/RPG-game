@@ -100,11 +100,60 @@ namespace Aldermere.Land
             }
             return map.Places[c.To].At;
         }
+        // Submit the rest of the outdoor crowd in batches, without creating thousands of GameObjects.
+        readonly List<Matrix4x4>[] batches=Enumerable.Range(0,3).Select(_=>new List<Matrix4x4>()).ToArray();
+        readonly Matrix4x4[] buffer=new Matrix4x4[500];
+        Mesh distantMesh;
+        Matrix4x4 meshPose;
+        Vector3 lastOrigin;
+        int revision=-1;
+        bool refreshBatches;
+        void Background(LandWorld world)
+        {
+            if(!SystemInfo.supportsInstancing || !designs[0] || !cloth[0]) return;
+            if(!distantMesh)
+            {
+                var part=designs[0].GetComponentInChildren<MeshFilter>();
+                if(!part) return;
+                distantMesh=part.sharedMesh; meshPose=part.transform.localToWorldMatrix;
+                foreach(var m in cloth) m.enableInstancing=true;
+            }
+            var town=LivingTown.Current;
+            int version=town && town.Near ? town.Revision : -1;
+            if(refreshBatches || version!=revision || world.Origin!=lastOrigin)
+            {
+                refreshBatches=false; revision=version; lastOrigin=world.Origin;
+                foreach(var batch in batches) batch.Clear();
+                void AddProxy(string id,Vector3 at,float yaw,float size,bool city)
+                {
+                    var pos=at-world.Origin;
+                    pos.y=city?town.Surface(pos):world.Ground(pos);
+                    batches[Key(id)%3].Add(Matrix4x4.TRS(pos,Quaternion.Euler(0,yaw,0),Vector3.one*size)*meshPose);
+                }
+                if(version>=0) foreach(var p in town.Distant)
+                    AddProxy(p.Id,p.True,p.Yaw,p.Size,true);
+                for(int j=Limit;j<candidates.Count;j++)
+                {
+                    var p=candidates[j]; AddProxy(p.id,p.position,Key(p.id)%360,p.small ? .66f : 1f,false);
+                }
+            }
+            for(int b=0;b<batches.Length;b++)
+            {
+                var batch=batches[b];
+                for(int offset=0;offset<batch.Count;offset+=buffer.Length)
+                {
+                    int count=Mathf.Min(buffer.Length,batch.Count-offset);
+                    batch.CopyTo(offset,buffer,0,count);
+                    Graphics.RenderMeshInstanced(new RenderParams(cloth[b]),distantMesh,0,buffer,count);
+                }
+            }
+        }
+
         void LateUpdate()
         {
             if(!carriage || carriage.time.Session==null) return;
             refresh-=Time.unscaledDeltaTime;
-            if(refresh>0) return;
+            if(refresh>0) { Background(carriage.world); return; }
             refresh=.2f;
             var world=carriage.world;
             var session=carriage.time.Session;
@@ -116,8 +165,9 @@ namespace Aldermere.Land
                 if(dx*dx+dz*dz>(place.Radius+85)*(place.Radius+85)) continue;
                 // Aldermere itself is drawn by LivingTown, where every person has a real address and a day of their own.
                 if(place.Id==LandSession.City && LivingTown.Current) continue;
-                foreach(var p in session.Locals(place.Id))
+                foreach(var p in session.AtRadius(place.Id,place.Radius))
                 {
+                    if(p.Detailed && LivingTown.Current) continue;
                     Vector3 at=place.At+new Vector3(p.X,0,p.Z)*place.Radius;
                     string action=p.Action;
                     if(Mathf.Abs(at.x-eye.x)>85 || Mathf.Abs(at.z-eye.z)>85) continue;
@@ -133,7 +183,9 @@ namespace Aldermere.Land
             var cam=Camera.main;
             float best=float.MaxValue;
             int i=0;
-            foreach(var item in candidates.OrderBy(x=>x.distance).Take(Limit))
+            candidates.Sort((a,b)=>a.distance.CompareTo(b.distance));
+            refreshBatches=true; Background(world);
+            foreach(var item in candidates.Take(Limit))
             {
                 var t=i<bodies.Count?bodies[i]:Body();
                 t.gameObject.SetActive(true);

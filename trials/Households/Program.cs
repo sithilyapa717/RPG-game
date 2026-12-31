@@ -12,6 +12,7 @@ static class Program
     }
     static void Main(string[] args)
     {
+        if(args.FirstOrDefault()=="feet"){PedestrianChecks.Run();return;}
         if(args.FirstOrDefault()=="street"){NetworkChecks.Street();return;}
         if(args.FirstOrDefault()=="years"){NetworkChecks.Years(int.Parse(args[1]),args.Length>2?int.Parse(args[2]):10);return;}
         if(args.FirstOrDefault()=="choices"){NetworkChecks.Choices();return;}

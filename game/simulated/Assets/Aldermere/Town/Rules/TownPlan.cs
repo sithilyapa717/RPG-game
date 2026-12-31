@@ -85,7 +85,10 @@ namespace Aldermere.Town
         // A walk along the streets from one spot to another, as corner points.
         public List<float[]> Route(Spot a, Spot b)
         {
-            if (a.Link == null) Attach(a); if (b.Link == null) Attach(b);
+            if(a.Indoors && b.Indoors && a.Site==b.Site) return new List<float[]>{new[]{a.E,a.N},new[]{b.E,b.N}};
+            var exit=a.Indoors?a.Site.Door:a; var entry=b.Indoors?b.Site.Door:b;
+            if (exit.Link == null) Attach(exit); if (entry.Link == null) Attach(entry);
+            a.Link=exit.Link; a.Along=exit.Along; b.Link=entry.Link; b.Along=entry.Along;
             var r = new List<float[]> { new[] { a.E, a.N } };
             if (a.Indoors) { var d = a.Site.At(0, a.Site.Hz + 1.1f); r.Add(new[] { d.E, d.N }); }
             bool same = a.Site != null && a.Site == b.Site;

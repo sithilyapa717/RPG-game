@@ -28,7 +28,7 @@ namespace Aldermere.Land
         public sealed class Figure
         {
             public string Id, Name; public PersonRig Rig; public Person Person; public Citizen Citizen; public Child Child; public Routine.Sight Sight;
-            public Vector3 At; public float Yaw, Distance; public bool Fresh = true, Hidden; public int Look;
+            public Vector3 At; public float Yaw, Distance, Sidestep; public Vector3 Offset; public bool Fresh = true, Hidden; public int Look;
             public Transform T => Rig.transform;
         }
         public readonly List<Figure> Figures = new List<Figure>();
@@ -100,7 +100,7 @@ namespace Aldermere.Land
         }
         void Bind(LandSession s)
         {
-            Session = s; var w = s.Town; things = w.Things.Count; Routine = new Routine(Plan, w.EstateRegion); day = -1; scan = 0; nearest.Clear();
+            Session = s; var w = s.Town; things = w.Things.Count; Routine = new Routine(Plan, w.EstateRegion); day = -1; ResetScan();
             foreach (var t in w.Things) // things bought during play get a copy of the matching model
             {
                 var o = objects.Find(x => x.id == t.Id);
@@ -143,7 +143,7 @@ namespace Aldermere.Land
             var eye = view.At; var middle = Place(-150, 90); Near = new Vector2(eye.x - middle.x, eye.z - middle.z).magnitude < 900;
             if (contents.activeSelf != Near) contents.SetActive(Near); if (!Near) { foreach (var f in Figures) if (f.Rig.gameObject.activeSelf) f.Rig.gameObject.SetActive(false); Night(eye, false); return; }
             if (Rules.Things.Count != things || Rules.People.Count != main.Count) Bind(Session); if (Rules.Children.Count != young.Count) Children();
-            int estateDay = Rules.Now / World.Day; if (estateDay != day) { day = estateDay; Routine.Refresh(); }
+            int estateDay = Rules.Now / World.Day; if (estateDay != day) { day = estateDay; Routine.Refresh(); ResetScan(); }
             float minute = Rules.Now % World.Day + (float)Session.Second / 60, pace = World.MetresPerMinute * (time.running ? time.Rate * time.speedUp / 60 : 0);
             Scan(eye, minute); var focus = Watch != null ? Watch.position : eye;
             foreach (var f in main) Main(f, pace); foreach (var f in young) Young(f, pace); foreach (var f in citizens.Values) Ordinary(f, minute);
@@ -152,29 +152,94 @@ namespace Aldermere.Land
         }
         Transform Watch => view.hero != null ? view.hero.Watching : null;
 
-        // Looks through part of the ward each frame, then draws whoever is closest.
+        // One record per visible pedestrian. Only the closest need animated rigs and interaction.
+        public struct Background
+        {
+            public string Id; public Vector3 True; public float Yaw,Size;
+        }
+        readonly List<Background> pending=new List<Background>();
+        public readonly List<Background> Distant=new List<Background>();
+        public int Revision {get;private set;}
+        void ResetScan()
+        {
+            scan=0; nearest.Clear(); pending.Clear(); Distant.Clear(); Revision++;
+        }
         void Scan(Vector3 eye, float minute)
         {
-            var all = Routine.People; int part = Mathf.Max(24, all.Count / 24); var centre = Watch != null ? Watch.position : eye;
+            var all=Routine.People;
+            int part=Mathf.Max(24,all.Count/12+1);
+            var centre=Watch!=null?Watch.position:eye;
+            double deadline=Time.realtimeSinceStartupAsDouble+.004;
             for (int i = 0; i < part && scan < all.Count; i++, scan++)
             {
+                // Cold schedules can be expensive. Fill the first set of rigs progressively.
+                if(i>=12 && i%6==0 && Time.realtimeSinceStartupAsDouble>deadline) break;
                 var c = all[scan]; if (Session.Away(c.Id) || c.Death != 0) continue; var s = Routine.See(c, day, minute); if (Unseen(s)) continue;
+                pending.Add(new Background{Id=c.Id,True=new Vector3(s.E,0,s.N),Size=Size(c.Age),Yaw=Mathf.Atan2(s.FaceE,s.FaceN)*Mathf.Rad2Deg});
                 var p = Place(s.E, s.N); float dx = p.x - centre.x, dz = p.z - centre.z, far = dx * dx + dz * dz; if (far < sight * sight) nearest.Add((citizens.ContainsKey(c.Id) ? far * 0.85f : far, c));
             }
-            if (scan < all.Count) return; scan = 0; nearest.Sort((a, b) => a.far.CompareTo(b.far)); if (nearest.Count > crowd) nearest.RemoveRange(crowd, nearest.Count - crowd);
+            if(scan<all.Count)
+            {
+                if(citizens.Count<Mathf.Min(crowd,36))
+                    foreach(var candidate in nearest)
+                    {
+                        if(citizens.Count>=Mathf.Min(crowd,36)) break;
+                        var person=candidate.who;
+                        if(citizens.ContainsKey(person.Id)) continue;
+                        var figure=New(person.Id,person.Name,Look(person.Id),Size(person.Age));
+                        figure.Citizen=person; citizens[person.Id]=figure;
+                    }
+                return;
+            }
+            scan=0; nearest.Sort((a, b) => a.far.CompareTo(b.far)); if (nearest.Count > crowd) nearest.RemoveRange(crowd, nearest.Count - crowd);
             var keep = new HashSet<string>(nearest.Select(n => n.who.Id)); foreach (var id in citizens.Keys.Where(id => !keep.Contains(id) && id != chosen).ToList()) { Release(citizens[id]); citizens.Remove(id); }
             foreach (var n in nearest) if (!citizens.ContainsKey(n.who.Id)) { var f = New(n.who.Id, n.who.Name, Look(n.who.Id), Size(n.who.Age)); f.Citizen = n.who; citizens[n.who.Id] = f; }
             nearest.Clear();
+            Distant.Clear();
+            foreach(var p in pending) if(!citizens.ContainsKey(p.Id) && !Session.Away(p.Id)) Distant.Add(p);
+            pending.Clear(); Revision++;
         }
         static bool Unseen(Routine.Sight s) => s.Indoors && (s.Site == null || !open.Contains(s.Site.Model) && !s.Site.Id.StartsWith("place:", StringComparison.Ordinal));
 
         void Ordinary(Figure f, float minute)
         {
-            var s = f.Sight = Routine.See(f.Citizen, day, minute); f.Hidden = Unseen(s) || f.Citizen.Death != 0; if (Active(f, !f.Hidden)) return;
-            var to = Place(s.E, s.N); to.y = Level(s, to); float moved = f.Fresh ? 0 : Flat(to - f.At).magnitude; f.At = to; f.Yaw = Turn(f, Mathf.Atan2(s.FaceE, s.FaceN) * Mathf.Rad2Deg);
+            var s = f.Sight = Routine.See(f.Citizen, day, minute); f.Hidden = Unseen(s) || f.Citizen.Death != 0 || Session.Away(f.Id); if (Active(f, !f.Hidden)) return;
+            var to = Place(s.E, s.N);
+            YieldRoom(f,s,ref to);
+            to.y = Level(s, to); float moved = f.Fresh ? 0 : Flat(to - f.At).magnitude; f.At = to; f.Yaw = Turn(f, Mathf.Atan2(s.FaceE, s.FaceN) * Mathf.Rad2Deg);
             f.Rig.Take(s.Load ? Hold.Crate : s.Moving ? s.Act == Act.Water ? Hold.Bucket : Hold.Nothing : s.Act == Act.Hammer ? Hold.Hammer : s.Act == Act.Sweep ? Hold.Broom : s.Act == Act.Guard ? Hold.Spear : s.Act == Act.Water ? Hold.Bucket : s.Act == Act.Carry ? Hold.Crate : Hold.Nothing);
             bool seat = !s.Moving && s.Act == Act.Sit && s.Site != null && s.Site.Role == "bench"; Draw(f, s.Act, moved, false, seat);
         }
+        void YieldRoom(Figure f,Routine.Sight sight,ref Vector3 at)
+        {
+            if(f.Fresh || Flat(at-f.At).sqrMagnitude>16) { f.Offset=Vector3.zero; f.Sidestep=0; return; }
+            float step=time.running?Time.deltaTime*Mathf.Min(3,time.speedUp):0;
+            if(step<=0) { at+=f.Offset; return; }
+            var forward=new Vector3(sight.FaceE,0,sight.FaceN);
+            var right=new Vector3(forward.z,0,-forward.x);
+            float shift=0;
+            if(sight.Moving)
+            {
+                foreach(var other in Figures)
+                {
+                    if(other==f || other.Hidden || other.Fresh) continue;
+                    var d=other.At-at;
+                    if(d.sqrMagnitude>5) continue;
+                    float need=Footpaths.Pass(Vector3.Dot(forward,d),Vector3.Dot(right,d),f.Sidestep);
+                    if(Mathf.Abs(need)>Mathf.Abs(shift)) shift=need;
+                }
+                if(!view.flying)
+                {
+                    var player=view.At-at;
+                    float need=Footpaths.Pass(Vector3.Dot(forward,player),Vector3.Dot(right,player),f.Sidestep);
+                    if(Mathf.Abs(need)>Mathf.Abs(shift)) shift=need;
+                }
+            }
+            f.Sidestep=Mathf.Clamp(shift,-.57f,.57f);
+            f.Offset=Vector3.MoveTowards(f.Offset,right*f.Sidestep,step*.92f);
+            at+=f.Offset;
+        }
+
         float Level(Routine.Sight s, Vector3 at)
         {
             if (s.Site != null && sites.TryGetValue(s.Site.Id, out var b) && open.Contains(s.Site.Model)) { var d = b.transform.InverseTransformPoint(at); if (Mathf.Abs(d.x) < s.Site.Hx && Mathf.Abs(d.z) < s.Site.Hz + 0.1f) return b.transform.position.y + 0.13f; }
@@ -214,6 +279,13 @@ namespace Aldermere.Land
             }
             int turn = 0; foreach (var q in Rules.People) { if (q == p) break; if (q.At == p.At && !q.Travelling && q.Station == null) turn++; }
             float angle = turn * 1.1f + 0.4f; look = home; if (p.Doing?.With != null && p.Doing.With.At == p.At) { var f = main.Find(x => x.Person == p.Doing.With); if (f != null) look = f.At; }
+            if(!places[p.At].Door && Plan.Nodes.ContainsKey(p.At))
+            {
+                // Wait beside the street instead of at the junction centre.
+                var stop=new TownPlan.Spot{E=home.x+world.Origin.x,N=home.z+world.Origin.z};
+                Routine.MoveAside(stop,p.Id);
+                return Place(stop.E,stop.N);
+            }
             return home + quarter.TransformVector(new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle) * 0.7f) * (places[p.At].Door ? 1.6f : 2.4f));
         }
 
@@ -303,9 +375,13 @@ namespace Aldermere.Land
         }
         string Words(Citizen c, Routine.Sight s)
         {
+            if(c.Hunger==0 && Rules.Rapport.ContainsKey(c.Id)) return "Thank you for the food. I remember you.";
             if (c.Hunger > 0) return "We have no food left at home. I have " + c.Coins + " copper."; if (c.Health < 50) return "I am not well."; if (c.GriefUntil > Rules.EstateRegion.Days) return "Somebody I loved died. Leave me be."; if (c.Age < 12) return "I am " + s.Doing + "!"; if (c.Debt > 0) return "I still owe " + c.Debt + " copper. I am " + s.Doing + "."; if (!string.IsNullOrEmpty(c.Purpose) && c.Agenda.Count > 0) return "I mean to " + c.Purpose.ToLowerInvariant() + ". Next: " + c.Agenda[0] + "."; return "Good day. I am " + s.Doing + ".";
         }
-        public void Give(Figure f) { if (f?.Person == null) { Message = "Only the twelve detailed residents can take a meal from you so far."; return; } Rules.Stop = Rules.Places.ContainsKey(f.Person.At) ? f.Person.At : "gate"; Message = Rules.Meet(f.Person, true); }
+        public void Give(Figure f) { if(f==null || f.Hidden || f.Rig==null) return;
+            if(f.Citizen!=null) { Message=Rules.OfferMeal(f.Citizen); return; }
+            if(f.Child!=null) { Message=Rules.OfferMeal(f.Child); return; }
+             Rules.Stop = Rules.Places.ContainsKey(f.Person.At) ? f.Person.At : "gate"; Message = Rules.Meet(f.Person, true); }
         public void Buy() { string at = Standing(view.At - Vector3.up * view.clearance); if (at == null) { Message = "Nobody sells food here. Try the food shop, the inn or the marketplace."; return; } Rules.Stop = at; Message = Rules.BuyMeal(); }
         public void Records() { string at = Standing(view.At - Vector3.up * view.clearance); if (at == null) { Message = "Records are kept at the letter office, the smithy and the gate."; return; } Rules.Stop = at; Message = Rules.Investigate(); }
 

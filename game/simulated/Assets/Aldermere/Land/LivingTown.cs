@@ -147,6 +147,7 @@ namespace Aldermere.Land
             float minute = Rules.Now % World.Day + (float)Session.Second / 60, pace = World.MetresPerMinute * (time.running ? time.Rate * time.speedUp / 60 : 0);
             Scan(eye, minute); var focus = Watch != null ? Watch.position : eye;
             foreach (var f in main) Main(f, pace); foreach (var f in young) Young(f, pace); foreach (var f in citizens.Values) Ordinary(f, minute);
+            Separate();
             foreach (var f in Figures) { var d = f.At - focus; f.Distance = d.magnitude; }
             foreach (var o in objects) if (o.gameObject.activeSelf && o.Thing != null) o.Show(); Doors(eye); Barriers(); Night(eye, true);
         }
@@ -206,13 +207,77 @@ namespace Aldermere.Land
             var s = f.Sight = Routine.See(f.Citizen, day, minute); f.Hidden = Unseen(s) || f.Citizen.Death != 0 || Session.Away(f.Id); if (Active(f, !f.Hidden)) return;
             var to = Place(s.E, s.N);
             YieldRoom(f,s,ref to);
-            to.y = Level(s, to); float moved = f.Fresh ? 0 : Flat(to - f.At).magnitude; f.At = to; f.Yaw = Turn(f, Mathf.Atan2(s.FaceE, s.FaceN) * Mathf.Rad2Deg);
+            to.y = f.Fresh ? Level(s,to) : f.At.y;
+            f.At = to;
+        }
+        readonly List<Figure> bodies = new List<Figure>();
+        static readonly Comparison<Figure> ByEast = (a,b)=>a.At.x.CompareTo(b.At.x);
+        static float Mobility(Figure f)
+        {
+            if(f.Citizen==null || f.Sight.Indoors || f.Sight.Act==Act.Sit) return 0;
+            return f.Sight.Moving ? 1 : .25f;
+        }
+        // Resolve the whole frame together. A pair shares the correction instead
+        // of the second pedestrian reacting to an already displaced neighbour.
+        void Separate()
+        {
+            const float gap=.56f;
+            bodies.Clear();
+            foreach(var f in Figures) if(!f.Hidden) bodies.Add(f);
+            for(int pass=0;pass<6;pass++)
+            {
+                bodies.Sort(ByEast);
+                bool again=false;
+                for(int i=0;i<bodies.Count;i++)
+                {
+                    var a=bodies[i];
+                    float first=Mobility(a);
+                    for(int j=i+1;j<bodies.Count;j++)
+                    {
+                        var b=bodies[j];
+                        var delta=b.At-a.At;
+                        if(delta.x>gap) break;
+                        if(Mathf.Abs(delta.y)>.85f) continue;
+                        delta.y=0;
+                        if(delta.sqrMagnitude>=gap*gap) continue;
+                        float second=Mobility(b),total=first+second;
+                        if(total==0) continue;
+                        float d=delta.magnitude;
+                        var push=(d>.0001f?delta/d:Vector3.right)*((gap-d)/total);
+                        a.At-=push*first;
+                        b.At+=push*second;
+                        if(d<gap-.005f) again=true;
+                    }
+                }
+                foreach(var f in bodies)
+                {
+                    if(Mobility(f)==0) continue;
+                    var p=world.True(f.At);
+                    float x=p.x,z=p.z;
+                    Routine.Streets.Outside(ref x,ref z,f.Sight.Moving?f.Sight.Site:null);
+                    if(Mathf.Abs(x-p.x)+Mathf.Abs(z-p.z)>.001f) again=true;
+                    f.At.x+=x-p.x; f.At.z+=z-p.z;
+                }
+                if(!again) break;
+            }
+            foreach(var f in bodies) if(f.Citizen!=null) Finish(f);
+        }
+        void Finish(Figure f)
+        {
+            var s=f.Sight;
+            f.Offset=Flat(f.At-Place(s.E,s.N));
+            var displacement=Flat(f.At-f.T.position);
+            float moved=f.Fresh?0:displacement.magnitude;
+            if(f.Fresh || moved>.001f) f.At.y=Level(s,f.At);
+            f.Yaw=Turn(f,Mathf.Atan2(s.FaceE,s.FaceN)*Mathf.Rad2Deg);
             f.Rig.Take(s.Load ? Hold.Crate : s.Moving ? s.Act == Act.Water ? Hold.Bucket : Hold.Nothing : s.Act == Act.Hammer ? Hold.Hammer : s.Act == Act.Sweep ? Hold.Broom : s.Act == Act.Guard ? Hold.Spear : s.Act == Act.Water ? Hold.Bucket : s.Act == Act.Carry ? Hold.Crate : Hold.Nothing);
             bool seat = !s.Moving && s.Act == Act.Sit && s.Site != null && s.Site.Role == "bench"; Draw(f, s.Act, moved, false, seat);
         }
         void YieldRoom(Figure f,Routine.Sight sight,ref Vector3 at)
         {
-            if(f.Fresh || Flat(at-f.At).sqrMagnitude>16) { f.Offset=Vector3.zero; f.Sidestep=0; return; }
+            // Detect a clock skip from route positions, never from accumulated
+            // crowd displacement. Otherwise a blocked walker snaps through a queue.
+            if(f.Fresh || Flat(at-f.At+f.Offset).sqrMagnitude>16) { f.Offset=Vector3.zero; f.Sidestep=0; return; }
             float step=time.running?Time.deltaTime*Mathf.Min(3,time.speedUp):0;
             if(step<=0) { at+=f.Offset; return; }
             var forward=new Vector3(sight.FaceE,0,sight.FaceN);
@@ -223,7 +288,9 @@ namespace Aldermere.Land
                 foreach(var other in Figures)
                 {
                     if(other==f || other.Hidden || other.Fresh) continue;
-                    var d=other.At-at;
+                    // The route point has no elevation yet. Comparing its Y to
+                    // the height of the street used to reject every neighbour.
+                    var d=Flat(other.At-f.At);
                     if(d.sqrMagnitude>5) continue;
                     float need=Footpaths.Pass(Vector3.Dot(forward,d),Vector3.Dot(right,d),f.Sidestep);
                     if(Mathf.Abs(need)>Mathf.Abs(shift)) shift=need;
@@ -236,6 +303,15 @@ namespace Aldermere.Land
                 }
             }
             f.Sidestep=Mathf.Clamp(shift,-.57f,.57f);
+            // When behind the timetable, step across the stream before
+            // catching up instead of driving straight into the same neighbour.
+            float lag=-Vector3.Dot(forward,f.Offset);
+            if(sight.Moving && lag>.5f)
+            {
+                float lateral=Vector3.Dot(right,f.Offset);
+                float side=Mathf.Abs(lateral)>.12f?Mathf.Sign(lateral):Mathf.Sign(f.Sidestep);
+                f.Offset+=right*(side*step*Mathf.Clamp01(1.45f-Mathf.Abs(lateral)));
+            }
             f.Offset=Vector3.MoveTowards(f.Offset,right*f.Sidestep,step*.92f);
             at+=f.Offset;
         }

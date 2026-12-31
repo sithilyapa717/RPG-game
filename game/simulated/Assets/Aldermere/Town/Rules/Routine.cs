@@ -18,6 +18,7 @@ namespace Aldermere.Town
         public readonly TownPlan Plan;
         readonly Region region;
         readonly Footpaths streets;
+        public Footpaths Streets => streets;
         readonly Dictionary<string, TownPlan.Site> homes = new Dictionary<string, TownPlan.Site>();
         readonly Dictionary<string, Day> days = new Dictionary<string, Day>();
         readonly Dictionary<string, List<TownPlan.Site>> roles = new Dictionary<string, List<TownPlan.Site>>();
@@ -27,6 +28,9 @@ namespace Aldermere.Town
         {
             Plan = plan; this.region = region; streets=new Footpaths(plan);
             foreach (var g in plan.Sites.Values.GroupBy(s => s.Role)) roles[g.Key] = g.OrderBy(s => s.Id, StringComparer.Ordinal).ToList();
+            // The map groups the watch lodge with store buildings, but carts
+            // unloading there used to block the only entrance for patrols.
+            roles["store"].RemoveAll(s=>s.Model=="Guardhouse");
             free=roles["home"].Where(s=>!s.Id.StartsWith("home:",StringComparison.Ordinal)).ToList();
             if(free.Count==0) throw new InvalidOperationException("The town needs residential buildings");
             while(Common(stride,free.Count)!=1) stride++;
@@ -109,7 +113,13 @@ namespace Aldermere.Town
                 return list[Roll(k,Math.Min(choices,list.Length))];
             }
             // Trading, meeting and drawing water happen outdoors where you can see them.
-            TownPlan.Spot Front(TownPlan.Site s, int k) => s.At((Hash(c.Id, k) % 100 / 100f - 0.5f) * Math.Max(1.5f, s.Hx * 1.5f), s.Hz + 0.9f + Hash(c.Id, k + 1) % 100 / 70f);
+            TownPlan.Spot Front(TownPlan.Site s, int k)
+            {
+                float side=Hash(c.Id,k)%100/100f-.5f;
+                float x=side*Math.Max(1.5f,s.Hx*1.5f);
+                if(s.Role=="store") x+=(side<0?-1:1)*.95f;
+                return s.At(x,s.Hz+.9f+Hash(c.Id,k+1)%100/70f);
+            }
             TownPlan.Spot Yard(TownPlan.Site s, int k) => s.At((Always(k, 2) == 0 ? 1 : -1) * (1.6f + Always(k + 1, 100) / 100f * Math.Max(0.3f, s.Hx - 2)), s.Hz + 1.3f);
             TownPlan.Spot Ring(TownPlan.Site s, int k, float reach) { double a = Hash(c.Id, k) % 628 / 100.0; float r = Math.Max(s.Hx, 1) * reach * (s.Hx < 2 ? 1 : 0.4f + Hash(c.Id, k + 5) % 100 / 160f); var p = s.At((float)Math.Sin(a) * r, (float)Math.Cos(a) * r); p.Turn = (float)(Math.Atan2(s.E - p.E, s.N - p.N) * 180 / Math.PI); return p; }
             void Leisure(int k)
@@ -257,7 +267,23 @@ namespace Aldermere.Town
             TownPlan.Sample(s.Way,metres+.60f,out float e,out float n,out _,out _);
             float ahead=TownPlan.Gap(e,n,r.E,r.N);
             if(ahead>.04f) { r.FaceE=(e-r.E)/ahead; r.FaceN=(n-r.N)/ahead; }
-            r.Moving = true; r.Indoors = false; r.Load = s.Load; r.Act = Act.Idle; r.Doing = s.Doing == "at home" ? "walking home" : "on the way: " + s.Doing; return r;
+            r.Moving = true; r.Indoors = false; r.Load = s.Load; r.Act = Act.Idle; r.Doing = s.Doing == "at home" ? "walking home" : "on the way: " + s.Doing;
+            // The first part of a trip belongs to the departure building.
+            // A closed house conceals the walker up to its actual threshold.
+            var origin=i>0?stops[i-1].Spot:null;
+            if(origin!=null && origin.Indoors && AtDoor(origin.Site,r.E,r.N,out r.Indoors))
+                r.Site=origin.Site;
+            else if(s.Spot.Indoors) AtDoor(s.Spot.Site,r.E,r.N,out r.Indoors);
+            return r;
+        }
+        static bool AtDoor(TownPlan.Site site,float e,float n,out bool inside)
+        {
+            float x=e-site.E,z=n-site.N;
+            inside=false;
+            if(Math.Abs(x)+Math.Abs(z)>2*(site.Hx+site.Hz+1)) return false;
+            float side=Math.Abs(x*site.FaceN-z*site.FaceE),ahead=x*site.FaceE+z*site.FaceN;
+            inside=side<site.Hx && Math.Abs(ahead)<site.Hz;
+            return inside || (side<1 && Math.Abs(ahead-site.Hz)<1);
         }
     }
 }

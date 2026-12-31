@@ -90,7 +90,12 @@ namespace Aldermere.Town
             if (exit.Link == null) Attach(exit); if (entry.Link == null) Attach(entry);
             a.Link=exit.Link; a.Along=exit.Along; b.Link=entry.Link; b.Along=entry.Along;
             var r = new List<float[]> { new[] { a.E, a.N } };
-            if (a.Indoors) { var d = a.Site.At(0, a.Site.Hz + 1.1f); r.Add(new[] { d.E, d.N }); }
+            if (a.Indoors)
+            {
+                var inner=a.Site.At(0,a.Site.Hz-.8f);
+                r.Add(new[]{inner.E,inner.N});
+                r.Add(new[]{exit.E,exit.N});
+            }
             bool same = a.Site != null && a.Site == b.Site;
             if (!same)
             {
@@ -108,10 +113,38 @@ namespace Aldermere.Town
                 }
                 r.Add(On(b.Link, b.Along));
             }
-            if (b.Indoors && !(same && a.Indoors)) { var d = b.Site.At(0, b.Site.Hz + 1.1f); r.Add(new[] { d.E, d.N }); }
+            if (b.Indoors)
+            {
+                var inner=b.Site.At(0,b.Site.Hz-.8f);
+                r.Add(new[]{entry.E,entry.N});
+                r.Add(new[]{inner.E,inner.N});
+            }
             r.Add(new[] { b.E, b.N });
+            RoundCounter(r,a,true);
+            RoundCounter(r,b,false);
             for (int i = r.Count - 1; i > 0; i--) if (Gap(r[i][0], r[i][1], r[i - 1][0], r[i - 1][1]) < 0.05f) r.RemoveAt(i);
             return r;
+        }
+        // A market lane can lie behind the counter. Approach the shopper's
+        // side around the nearest end. Leave space for corner smoothing.
+        static void RoundCounter(List<float[]> route,Spot stop,bool leaving)
+        {
+            var s=stop.Site;
+            if(s?.Role!="stall" || route.Count<3) return;
+            float u=s.FaceE,v=s.FaceN;
+            float front=(stop.E-s.E)*u+(stop.N-s.N)*v;
+            if(front<s.Hz) return; // staff station
+            int index=leaving?1:route.Count-1;
+            var road=route[leaving?1:index-1];
+            float x=road[0]-s.E,z=road[1]-s.N;
+            float depth=x*u+z*v;
+            if(depth>=s.Hz+.35f) return;
+            float side=(stop.E-s.E+x)*v-(stop.N-s.N+z)*u;
+            float end=(side<0?-1:1)*(s.Hx+1.15f);
+            var near=s.At(end,s.Hz+1.05f);
+            var far=s.At(end,Math.Min(depth,-s.Hz-.95f));
+            route.Insert(index,new[]{near.E,near.N});
+            route.Insert(leaving?index+1:index,new[]{far.E,far.N});
         }
         public static float Length(List<float[]> r) { float d = 0; for (int i = 1; i < r.Count; i++) d += Gap(r[i][0], r[i][1], r[i - 1][0], r[i - 1][1]); return d; }
         public static void Sample(List<float[]> r, float metres, out float e, out float n, out float de, out float dn)

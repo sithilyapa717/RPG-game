@@ -34,6 +34,27 @@ namespace Aldermere.Town
             }
         }
 
+        // Keep the whole body outside solid facades. Only the centre of the
+        // front wall admits a resident who is using that particular door.
+        public void Outside(ref float e, ref float n, TownPlan.Site door)
+        {
+            if(!grid.TryGetValue((Cell(e),Cell(n)),out var block)) return;
+            foreach(var s in block.Walls)
+            {
+                if(s.Role=="stall" || s.Model=="OpenForge" || s.Model=="Workshop" ||
+                   s.Model=="WeavingShed" || s.Model=="Stable") continue;
+                float dx=e-s.E,dz=n-s.N;
+                float radius=s.Hx+s.Hz+.5f;
+                if(dx*dx+dz*dz>radius*radius) continue;
+                float u=s.FaceE,v=s.FaceN,x=dx*v-dz*u,z=dx*u+dz*v;
+                float side=s.Hx+.26f-Math.Abs(x),front=s.Hz+.26f-Math.Abs(z);
+                if(side<=0 || front<=0) continue;
+                if(s==door && z>0 && Math.Abs(x)<.44f) continue;
+                if(side<front) { float push=x<0?-side:side; e+=v*push; n-=u*push; }
+                else { float push=z<0?-front:front; e+=u*push; n+=v*push; }
+            }
+        }
+
         bool Clear(float e,float n,TownPlan.Site own)
         {
             if(!grid.TryGetValue((Cell(e),Cell(n)),out var b)) return true;

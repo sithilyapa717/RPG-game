@@ -25,6 +25,30 @@ static class PedestrianChecks
         var r=s.Town.EstateRegion;
         var map=TownPlan.Load(folder);
         var residents=new Routine(map,r);
+        var house=map.Sites.Values.First(h=>h.Model.StartsWith("House"));
+        var edge=house.At(house.Hx-.05f,0);
+        residents.Streets.Outside(ref edge.E,ref edge.N,null);
+        Check(TownPlan.Gap(edge.E,edge.N,house.E,house.N)>house.Hx+.25f,"facade clearance");
+        var door=house.At(0,house.Hz);
+        residents.Streets.Outside(ref door.E,ref door.N,house);
+        Check(Math.Abs(TownPlan.Gap(door.E,door.N,house.E,house.N)-house.Hz)<.001f,"door blocked");
+        var path=map.Route(house.At(-1,0,true),house.Door);
+        Check(path.Count>=3 && TownPlan.Gap(path[1][0],path[1][1],door.E,door.N)<.81f,"interior approach");
+        var counter=map.Sites["stall:2"];
+        var customer=counter.At(-.6f,3.55f);
+        var street=counter.At(0,-4); street.Site=null;
+        foreach(var way in new[]{map.Route(customer,street),map.Route(street,customer)})
+        {
+            var lane=Footpaths.Lane(way,.85f);
+            float length=TownPlan.Length(lane);
+            for(float d=0;d<length;d+=.05f)
+            {
+                TownPlan.Sample(lane,d,out float e,out float n,out _,out _);
+                float x=e-counter.E,z=n-counter.N;
+                Check(Math.Abs(x*counter.FaceN-z*counter.FaceE)>counter.Hx ||
+                      Math.Abs(x*counter.FaceE+z*counter.FaceN)>counter.Hz,"walked through a market counter");
+            }
+        }
         int stopped=0, moving=0, outside=0, jumps=0, stuck=0;
         var kinds=new Dictionary<string,int>();
         foreach(var c in residents.People)
@@ -32,6 +56,8 @@ static class PedestrianChecks
             var day=residents.For(c,0);
             foreach(var stop in day.Stops)
             {
+                if(stop.Spot.Site?.Model=="Guardhouse")
+                    Check(stop.Doing=="reporting to the watch","freight blocking the watch lodge: "+stop.Doing);
                 if(!stop.Spot.Indoors && stop.To-stop.From>=5)
                 {
                     var where=stop.Spot;

@@ -25,12 +25,12 @@ namespace Aldermere.Land
         long charged;
         float normalRate;
         bool wasRunning;
-        string notice="";
+        string notice { get=>noticed; set { noticed=value; noticedAt=Time.unscaledTime; } } string noticed=""; float noticedAt;
         bool journal;
         int departed, beforeDelivered;
         Vector2 newsScroll;
-        public string Notice => notice;
-        string FileName => System.IO.Path.Combine(Application.persistentDataPath,"land-v5.save");
+        public string Notice => Time.unscaledTime-noticedAt<8 ? noticed : "";
+        string FileName => System.IO.Path.Combine(Application.persistentDataPath,"land-v7.save");
 
         [Tooltip("Starting estate seed. The separate F8 flood drill always uses 1459.")]
         public int estateSeed=1459;

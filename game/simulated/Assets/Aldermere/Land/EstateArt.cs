@@ -8,7 +8,7 @@ namespace Aldermere.Land
     /// <summary>The models that can appear while playing: every style of house, houses being built, carts and animals. Swap a prefab here and it changes everywhere.</summary>
     public sealed class EstateArt : ScriptableObject
     {
-        public GameObject[] models = new GameObject[0]; public GameObject[] folk = new GameObject[0]; public Material paint, street, glass;
+        public GameObject[] models = new GameObject[0]; public GameObject[] folk = new GameObject[0]; public Material paint, street, glass, clear; public Mesh[] life = new Mesh[0];
         Dictionary<string, GameObject> byName; static EstateArt art;
         public static EstateArt Get => art != null ? art : art = Resources.Load<EstateArt>("EstateArt");
         public GameObject Find(string name)

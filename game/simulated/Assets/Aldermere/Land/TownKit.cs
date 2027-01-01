@@ -13,8 +13,14 @@ namespace Aldermere.Town.Editing
         public const int Slate = 10, Pale = 11, Navy = 12, Mint = 13, Tunic = 14, Sleeve = 15, Collar = 16, Gold = 20, Rust = 21, Bark = 22, Brown = 23, Timber = 24, Tile = 25, Cream = 26, Ink = 27,
             Green = 30, Red = 31, Plum = 32, Orange = 33, SkinA = 34, SkinB = 35, SkinC = 36, Hair = 37, Lit = 40, Glass = 42, Teal = 43, Ice = 44, Fire = 45,
             Plaster = 50, White = 51, Sand = 52, Straw = 53, Clay = 54, Brick = 55, Dark = 56, Soot = 57, Wood = 60, Plank = 61, Light = 62, Oak = 63, StoneDark = 64, Stone = 65, StoneLight = 66, StonePale = 67, Iron = 71, Steel = 72, Silver = 73, Brass = 74;
-        readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Vector2> uv = new List<Vector2>(); readonly List<int> solid = new List<int>(), glow = new List<int>();
-        public Matrix4x4 M = Matrix4x4.identity; public bool Glow; public static bool Plain;
+        readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Vector2> uv = new List<Vector2>(); readonly List<int> solid = new List<int>(), glow = new List<int>(), pane = new List<int>();
+        /// Panes: shining glass gets a part of its own, clear from close by. Carve: the wall behind that glass is opened as well.
+        public bool Panes = Clear, Carve = Clear; [ThreadStatic] public static bool Clear; readonly List<(int First, int Count, int Colour, bool Pane)> faces = new List<(int, int, int, bool)>();
+        /// Set while people are made: that colour is only the blue of their trousers then.
+        [ThreadStatic] public static bool Cloth;
+        List<int> Part(int colour) => colour == Glass && !Cloth ? Panes ? pane : glow : Glow ? glow : solid;
+        void Note(int first, int count, int colour) { if (Carve && (!Glow || colour == Glass)) faces.Add((first, count, colour, colour == Glass)); }
+        public Matrix4x4 M = Matrix4x4.identity; public bool Glow; [ThreadStatic] public static bool Plain;
         public readonly List<(Vector3 at, Vector3 size, Quaternion turn)> Colliders = new List<(Vector3, Vector3, Quaternion)>();
         public int Vertices => v.Count;
         public static Vector2 Swatch(int c) => new Vector2((c % 10 + 0.5f) / 8f, 1 - (c / 10 + 0.5f) / 8f);
@@ -23,11 +29,16 @@ namespace Aldermere.Town.Editing
         public IDisposable In(Matrix4x4 m) { var old = M; M = M * m; return new Undo(() => M = old); }
         sealed class Undo : IDisposable { readonly Action a; public Undo(Action a) { this.a = a; } public void Dispose() => a(); }
 
-        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int colour) { Tri(a, b, c, colour); Tri(a, c, d, colour); }
+        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int colour)
+        {
+            // A flat face needs four corners, not six. A bent one is drawn as two triangles.
+            Vector3 p = M.MultiplyPoint3x4(a), q = M.MultiplyPoint3x4(b), r = M.MultiplyPoint3x4(c), s = M.MultiplyPoint3x4(d), one = Vector3.Cross(q - p, r - p).normalized, two = Vector3.Cross(r - p, s - p).normalized; if (one == Vector3.zero || (one - two).sqrMagnitude > 1e-5f) { Tri(a, b, c, colour); Tri(a, c, d, colour); return; }
+            int i = v.Count; v.Add(p); v.Add(q); v.Add(r); v.Add(s); for (int k = 0; k < 4; k++) { n.Add(one); uv.Add(Swatch(colour)); } Note(i, 4, colour); Part(colour).AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+        }
         public void Tri(Vector3 a, Vector3 b, Vector3 c, int colour)
         {
             a = M.MultiplyPoint3x4(a); b = M.MultiplyPoint3x4(b); c = M.MultiplyPoint3x4(c); var normal = Vector3.Cross(b - a, c - a).normalized; if (normal == Vector3.zero) return;
-            int i = v.Count; v.Add(a); v.Add(b); v.Add(c); for (int k = 0; k < 3; k++) { n.Add(normal); uv.Add(Swatch(colour)); } (Glow ? glow : solid).AddRange(new[] { i, i + 1, i + 2 });
+            int i = v.Count; v.Add(a); v.Add(b); v.Add(c); for (int k = 0; k < 3; k++) { n.Add(normal); uv.Add(Swatch(colour)); } Note(i, 3, colour); Part(colour).AddRange(new[] { i, i + 1, i + 2 });
         }
         public void Box(float x, float y, float z, float sx, float sy, float sz, int colour, Quaternion? turn = null, float taper = 1)
         {
@@ -63,16 +74,82 @@ namespace Aldermere.Town.Editing
 
         public Mesh Bake(string name)
         {
+            if (Carve) { Carve = false; Panels.Open(this); }
             var m = new Mesh { name = name, indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 }; m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv);
-            m.subMeshCount = glow.Count > 0 ? 2 : 1; m.SetTriangles(solid, 0); if (glow.Count > 0) m.SetTriangles(glow, 1); m.RecalculateBounds(); return m;
+            m.subMeshCount = 1 + (glow.Count > 0 ? 1 : 0) + (pane.Count > 0 ? 1 : 0); m.SetTriangles(solid, 0); if (glow.Count > 0) m.SetTriangles(glow, 1); if (pane.Count > 0) m.SetTriangles(pane, m.subMeshCount - 1); m.RecalculateBounds(); return m;
         }
         public bool Shines => glow.Count > 0;
+        /// The materials that go with the parts of the baked mesh.
+        public Material[] Skins(Material paint, Material shine, Material clear) { var l = new List<Material> { paint }; if (glow.Count > 0) l.Add(shine); if (pane.Count > 0) l.Add(clear != null ? clear : shine); return l.ToArray(); }
+
+        /// Opens the walls behind panes of glass, so that a window is a hole in the wall and not a bright plate on it.
+        static class Panels
+        {
+            const float Thick = 1.6f;
+            public static void Open(Kit k)
+            {
+                var walls = k.faces.Where(f => !f.Pane).ToList(); var cuts = new Dictionary<int, List<Vector3[]>>(); var made = new List<(Vector3[] At, Vector3 Normal, int Colour)>(); var used = new HashSet<int>();
+                foreach (var g in k.faces) if (g.Pane)
+                {
+                    var n = k.n[g.First]; if (Mathf.Abs(n.y) > .3f) continue; var p = Enumerable.Range(g.First, g.Count).Select(i => k.v[i]).ToArray(); if (Area(p) < .03f) continue; var probe = p[0] * .41f + p[1] * .24f + p[2] * .35f;
+                    // Walk inwards from the glass: into the wall, and out of it again where the room begins.
+                    var hits = new List<(float Depth, int Way, int Face)>(); for (int w = 0; w < walls.Count; w++) { var f = walls[w]; float way = Vector3.Dot(k.n[f.First], n); if (Mathf.Abs(way) < .999f) continue; float depth = Vector3.Dot(probe - k.v[f.First], n); if (depth < .0005f || depth > Thick) continue; if (Inside(Shape(k, f), k.n[f.First], probe - n * depth)) hits.Add((depth, way > 0 ? 1 : -1, w)); }
+                    hits.Sort((a, b) => a.Depth != b.Depth ? a.Depth.CompareTo(b.Depth) : b.Way.CompareTo(a.Way)); if (hits.Count == 0 || hits[0].Depth > .3f) continue; /* already an opening */ int level = 0; float end = -1; int last = -1; for (int h = 0; h < hits.Count; h++) { level += hits[h].Way; if (level <= 0) { level = 0; last = h; if (h + 1 == hits.Count || hits[h + 1].Depth - hits[h].Depth > .22f) { end = hits[h].Depth; break; } } }
+                    bool niche = end < 0; if (niche) end = Mathf.Min(.5f, hits[0].Depth + .45f); int wall = walls[hits[niche ? 0 : last].Face].Colour;
+                    for (int w = 0; w < walls.Count; w++) { var f = walls[w]; float way = Vector3.Dot(k.n[f.First], n); if (Mathf.Abs(way) < .999f) continue; float depth = Vector3.Dot(p[0] - k.v[f.First], n); if (depth < .0005f || depth > end + .004f) continue; if (!cuts.TryGetValue(w, out var list)) cuts[w] = list = new List<Vector3[]>(); list.Add(p.Select(q => q - n * depth).ToArray()); }
+                    float from = hits[0].Depth; for (int i = 0; i < p.Length; i++)
+                    {
+                        // The sides of the opening. The pane is drawn clockwise as seen from outside.
+                        Vector3 a = p[i], b = p[(i + 1) % p.Length]; if (Shared(k, g, a, b)) continue; var side = new[] { a - n * from, b - n * from, b - n * end, a - n * end }; var face = Vector3.Cross(side[1] - side[0], side[2] - side[0]).normalized; var middle = p.Aggregate(Vector3.zero, (x, y) => x + y) / p.Length; if (Vector3.Dot(face, middle - (a + b) / 2) < 0) { System.Array.Reverse(side); face = -face; } made.Add((side, face, wall));
+                    }
+                    if (!niche) continue; var back = p.Select(q => q - n * end).ToArray(); made.Add((back, n, new[] { Cream, Sand, Plaster }[g.First / 4 % 3])); if (p.Length < 4) continue; // drawn curtains, where there is no room behind the wall
+                    var across = Vector3.Cross(Vector3.up, n).normalized; float left = p.Min(q => Vector3.Dot(q, across)), wide = p.Max(q => Vector3.Dot(q, across)) - left, foot = p.Min(q => q.y), head = p.Max(q => q.y); if (wide < .2f) continue; var plane = p[0] - across * Vector3.Dot(p[0], across) - Vector3.up * p[0].y - n * (end - .06f); int cloth = new[] { Rust, Teal, Plum, Green }[g.First / 7 % 4];
+                    foreach (float s in new[] { 0, .74f }) { Vector3 C(float u, float y) => plane + across * (left + wide * u) + Vector3.up * y; made.Add((new[] { C(s, foot), C(s + .26f, foot), C(s + .26f, head), C(s, head) }, n, cloth)); }
+                }
+                if (cuts.Count == 0 && made.Count == 0) return; var gone = new HashSet<int>(); foreach (var c in cuts)
+                {
+                    var f = walls[c.Key]; var n = k.n[f.First]; var pieces = new List<List<Vector3>> { Shape(k, f).ToList() }; bool changed = false; foreach (var hole in c.Value) { var next = new List<List<Vector3>>(); foreach (var piece in pieces) changed |= Less(piece, hole, n, next); pieces = next; }
+                    if (!changed) continue; gone.Add(f.First); foreach (var piece in pieces) made.Add((piece.ToArray(), n, f.Colour));
+                }
+                if (gone.Count > 0) { var end = walls.Where(f => gone.Contains(f.First)).ToDictionary(f => f.First, f => f.First + f.Count); var drop = new bool[k.v.Count]; foreach (var e in end) for (int i = e.Key; i < e.Value; i++) drop[i] = true; var keep = new List<int>(k.solid.Count); for (int i = 0; i < k.solid.Count; i += 3) if (!drop[k.solid[i]]) { keep.Add(k.solid[i]); keep.Add(k.solid[i + 1]); keep.Add(k.solid[i + 2]); } k.solid.Clear(); k.solid.AddRange(keep); }
+                foreach (var m in made) { int i = k.v.Count; foreach (var q in m.At) { k.v.Add(q); k.n.Add(m.Normal); k.uv.Add(Swatch(m.Colour)); } bool right = Vector3.Dot(Vector3.Cross(m.At[1] - m.At[0], m.At[2] - m.At[0]), m.Normal) >= 0; for (int j = 1; j + 1 < m.At.Length; j++) { k.solid.Add(i); k.solid.Add(right ? i + j : i + j + 1); k.solid.Add(right ? i + j + 1 : i + j); } }
+                Tight(k);
+            }
+            static Vector3[] Shape(Kit k, (int First, int Count, int Colour, bool Pane) f) { var a = new Vector3[f.Count]; for (int i = 0; i < f.Count; i++) a[i] = k.v[f.First + i]; return a; }
+            static float Area(Vector3[] p) { var s = Vector3.zero; for (int i = 1; i + 1 < p.Length; i++) s += Vector3.Cross(p[i] - p[0], p[i + 1] - p[0]); return s.magnitude / 2; }
+            static bool Inside(Vector3[] p, Vector3 n, Vector3 q) { for (int i = 0; i < p.Length; i++) if (Vector3.Dot(Vector3.Cross(p[(i + 1) % p.Length] - p[i], q - p[i]), n) < -1e-6f) return false; return true; }
+            // Panes made of several pieces, such as pointed windows, have no wall between those pieces.
+            static bool Shared(Kit k, (int First, int Count, int Colour, bool Pane) g, Vector3 a, Vector3 b)
+            {
+                foreach (var o in k.faces) { if (!o.Pane || o.First == g.First) continue; for (int i = 0; i < o.Count; i++) { Vector3 c = k.v[o.First + i], d = k.v[o.First + (i + 1) % o.Count]; if ((c - b).sqrMagnitude < 1e-6f && (d - a).sqrMagnitude < 1e-6f || (c - a).sqrMagnitude < 1e-6f && (d - b).sqrMagnitude < 1e-6f) return true; } } return false;
+            }
+            // What is left of a flat piece when a hole is taken out of it. Both have to be convex.
+            static bool Less(List<Vector3> piece, Vector3[] hole, Vector3 n, List<List<Vector3>> into)
+            {
+                var middle = hole.Aggregate(Vector3.zero, (x, y) => x + y) / hole.Length; var rest = piece; var cut = new List<List<Vector3>>(); for (int i = 0; i < hole.Length; i++)
+                {
+                    var a = hole[i]; var way = Vector3.Cross(n, hole[(i + 1) % hole.Length] - a).normalized; if (Vector3.Dot(way, middle - a) > 0) way = -way; // points out of the hole
+                    var outside = Half(rest, a, way); if (outside.Count > 2) cut.Add(outside); rest = Half(rest, a, -way); if (rest.Count < 3) { into.Add(piece); return false; }
+                }
+                if (Area(rest.ToArray()) < 1e-5f) { into.Add(piece); return false; } into.AddRange(cut.Where(c => Area(c.ToArray()) > 1e-5f)); return true;
+            }
+            static List<Vector3> Half(List<Vector3> p, Vector3 at, Vector3 way)
+            {
+                var o = new List<Vector3>(); for (int i = 0; i < p.Count; i++) { Vector3 a = p[i], b = p[(i + 1) % p.Count]; float x = Vector3.Dot(a - at, way), y = Vector3.Dot(b - at, way); if (x >= -1e-5f) o.Add(a); if (x > 1e-5f && y < -1e-5f || x < -1e-5f && y > 1e-5f) o.Add(Vector3.Lerp(a, b, x / (x - y))); } return o;
+            }
+            // Corners nobody uses any more are left out.
+            static void Tight(Kit k)
+            {
+                var use = new int[k.v.Count]; foreach (var l in new[] { k.solid, k.glow, k.pane }) foreach (int i in l) use[i] = 1; int n = 0; for (int i = 0; i < use.Length; i++) if (use[i] != 0) { k.v[n] = k.v[i]; k.n[n] = k.n[i]; k.uv[n] = k.uv[i]; use[i] = n++; }
+                foreach (var l in new[] { k.solid, k.glow, k.pane }) for (int i = 0; i < l.Count; i++) l[i] = use[l[i]]; k.v.RemoveRange(n, k.v.Count - n); k.n.RemoveRange(n, k.n.Count - n); k.uv.RemoveRange(n, k.uv.Count - n); k.faces.Clear();
+            }
+        }
         // Stamps everything drawn so far into another model.
         public void CopyTo(Kit to, Vector3 at, float turn, float scale = 1)
         {
             using (to.In(at, turn, scale))
             {
-                int start = to.v.Count; for (int i = 0; i < v.Count; i++) { to.v.Add(to.M.MultiplyPoint3x4(v[i])); to.n.Add(to.M.MultiplyVector(n[i]).normalized); to.uv.Add(uv[i]); } foreach (int i in solid) to.solid.Add(start + i); foreach (int i in glow) to.glow.Add(start + i);
+                int start = to.v.Count; for (int i = 0; i < v.Count; i++) { to.v.Add(to.M.MultiplyPoint3x4(v[i])); to.n.Add(to.M.MultiplyVector(n[i]).normalized); to.uv.Add(uv[i]); } foreach (int i in solid) to.solid.Add(start + i); foreach (int i in glow) to.glow.Add(start + i); foreach (int i in pane) to.pane.Add(start + i); foreach (var f in faces) to.faces.Add((start + f.First, f.Count, f.Colour, f.Pane));
             }
         }
 
@@ -101,7 +178,7 @@ namespace Aldermere.Town.Editing
         {
             using (In(new Vector3(x, y, z)))
             {
-                Box(0, 0, 0.01f, w + 0.16f, h + 0.16f, 0.08f, frame); Glow = true; Box(0, 0, 0.035f, w, h, 0.06f, Lit); Glow = false;
+                Box(0, 0, 0.01f, w + 0.16f, h + 0.16f, 0.08f, frame); Glow = true; Quad(new Vector3(w / 2, -h / 2, .05f), new Vector3(w / 2, h / 2, .05f), new Vector3(-w / 2, h / 2, .05f), new Vector3(-w / 2, -h / 2, .05f), Glass); Glow = false;
                 Box(0, 0, 0.07f, 0.05f, h, 0.03f, frame); Box(0, 0, 0.07f, w, 0.05f, 0.03f, frame); Box(0, -h / 2 - 0.1f, 0.08f, w + 0.3f, 0.07f, 0.2f, frame);
                 if (shutter >= 0) foreach (int s in new[] { -1, 1 }) { Box(s * (w * 0.75f + 0.09f), 0, 0.05f, w * 0.46f, h + 0.08f, 0.06f, shutter); Box(s * (w * 0.75f + 0.09f), h * 0.22f, 0.085f, w * 0.34f, 0.05f, 0.02f, frame); Box(s * (w * 0.75f + 0.09f), -h * 0.22f, 0.085f, w * 0.34f, 0.05f, 0.02f, frame); }
             }

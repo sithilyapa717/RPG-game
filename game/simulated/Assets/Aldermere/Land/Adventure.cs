@@ -21,7 +21,7 @@ namespace Aldermere.Land
         public readonly List<Creature> Creatures = new List<Creature>(); public bool Stopped => Hud == null || Hud.Showing || !Time_.running; public bool Fighting => Inside != null || threat > 0 || trial > 0;
         public Creature Facing { get; private set; } public string Prompt { get; private set; } = ""; public float FallLeft { get; private set; } public string Working { get; private set; } = "";
         Transform den; Vector3 origin; float look, threat, held, swing, breath, safe, guard, parry, slow, dodge, unseen, settle, work, trial, trialBeat; int hits, dodged; bool trialHit, helper, heavy; Transform weapon; string holding; Light mote; LivingTown.Figure rescuer; float rescue; StorySpot spot; RuinRooms.Spot inner; SealedWay way; float lastCheck = -999; GameObject ring;
-        string Checkpoint => System.IO.Path.Combine(Application.persistentDataPath, "land-v5-checkpoint.save");
+        string Checkpoint => System.IO.Path.Combine(Application.persistentDataPath, "land-v7-checkpoint.save");
 
         void Awake() { Current = this; den = new GameObject("Creatures").transform; var l = new GameObject("Lantern mote"); mote = l.AddComponent<Light>(); mote.type = LightType.Point; mote.range = 16; mote.intensity = 7; mote.color = new Color(.75f, .9f, 1); mote.enabled = false; var h = new GameObject("Journey panel"); Hud = h.AddComponent<JourneyHud>(); Hud.game = this; }
         void OnDestroy() { if (Current == this) Current = null; Hero.Held = false; }

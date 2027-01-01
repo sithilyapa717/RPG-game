@@ -19,7 +19,7 @@ static class JourneyChecks
             roads=new List<EstateRoad>(); var c=System.Globalization.CultureInfo.InvariantCulture;
             foreach(var line in File.ReadLines(System.IO.Path.Combine(root,"LandPaths.txt")))
             {
-                if(!line.StartsWith("road,")) continue; var f=line.Split(',',5); float m=0,px=0,pz=0; bool any=false;
+                if(!line.StartsWith("road,")) continue; var f=line.Split(','); float m=0,px=0,pz=0; bool any=false;
                 foreach(var q in f[4].Split(' ',StringSplitOptions.RemoveEmptyEntries)) { var v=q.Split(':'); float x=float.Parse(v[0],c),z=float.Parse(v[2],c); if(any) m+=LandSession.Apart(x,z,px,pz); px=x; pz=z; any=true; }
                 roads.Add(new EstateRoad{From=f[1],To=f[2],Metres=m});
             }

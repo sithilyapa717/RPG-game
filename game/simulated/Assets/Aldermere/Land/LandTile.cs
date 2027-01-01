@@ -14,7 +14,7 @@ namespace Aldermere.Land
         public Terrain Terrain { get; private set; }
         static Texture2D plain; bool bare;
 
-        void OnEnable() { Terrain = GetComponent<Terrain>(); Terrain.allowAutoConnect = false; Open[Key(x, z)] = this; Join(); bare = false; Look(); }
+        void OnEnable() { Terrain = GetComponent<Terrain>(); Terrain.allowAutoConnect = false; if (Application.isPlaying) Terrain.heightmapPixelError = 1.5f; /* coarser ground pokes through the roads that lie on it */ Open[Key(x, z)] = this; Join(); bare = false; Look(); }
         void OnDisable() { if (Open.TryGetValue(Key(x, z), out var t) && t == this) Open.Remove(Key(x, z)); Join(); }
         void Update() { if (!Application.isPlaying) Look(); }
 

@@ -9,12 +9,12 @@ namespace Aldermere.Land
     // Only the nearest houses need their furniture, collision and working door.
     public static class HouseMaker
     {
-        public static GameObject Build(Transform parent,string name,Kit kit,Material paint)
+        public static GameObject Build(Transform parent,string name,Kit kit,Material paint,Material clear=null)
         {
             var g=new GameObject(name);
             g.transform.SetParent(parent,false);
             g.AddComponent<MeshFilter>().sharedMesh=kit.Bake(name);
-            var skin=g.AddComponent<MeshRenderer>(); var glass=EstateArt.Get?EstateArt.Get.glass:null; if(kit.Shines && glass) skin.sharedMaterials=new[]{paint,glass}; else skin.sharedMaterial=paint;
+            var skin=g.AddComponent<MeshRenderer>(); var art=EstateArt.Get; skin.sharedMaterials=kit.Skins(paint,art && art.glass?art.glass:paint,clear?clear:art?art.clear:null);
             foreach(var box in kit.Colliders)
             {
                 // Sloping things such as stairs need a collider of their own that slopes with them.
@@ -30,6 +30,8 @@ namespace Aldermere.Land
             }
             return g;
         }
+        /// Which candles this house keeps, from the same choice its closed front uses.
+        public static int Candle(TownPlan.Site site)=>NightGlass.Kind(Seed(site.Id)+(int)(Aldermere.Town.House.DoorAt(Plan(site.Model),site.Id)*20));
         public static void Release(GameObject root)
         {
             if(!root) return;
@@ -40,71 +42,35 @@ namespace Aldermere.Land
         static bool Straight(float angle) { float a=Mathf.Repeat(angle,90); return a<1 || a>89; }
 
         // ---------- what a kind of house looks like ----------
-        // The same numbers draw the closed house you see from far away and the open one you walk into, so nothing changes shape when you come near.
-        public struct Style { public int Wall,Roof,Shade,Shutter,Frame,Chimney; public float Rise; public bool Gable; }
-        static readonly int[] walls={Kit.Plaster,Kit.Cream,Kit.Sand}, roofs={Kit.Clay,Kit.Slate,Kit.Oak}, shutters={Kit.Teal,Kit.Rust,Kit.Green};
-        public static Style Of(string model)
+        // The city's joined houses are RowA to RowH, with a digit for the colours of their district. Country houses have a small letter in the drawing code.
+        public static char Letter(string style)
         {
-            if(model!=null && model.IndexOf('>')>0) model=model.Substring(0,model.IndexOf('>')); string kind=Aldermere.Town.House.Kind(model); int c=model!=null && model.Length>0 && model[model.Length-1]>='1' && model[model.Length-1]<='3'?model[model.Length-1]-'1':0;
-            var s=new Style{Frame=Kit.Timber,Chimney=Kit.Brick,Rise=2.2f};
-            switch(kind)
+            switch(Aldermere.Town.House.Kind(Plan(style)))
             {
-                case "HouseA": s.Wall=walls[c]; s.Roof=roofs[c]; s.Shutter=shutters[c]; s.Rise=2.3f; break;
-                case "HouseB": s.Wall=walls[(c+1)%3]; s.Roof=roofs[(c+2)%3]; s.Shutter=shutters[c]; s.Rise=2.4f; break;
-                case "HouseC": s.Wall=walls[c]; s.Roof=roofs[(c+1)%3]; s.Shutter=shutters[(c+1)%3]; s.Rise=2.1f; break;
-                case "HouseD": s.Wall=walls[(c+2)%3]; s.Roof=roofs[c]; s.Shutter=shutters[c]; s.Rise=2.3f; s.Gable=true; break;
-                case "HouseE": s.Wall=walls[(c+1)%3]; s.Roof=Kit.Straw; s.Shutter=shutters[(c+2)%3]; s.Rise=2; s.Chimney=Kit.Stone; break;
-                case "HouseF": s.Wall=walls[c]; s.Roof=roofs[(c+2)%3]; s.Shutter=shutters[c]; s.Rise=2.6f; s.Gable=true; break;
-                case "Cottage": s.Wall=walls[c]; s.Roof=Kit.Straw; s.Shutter=shutters[c]; s.Rise=2.1f; s.Chimney=Kit.Stone; break;
-                case "StoneCottage": s.Wall=c==1?Kit.Stone:Kit.StoneLight; s.Roof=c==2?Kit.Oak:Kit.Slate; s.Shutter=shutters[(c+1)%3]; s.Rise=1.9f; s.Frame=Kit.StoneDark; s.Chimney=Kit.StoneDark; break;
-                case "Farmhouse": s.Wall=Kit.Cream; s.Roof=Kit.Straw; s.Shutter=Kit.Green; s.Rise=2.6f; s.Chimney=Kit.Stone; break;
-                default: s.Wall=Kit.Cream; s.Roof=Kit.Clay; s.Shutter=Kit.Teal; break;
+                case "RowA": return 'A'; case "RowB": return 'B'; case "RowC": return 'C'; case "RowD": return 'D'; case "RowE": return 'E'; case "RowF": return 'F'; case "RowG": return 'G'; case "RowH": return 'H';
+                case "Cottage": return 'a'; case "StoneCottage": return 'b'; case "HouseA": return 'c'; case "HouseB": return 'd'; case "HouseC": return 'e'; case "HouseD": return 'f'; case "HouseE": return 'g'; case "HouseF": return 'h'; default: return 'i';
             }
-            s.Shade=s.Roof==Kit.Clay?Kit.Tile:s.Roof==Kit.Slate?Kit.Navy:s.Roof==Kit.Oak?Kit.Wood:s.Roof==Kit.Straw?Kit.Gold:-1; return s;
         }
-        public static bool Known(string model) { if(string.IsNullOrEmpty(model)) return false; int cut=model.IndexOf('>'); return Aldermere.Town.House.Sizes.ContainsKey(Aldermere.Town.House.Kind(cut>0?model.Substring(0,cut):model)); }
-
-        /// Walls, windows and roof. Closed: glass in the windows and the door shut, cheap enough for a whole town. Open: real openings to look and walk through.
-        static void Outside(Kit k,Style s,float x,float z,int storeys,float side,bool open)
+        public static int District(string style) { style=Plan(style); char c=string.IsNullOrEmpty(style)?'1':style[style.Length-1]; return c>='1' && c<='9'?c-'0':1; }
+        public static int Seed(string site) { uint h=2166136261u; foreach(char c in site) h=unchecked((h^c)*16777619u); return (int)((h^h>>15)%64); }
+        // A house being replaced is written "old>new". Until it is gone the old one stands there.
+        static string Plan(string model) { int cut=model==null?-1:model.IndexOf('>'); return cut>0?model.Substring(0,cut):model; }
+        public static bool Known(string model) => !string.IsNullOrEmpty(model) && Aldermere.Town.House.Sizes.ContainsKey(Aldermere.Town.House.Kind(Plan(model)));
+        static Fronts.Spec Spec(TownPlan.Site site,string model,int storeys,float side,bool open)
         {
-            const float h=FlatPlan.Height,b=FlatPlan.Base; k.Plinth(x-.15f,z-.15f,b); k.Step(0,z,2); float wx=x*.61f, sill=.93f, head=2.11f; var front=new[]{new Kit.Gap(-wx,sill,head,1.1f),new Kit.Gap(wx,sill,head,1.1f)}; var door=new Kit.Gap(0,0,2.22f,1.48f); var flank=new Kit.Gap(0,1.05f,2.1f,1.1f);
-            if(!open) k.Box(0,b+h*storeys/2,0,2*x-.02f,h*storeys,2*z-.02f,s.Wall);
-            for(int f=0;f<storeys;f++) using(k.In(new Vector3(0,b+h*f,0)))
-            {
-                var face=f==0?new[]{front[0],door,front[1]}:front;
-                using(k.In(new Vector3(0,0,z-.1f))) { if(open) k.Side(2*x,h,.2f,s.Wall,face); using(k.In(new Vector3(0,0,.1f))) { k.Frame(2*x,0,h,s.Frame,1.8f,true,face); foreach(var w in front) Pane(k,w,s,open,true); } }
-                using(k.In(new Vector3(0,0,-z+.1f),180)) { if(open) k.Side(2*x-.4f,h,.2f,s.Wall,front); using(k.In(new Vector3(0,0,.1f))) { k.Frame(2*x,0,h,s.Frame,1.8f,true,front); foreach(var w in front) Pane(k,w,s,open,false); } }
-                foreach(int e in new[]{-1,1}) using(k.In(new Vector3(e*(x-.1f),0,0),90*e)) { if(open) k.Side(2*z,h,.2f,s.Wall,flank); using(k.In(new Vector3(0,0,.1f))) { k.Frame(2*z,0,h,s.Frame,2,true,flank); Pane(k,flank,s,open,false); } }
-            }
-            float eave=b+h*storeys;
-            if(!open) k.Door(0,z+.02f,1.44f,2.15f+b,s.Shutter,s.Frame); else using(k.In(new Vector3(0,b,z))) { foreach(int e in new[]{-1,1}) k.Box(e*.82f,1.12f,0,.16f,2.3f,.26f,s.Frame); k.Box(0,2.3f,0,1.82f,.16f,.28f,s.Frame); }
-            if(s.Gable) using(k.In(Vector3.zero,90)) k.Roof(z,x,eave,s.Rise,s.Roof,s.Wall,s.Frame,.4f,s.Shade,false); else k.Roof(x,z,eave,s.Rise,s.Roof,s.Wall,s.Frame,.4f,s.Shade,false);
-            k.Chimney(-side*(x-.61f),z-1.28f,eave-.4f,eave+s.Rise+.7f,s.Chimney);
-            k.Barrel(side*(x-.45f),0,z+.42f,.3f,.85f);
-        }
-        static void Pane(Kit k,Kit.Gap w,Style s,bool open,bool shutters)
-        {
-            float y=(w.Low+w.High)/2,high=w.High-w.Low; if(!open) { k.Glow=true; k.Box(w.X,y,.015f,w.Wide,high,.04f,Kit.Lit); k.Glow=false; }
-            float deep=open?-.1f:.05f; k.Box(w.X,y,deep,.05f,high,.05f,s.Frame); k.Box(w.X,y+high*.12f,deep,w.Wide,.05f,.05f,s.Frame); k.Box(w.X,w.Low-.04f,.06f,w.Wide+.26f,.09f,.26f,s.Frame); k.Box(w.X,w.High+.05f,.03f,w.Wide+.2f,.1f,.12f,s.Frame);
-            foreach(int e in new[]{-1,1}) { k.Box(w.X+e*(w.Wide/2+.04f),y,.03f,.09f,high,.12f,s.Frame); if(shutters) k.Box(w.X+e*(w.Wide/2+.29f),y,.05f,.4f,high+.06f,.06f,s.Shutter); }
-        }
-        // One closed shape for each kind of house and number of storeys, shared by every house like it.
-        static readonly Dictionary<string,(Mesh near,Mesh far)> shells=new Dictionary<string,(Mesh,Mesh)>();
-        static (Mesh near,Mesh far) Shell(string model,float x,float z,int storeys,float side)
-        {
-            string key=model+"|"+storeys+"|"+side; if(shells.TryGetValue(key,out var m) && m.near) return m; var s=Of(model); var k=new Kit(); Outside(k,s,x,z,storeys,side,false); m.near=k.Bake("Closed "+key); k=new Kit(); Kit.Plain=true; try { Outside(k,s,x,z,storeys,side,false); } finally { Kit.Plain=false; } m.far=k.Bake("Far "+key); m.near.hideFlags=m.far.hideFlags=HideFlags.DontSave; return shells[key]=m;
+            model=Plan(model); var size=Aldermere.Town.House.Sizes[Aldermere.Town.House.Kind(model)];
+            return new Fronts.Spec{Kind=Letter(model),District=District(model),Hx=size[0]/100f,Hz=size[1]/100f,DoorX=Aldermere.Town.House.DoorAt(model,site.Id),Side=side,Storeys=Mathf.Clamp(storeys,1,5),Seed=Seed(site.Id),Open=open,LeftEnd=(site.Ends&1)!=0,RightEnd=(site.Ends&2)!=0};
         }
         /// The plain shape of a house with this many storeys, for drawing a town from far away.
-        public static Mesh Plain(string model,int storeys,float side)
+        public static Mesh Plain(TownPlan.Site site,string model,int storeys,float side)
         {
-            int cut=model.IndexOf('>'); if(cut>0) model=model.Substring(0,cut); var size=Aldermere.Town.House.Sizes[Aldermere.Town.House.Kind(model)]; return Shell(model,size[0]/100f,size[1]/100f,storeys,side).far;
+            var k=new Kit(); bool was=Kit.Plain; Kit.Plain=true; try { Fronts.Draw(k,Spec(site,model,storeys,side,false)); } finally { Kit.Plain=was; } return k.Bake("Far "+model);
         }
-        /// Gives a house that stands in the town the right number of storeys. Its place, its name and everything else on it stay as they are.
-        public static void Cloak(GameObject g,string model,int storeys,float side)
+        /// Gives a house that stands in the town its own front and the right number of storeys. Its place, its name and everything else on it stay as they are.
+        public static void Cloak(GameObject g,TownPlan.Site site,string model,int storeys,float side)
         {
-            if(!g || !Known(model)) return; int cut=model.IndexOf('>'); if(cut>0) model=model.Substring(0,cut); var size=Aldermere.Town.House.Sizes[Aldermere.Town.House.Kind(model)]; float x=size[0]/100f,z=size[1]/100f; var m=Shell(model,x,z,storeys,side); var art=EstateArt.Get; var both=art!=null && art.paint && art.glass?new[]{art.paint,art.glass}:null;
-            void Wear(GameObject at,Mesh mesh) { var f=at.GetComponent<MeshFilter>(); if(!f) return; f.sharedMesh=mesh; var r=at.GetComponent<MeshRenderer>(); if(both!=null) r.sharedMaterials=both; }
-            Wear(g,m.near); var far=g.transform.Find("Far"); if(far) Wear(far.gameObject,m.far); var lod=g.GetComponent<LODGroup>(); if(lod) lod.RecalculateBounds();
+            if(!g || site==null || !Known(model)) return; model=Plan(model); var skin=g.GetComponent<HouseSkin>(); if(!skin) { var lod=g.GetComponent<LODGroup>(); if(lod) Object.Destroy(lod); var far=g.transform.Find("Far"); if(far) Object.Destroy(far.gameObject); skin=g.AddComponent<HouseSkin>(); }
+            skin.Set(site,model,storeys,side); var size=Aldermere.Town.House.Sizes[Aldermere.Town.House.Kind(model)]; float x=size[0]/100f,z=size[1]/100f;
             BoxCollider body=null; foreach(var b in g.GetComponents<BoxCollider>()) if(b.size.y>2) body=b; if(!body) body=g.AddComponent<BoxCollider>(); float h=FlatPlan.Base+FlatPlan.Height*storeys; body.center=new Vector3(0,h/2,0); body.size=new Vector3(2*x,h,2*z);
         }
 
@@ -112,12 +78,12 @@ namespace Aldermere.Land
         /// Walls, floors, stairs and roof of the open house. The rooms are furnished one floor at a time by Rooms.
         public static Kit House(TownPlan.Site site,string model,int storeys,float side)
         {
-            float x=site.Hx,z=site.Hz; const float h=FlatPlan.Height,slab=FlatPlan.Slab; var s=Of(model); var k=new Kit(); Outside(k,s,x,z,storeys,side,true); var f=new FlatPlan(site,"",0,0,storeys,side); float ix=x-.2f,iz=z-.2f;
+            float x=site.Hx,z=site.Hz; const float h=FlatPlan.Height,slab=FlatPlan.Slab; var k=new Kit{Panes=true,Carve=true}; Fronts.Draw(k,Spec(site,model,storeys,side,true)); var f=new FlatPlan(site,"",0,0,storeys,side); float ix=x-.2f,iz=z-.2f;
             for(int i=0;i<12;i++) k.Box(-ix+(i+.5f)*ix/6,FlatPlan.Base+.004f,0,ix/6-.015f,.02f,2*iz,i%3==0?Kit.Oak:Kit.Plank);
             for(int n=1;n<storeys;n++)
             {
                 float y=FlatPlan.Base+h*n-slab/2,edge=f.StairEdge; float main=(edge-(-side*ix))*side; // boards everywhere except over the staircase
-                Boards(k,(-side*ix+edge)/2,y,0,main,2*iz); Boards(k,f.StairX,y,(f.HoleFront+iz)/2,FlatPlan.StairWide,iz-f.HoleFront); Boards(k,f.StairX,y,(f.StairTop-iz)/2,FlatPlan.StairWide,f.StairTop+iz);
+                Boards(k,(-side*ix+edge)/2,y,0,main,2*iz); Boards(k,f.StairX,y,(f.HoleFront+iz)/2,f.StairWide,iz-f.HoleFront); Boards(k,f.StairX,y,(f.StairTop-iz)/2,f.StairWide,f.StairTop+iz);
                 for(int i=-1;i<=1;i++) k.Box(-side*x*.2f+i*x*.55f,y-slab/2-.07f,0,.16f,.16f,2*iz,Kit.Timber);
                 using(k.In(new Vector3(0,FlatPlan.Base+h*(n-1),0))) Flight(k,f);
                 using(k.In(new Vector3(0,FlatPlan.Base+h*n,0))) Railing(k,f,n==storeys-1);
@@ -128,16 +94,16 @@ namespace Aldermere.Land
         // A straight flight of steps up to the next floor, with a smooth slope under your feet.
         static void Flight(Kit k,FlatPlan f)
         {
-            const float w=FlatPlan.StairWide; const int n=FlatPlan.Steps; float rise=FlatPlan.Height/n,tread=FlatPlan.Run/n,x=f.StairX;
+            float w=f.StairWide; const int n=FlatPlan.Steps; float rise=FlatPlan.Height/n,tread=f.Run/n,x=f.StairX;
             for(int i=0;i<n;i++) { float top=rise*(i+1),mid=f.StairFoot-tread*(i+.5f); k.Box(x,top-.03f,mid,w,.06f,tread+.03f,Kit.Plank); k.Box(x,top-rise/2-.03f,mid+tread/2-.015f,w-.04f,rise-.02f,.03f,Kit.Oak); }
             foreach(int e in new[]{-1,1}) k.Beam(new Vector3(x+e*(w/2-.03f),-.02f,f.StairFoot+.02f),new Vector3(x+e*(w/2-.03f),FlatPlan.Height-.16f,f.StairTop+.02f),.07f,Kit.Timber,.26f);
             float inner=f.StairEdge+f.Side*.03f; var low=new Vector3(inner,.95f,f.StairFoot); var high=new Vector3(inner,FlatPlan.Height+.95f,f.StairTop); k.Beam(low,high,.07f,Kit.Oak,.07f); for(int i=0;i<=6;i++) { float t=i/6f,z=Mathf.Lerp(f.StairFoot-.04f,f.StairTop+.04f,t),y=FlatPlan.Height*t; if(y+.95f<FlatPlan.Height+.9f || i==6) k.Box(inner,y+.47f,z,.06f,.96f,.06f,Kit.Timber); }
-            float slope=Mathf.Atan2(FlatPlan.Height,FlatPlan.Run)*Mathf.Rad2Deg,length=Mathf.Sqrt(FlatPlan.Height*FlatPlan.Height+FlatPlan.Run*FlatPlan.Run); var q=Quaternion.Euler(slope,0,0); var centre=new Vector3(x,FlatPlan.Height/2,(f.StairFoot+f.StairTop)/2)-q*Vector3.up*.08f; k.Solid(centre.x,centre.y,centre.z,w,.16f,length,q);
+            float slope=Mathf.Atan2(FlatPlan.Height,f.Run)*Mathf.Rad2Deg,length=Mathf.Sqrt(FlatPlan.Height*FlatPlan.Height+f.Run*f.Run); var q=Quaternion.Euler(slope,0,0); var centre=new Vector3(x,FlatPlan.Height/2,(f.StairFoot+f.StairTop)/2)-q*Vector3.up*.08f; k.Solid(centre.x,centre.y,centre.z,w,.16f,length,q);
         }
         static void Railing(Kit k,FlatPlan f,bool last)
         {
             float x=f.StairEdge,from=f.HoleFront,to=f.StairTop+.34f,mid=(from+to)/2; k.Box(x,.96f,mid,.08f,.07f,from-to,Kit.Oak); k.Solid(x,.5f,mid,.08f,1,from-to); int n=Mathf.Max(2,Mathf.RoundToInt((from-to)/.42f)); for(int i=0;i<=n;i++) k.Box(x,.48f,Mathf.Lerp(to,from,i/(float)n),i==0 || i==n?.1f:.05f,.96f,i==0 || i==n?.1f:.05f,Kit.Timber);
-            if(!last) return; k.Box(f.StairX,.96f,from,FlatPlan.StairWide,.07f,.08f,Kit.Oak); k.Solid(f.StairX,.5f,from,FlatPlan.StairWide,1,.08f); for(int i=1;i<3;i++) k.Box(x+f.Side*FlatPlan.StairWide*i/3,.48f,from,.05f,.96f,.05f,Kit.Timber);
+            if(!last) return; k.Box(f.StairX,.96f,from,f.StairWide,.07f,.08f,Kit.Oak); k.Solid(f.StairX,.5f,from,f.StairWide,1,.08f); for(int i=1;i<3;i++) k.Box(x+f.Side*f.StairWide*i/3,.48f,from,.05f,.96f,.05f,Kit.Timber);
         }
 
         /// The furniture of one household on one of its floors.
@@ -176,11 +142,30 @@ namespace Aldermere.Land
             // The shelf fills and empties with the food the family really has.
             float px=f.PantryX,pz=f.PantryZ,pw=f.PantryWide; k.Solid(px,.8f,pz,pw,1.6f,.28f); for(int i=0;i<4;i++) k.Box(px,.18f+i*.46f,pz,pw,.05f,.28f,Kit.Plank); foreach(int e in new[]{-1,1}) k.Box(px+e*pw*.5f,.82f,pz,.05f,1.64f,.28f,Kit.Timber);
             int jars=Mathf.Clamp(food,0,12); for(int i=0;i<jars;i++) { float jx=px-pw*.36f+i%4*pw*.24f,y=.21f+i/4*.46f; if(i%3==0) k.Ball(jx,y+.09f,pz,.17f,.15f,.17f,Kit.Straw); else k.Tube(jx,y+.12f,pz,.065f,.22f,i%3==1?Kit.Clay:Kit.Green); }
-            if(f.Stairs && f.Floor<f.Storeys-1) { k.Crate(f.StairX,0,f.StairTop+.42f,.55f); k.Barrel(f.StairX,0,f.StairTop+1.05f,.27f,.7f); } else if(f.Style%2==0) k.Crate(s*(x-.55f),0,z-.6f,.56f); else k.Barrel(s*(x-.55f),0,z-.6f,.29f,.6f);
+            if(f.Deep) Bench(k,f,cloth);
+            if(f.Stairs && f.Floor==0) { k.Crate(f.StairX,0,f.StairTop+.42f,.55f); k.Barrel(f.StairX,0,f.StairTop+1.05f,.27f,.7f); } else if(f.Stairs) { } else if(f.Style%2==0) k.Crate(s*(x-.55f),0,z-.6f,.56f); else k.Barrel(s*(x-.55f),0,z-.6f,.29f,.6f); // never in the opening of a staircase
             if(people.Any(m=>m.Age>=65)) { float ex=-s*(x-1.42f),ez=f.WashZ+.95f; if(ez<f.HearthZ-1.2f) { k.Box(ex,.42f,ez,.52f,.1f,.5f,cloth); k.Box(ex,.8f,ez-.24f,.54f,.85f,.08f,Kit.Wood); k.Box(ex,.2f,ez,.5f,.36f,.46f,Kit.Timber); } }
             string job=people.Where(m=>m.Age>=18).Select(m=>m.Job).FirstOrDefault(j=>j=="weaver" || j=="clerk" || j=="smith" || j=="farmer" || j=="healer" || j=="guard"); float gx=tx+w*.28f*s; // the tools of somebody's trade
             if(job=="weaver") for(int i=-1;i<=1;i++) k.Tube(gx+i*.13f,.93f,tz,.055f,.22f,i==0?Kit.Teal:cloth); else if(job=="clerk") { k.Box(gx,.84f,tz,.24f,.05f,.2f,Kit.Brown); k.Box(gx,.87f,tz,.22f,.02f,.18f,Kit.White); } else if(job=="smith") { k.Box(gx,.86f,tz,.3f,.05f,.05f,Kit.Wood); k.Box(gx+.14f,.87f,tz,.09f,.09f,.18f,Kit.Iron); }
             else if(job=="healer") for(int i=0;i<3;i++) k.Tube(gx-.12f+i*.12f,.9f,tz,.04f,.17f,i==1?Kit.Green:Kit.Ice); else if(job=="guard") k.Beam(new Vector3(-s*.95f,0,f.Partition+.12f),new Vector3(-s*.95f,2,f.Partition+.08f),.04f,Kit.Wood); else if(job=="farmer") { k.Beam(new Vector3(-s*.72f,0,f.Partition+.14f),new Vector3(-s*.72f,1.7f,f.Partition+.09f),.04f,Kit.Wood); k.Box(-s*.72f,1.72f,f.Partition+.12f,.34f,.05f,.06f,Kit.Iron); }
+        }
+        // The work place by the front window: a loom, a shoemaker's last, a scribe's desk or a counter, whatever this family lives by.
+        static void Bench(Kit k,FlatPlan f,int cloth)
+        {
+            float s=f.Side; string job=f.Members.Where(m=>m.Age>=16).Select(m=>m.Job).FirstOrDefault(j=>!string.IsNullOrEmpty(j))??""; using(k.In(new Vector3(f.BenchX,0,f.BenchZ),-90*s))
+            {
+                // Here x runs along the wall and z points into the room.
+                k.Solid(0,.45f,0,1.5f,.9f,.6f); if(job=="weaver")
+                {
+                    foreach(int e in new[]{-1,1}) { k.Box(e*.68f,.75f,-.1f,.08f,1.5f,.1f,Kit.Oak); k.Box(e*.68f,.55f,.1f,.08f,.08f,.5f,Kit.Oak); } k.Box(0,1.46f,-.1f,1.44f,.09f,.12f,Kit.Oak); k.Box(0,.6f,.22f,1.36f,.12f,.12f,Kit.Wood); for(int i=0;i<13;i++) k.Beam(new Vector3(-.6f+i*.1f,1.4f,-.08f),new Vector3(-.6f+i*.1f,.66f,.2f),.014f,i%3==0?cloth:Kit.Cream); k.Box(0,.72f,.17f,1.24f,.2f,.03f,cloth,Quaternion.Euler(-20,0,0)); return;
+                }
+                k.Box(0,.84f,0,1.5f,.07f,.6f,Kit.Plank); foreach(int e in new[]{-1,1}) { k.Box(e*.68f,.41f,-.2f,.08f,.8f,.08f,Kit.Timber); k.Box(e*.68f,.41f,.2f,.08f,.8f,.08f,Kit.Timber); } k.Box(0,.24f,0,1.36f,.05f,.46f,Kit.Oak);
+                if(job=="clerk") { for(int i=0;i<4;i++) k.Box(-.5f+i*.07f,.99f,-.12f,.05f,.24f,.18f,new[]{Kit.Rust,Kit.Navy,Kit.Brown,Kit.Green}[i]); k.Box(.2f,.885f,.05f,.34f,.02f,.26f,Kit.White); k.Tube(.52f,.92f,0,.04f,.08f,Kit.Ink); }
+                else if(job=="smith" || job=="carpenter" || job=="woodworker" || job=="builder") { k.Box(-.3f,.9f,0,.5f,.05f,.06f,Kit.Wood); k.Box(-.52f,.92f,0,.1f,.1f,.2f,Kit.Iron); k.Box(.35f,.93f,-.05f,.18f,.12f,.3f,Kit.Steel); for(int i=0;i<4;i++) k.Box(-.5f+i*.3f,.3f,0,.2f,.09f,.4f,i%2==0?Kit.Light:Kit.Oak); }
+                else if(job=="healer") for(int i=0;i<6;i++) k.Tube(-.55f+i*.2f,.96f,-.12f,.05f,.17f,new[]{Kit.Green,Kit.Ice,Kit.Clay}[i%3]);
+                else if(job=="cook" || job=="baker" || job=="merchant" || job=="trader") { k.Tube(-.45f,.95f,0,.16f,.15f,Kit.Clay,8,.2f); for(int i=0;i<3;i++) k.Ball(0.02f+i*.2f,.94f,-.05f,.17f,.13f,.16f,i==1?Kit.Straw:Kit.Gold); k.Sack(.4f,.27f,0,Kit.Sand); }
+                else { k.Tube(-.4f,.95f,-.05f,.14f,.14f,Kit.Straw,8,.18f); k.Box(.05f,.9f,.02f,.42f,.05f,.3f,cloth); k.Tube(.5f,.93f,-.05f,.05f,.12f,Kit.Clay); k.Box(-.3f,.36f,0,.42f,.2f,.34f,Kit.Straw); }
+            }
         }
         static void Upstairs(Kit k,FlatPlan f,int cloth)
         {

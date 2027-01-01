@@ -32,6 +32,8 @@ namespace Aldermere.Town
         public int ClosedUntil;
         public int Pack, HandDelivered;
         /// <summary>Pays somebody for their time.</summary>
+        /// One copper for the wall and the roads, paid at the city gate.
+        public bool PayToll() { if(Purse<1) return false; Town.PayOut(1); Town.EstateRegion.Treasury++; Town.EstateRegion.Tolls++; return true; }
         public void PayFor(string id,int n) { Town.PayOut(n); if(Town.EstateRegion.Residents.TryGetValue(id,out var c)) c.Coins+=n; else Town.PayIn(id,n); }
         public int Purse => Town.Count("traveller",World.Copper);
 

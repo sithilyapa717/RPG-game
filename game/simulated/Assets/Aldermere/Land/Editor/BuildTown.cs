@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Aldermere.Land;
+using Aldermere.Land.Editing;
 using Aldermere.Town.Scene;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -18,43 +19,56 @@ namespace Aldermere.Town.Editing
     public static class BuildTown
     {
         const string Scene = "Assets/Scenes/Land.unity", Folder = "Assets/Aldermere/Town/Models", Data = "Assets/StreamingAssets/Town";
-        static Material paint, glow; static readonly Dictionary<string, GameObject> made = new Dictionary<string, GameObject>(); static readonly Dictionary<string, TownModels.Model> drawn = new Dictionary<string, TownModels.Model>();
+        static Material paint, glow, clear; static readonly Dictionary<string, GameObject> made = new Dictionary<string, GameObject>(); static readonly Dictionary<string, TownModels.Model> drawn = new Dictionary<string, TownModels.Model>();
         static TownPlan plan; static Transform root, contents; static List<Vector3> lamps; static List<Mesh> meshes;
 
         [MenuItem("Aldermere/Town/Rebuild Aldermere from its plan...", priority = 40)]
         static void Ask()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-            if (EditorUtility.DisplayDialog("Rebuild Aldermere?", "This replaces the town in Land.unity and its placeholder models. Anything you moved or changed inside the Aldermere object will be lost. The land is not touched.", "Rebuild", "Cancel")) Debug.Log(Run());
+            if (EditorUtility.DisplayDialog("Rebuild Aldermere?", "This replaces the town in Land.unity and its placeholder models. Anything you moved or changed inside the Aldermere object will be lost. The land is not touched.", "Rebuild", "Cancel")) Debug.Log(Whole());
+        }
+        /// The city, the story things in it, the ways people walk and the view from afar: one is not right without the others.
+        public static string Whole()
+        {
+            string note = Run() + "\n" + BuildStory.Go() + "\n" + BuildEstate.Art() + "\n" + BakeWalk.City() + "\n" + BakeFar.City(); AssetDatabase.SaveAssets(); EditorSceneManager.SaveOpenScenes(); return note;
         }
         [MenuItem("Aldermere/Town/Set the town on the ground again", priority = 41)]
         static void Settle()
         {
             var town = Object.FindAnyObjectByType<LivingTown>(); if (town == null || EditorApplication.isPlayingOrWillChangePlaymode) return; plan = TownPlan.Load(Data, false); contents = town.contents.transform; paint = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Town.mat");
             foreach (var g in contents.GetComponentsInChildren<Grounded>()) { var t = g.transform; Undo.RecordObject(t, "Set the town on the ground"); var p = t.position; p.y = Rest(p.x, p.z, t.rotation, g.half) + g.lift; t.position = p; }
-            var old = contents.Find("Streets"); if (old != null) { var mesh = Streets(); var f = old.GetComponent<MeshFilter>(); EditorUtility.CopySerialized(mesh, f.sharedMesh); Object.DestroyImmediate(mesh); } EditorSceneManager.MarkSceneDirty(town.gameObject.scene);
+            var old = contents.Find("Streets"); if (old != null) { var mesh = Streets(); var f = old.GetComponent<MeshFilter>(); EditorUtility.CopySerialized(mesh, f.sharedMesh); Redraw(f.sharedMesh); Object.DestroyImmediate(mesh); } EditorSceneManager.MarkSceneDirty(town.gameObject.scene);
         }
 
         public static string Run(bool newPlan = true, bool newModels = true)
         {
-            string note = newPlan ? TownLayout.Write(Data) : "plan kept"; AssetDatabase.Refresh(); if (SceneManager.GetActiveScene().path != Scene) EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+            string kept = newPlan ? TownLayout.Write(Data) : "plan kept"; StandIns(); string note = kept + ", " + TownModels.WriteStations(Data) + " places in rooms"; AssetDatabase.Refresh(); if (SceneManager.GetActiveScene().path != Scene) EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
             plan = TownPlan.Load(Data, false); made.Clear(); drawn.Clear(); lamps = new List<Vector3>(); meshes = new List<Mesh>(); if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Aldermere/Town", "Models");
             var world = Object.FindAnyObjectByType<LandWorld>(); Pieces(); Materials();
             foreach (var name in new[] { "Aldermere", "Hero", "Town panel" }) { var old = GameObject.Find("/" + name); if (old != null) Object.DestroyImmediate(old); }
-            if (newModels) { foreach (var m in TownModels.All) Model(m.Key, m.Value()); Folk(); AssetDatabase.SaveAssets(); }
+            if (newModels) { foreach (var m in TownModels.All.Keys.ToList()) Model(m, Draw(m)); BuildPeople.All(); AssetDatabase.SaveAssets(); }
             foreach (var n in TownModels.All.Keys) made[n] = AssetDatabase.LoadAssetAtPath<GameObject>(PathOf(n));
 
             root = new GameObject("Aldermere").transform; contents = Group("Town", root); var town = root.gameObject.AddComponent<LivingTown>(); town.contents = contents.gameObject; town.world = world; town.time = world.time; town.view = Object.FindAnyObjectByType<FlyCamera>();
             var quarter = Group("Smithy quarter (rules coordinates)", contents); quarter.SetPositionAndRotation(new Vector3(TownPlan.QuarterEast(0, 0), 0, TownPlan.QuarterNorth(0, 0)), Quaternion.Euler(0, TownPlan.QuarterTurn, 0)); town.quarter = quarter;
             Buildings(quarter); Objects(quarter); Edges(town); Decorate(); var streets = new GameObject("Streets"); streets.transform.SetParent(contents, false); var mesh = Streets(); AssetDatabase.CreateAsset(mesh, Fresh(Folder + "/Streets.asset")); streets.AddComponent<MeshFilter>().sharedMesh = mesh; streets.AddComponent<MeshRenderer>().sharedMaterial = paint; GameObjectUtility.SetStaticEditorFlags(streets, StaticEditorFlags.OccludeeStatic);
-            town.lamps = lamps.ToArray(); town.lampGlass = glow; town.barrier = made["Barrier"]; town.folk = Enumerable.Range(1, 12).Select(i => AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "/Person" + i + ".prefab")).ToArray();
+            town.lamps = lamps.ToArray(); town.lampGlass = glow; town.barrier = made["Barrier"]; town.folk = BuildPeople.Folk();
             Player(town); EditorSceneManager.MarkSceneDirty(root.gameObject.scene); EditorSceneManager.SaveScene(root.gameObject.scene); return note + ", " + contents.GetComponentsInChildren<Transform>().Length + " objects, " + lamps.Count + " lamps";
+        }
+
+        /// Whatever the plan asks for that nobody has made a model of yet stands there as a plain block of the right size.
+        static void StandIns()
+        {
+            void Stand(string name, float hx, float hz) { if (TownModels.All.ContainsKey(name)) return; TownModels.All[name] = () => { var m = new TownModels.Model(); float h = name.StartsWith("Yard") ? .4f : name.StartsWith("Stall") || name.EndsWith("Statue") ? 2 : 6; m.Kit.Wall(0, h / 2, 0, hx * 2, h, hz * 2, Kit.Cream); return m; }; }
+            foreach (var line in System.IO.File.ReadAllLines(Data + "/buildings.csv").Skip(1)) { var l = line.Split(','); Stand(TownModels.InCity(l[1] == "SmallHome" ? "SmallHome1" : l[1]), float.Parse(l[7], System.Globalization.CultureInfo.InvariantCulture), float.Parse(l[8], System.Globalization.CultureInfo.InvariantCulture)); }
+            foreach (var n in new[] { "YardLines", "YardShed", "YardBeds", "YardWood", "YardArbour" }) Stand(n, 1.6f, 1.2f);
         }
 
         // ---------- ground ----------
         internal static void Pieces()
         {
-            foreach (int x in new[] { -400, 300 }) foreach (int z in new[] { -500, 300 })
+            foreach (int x in new[] { -760, 300 }) foreach (int z in new[] { -560, 560 })
             {
                 int px = Mathf.FloorToInt((x + LandMap.Width / 2) / LandMap.Piece), pz = Mathf.FloorToInt((z + LandMap.Height / 2) / LandMap.Piece); if (!LandTile.Open.ContainsKey(LandTile.Key(px, pz))) EditorSceneManager.OpenScene(LandWorld.ScenePath(px, pz), OpenSceneMode.Additive);
             }
@@ -76,26 +90,40 @@ namespace Aldermere.Town.Editing
         {
             var old = AssetDatabase.LoadAssetAtPath<Mesh>(path); if (old == null) { AssetDatabase.CreateAsset(mesh, path); return; }
             foreach (var part in AssetDatabase.LoadAllAssetsAtPath(path)) if (part != old && part != null) { AssetDatabase.RemoveObjectFromAsset(part); Object.DestroyImmediate(part, true); }
-            string name = mesh.name; EditorUtility.CopySerialized(mesh, old); old.name = name; EditorUtility.SetDirty(old); Object.DestroyImmediate(mesh); mesh = old;
+            string name = mesh.name; EditorUtility.CopySerialized(mesh, old); old.name = name; Redraw(old); EditorUtility.SetDirty(old); Object.DestroyImmediate(mesh); mesh = old;
         }
         static string Fresh(string path) { AssetDatabase.DeleteAsset(path); return path; }
         static void Materials()
         {
             var palette = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Aldermere/Land/Resources/TownArt/Palette.png") ?? Resources.Load<Texture2D>("TownArt/Palette"); var lit = Shader.Find("Universal Render Pipeline/Lit");
             Material Make(string name) { string path = Folder + "/" + name + ".mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (m == null) AssetDatabase.CreateAsset(m = new Material(lit), path); m.shader = lit; m.SetTexture("_BaseMap", palette); m.SetFloat("_Smoothness", .08f); m.enableInstancing = true; return m; }
-            paint = Make("Town"); glow = Make("LampGlass"); glow.EnableKeyword("_EMISSION"); glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; glow.SetTexture("_EmissionMap", palette); glow.SetColor("_EmissionColor", Color.white * .12f); EditorUtility.SetDirty(glow); EditorUtility.SetDirty(paint);
+            paint = Make("Town"); glow = Make("LampGlass"); /* with any other flag Unity quietly switches the shine off again */ glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; glow.EnableKeyword("_EMISSION"); glow.SetTexture("_EmissionMap", Night(palette)); glow.SetColor("_EmissionColor", Color.white * .12f); EditorUtility.SetDirty(glow); EditorUtility.SetDirty(paint);
+            string at = Folder + "/WindowGlass.mat"; var shader = Shader.Find("Aldermere/Window Glass"); clear = AssetDatabase.LoadAssetAtPath<Material>(at); if (clear == null) AssetDatabase.CreateAsset(clear = new Material(shader), at); clear.shader = shader; clear.SetTexture("_BaseMap", palette); clear.SetTexture("_EmissionMap", glow.GetTexture("_EmissionMap")); clear.SetColor("_EmissionColor", glow.GetColor("_EmissionColor")); clear.enableInstancing = true; EditorUtility.SetDirty(clear); var art = EstateArt.Get; if (art != null && art.clear != clear) { art.clear = clear; EditorUtility.SetDirty(art); }
+        }
+        /// The colours things shine in after dark. They are the same as by day, except that dark window glass shows the candles behind it.
+        static Texture2D Night(Texture2D day)
+        {
+            string path = Folder + "/NightPalette.asset"; var t = AssetDatabase.LoadAssetAtPath<Texture2D>(path); bool made = t == null; if (made) t = new Texture2D(8, 8, TextureFormat.RGBA32, false) { name = "NightPalette", filterMode = FilterMode.Point, wrapMode = day.wrapMode };
+            var small = RenderTexture.GetTemporary(day.width, day.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); Graphics.Blit(day, small); var before = RenderTexture.active; RenderTexture.active = small; var copy = new Texture2D(day.width, day.height, TextureFormat.RGBA32, false); copy.ReadPixels(new Rect(0, 0, day.width, day.height), 0, 0); copy.Apply(); RenderTexture.active = before; RenderTexture.ReleaseTemporary(small);
+            for (int x = 0; x < 8; x++) for (int y = 0; y < 8; y++) t.SetPixel(x, y, copy.GetPixel((int)((x + .5f) / 8 * day.width), (int)((y + .5f) / 8 * day.height))); var glass = Kit.Swatch(Kit.Glass); t.SetPixel((int)(glass.x * 8) % 8, (int)(glass.y * 8), new Color(.86f, .62f, .33f)); t.Apply(); Object.DestroyImmediate(copy);
+            if (made) AssetDatabase.CreateAsset(t, path); else EditorUtility.SetDirty(t); return t;
         }
         static void Model(string name, TownModels.Model m)
         {
-            drawn[name] = m; var g = new GameObject(name.Replace(':', '_')); var mesh = m.Kit.Bake(g.name); Keep(ref mesh, Folder + "/" + g.name + ".asset"); var near = Skin(g, mesh, m.Kit.Shines);
-            if (mesh.vertexCount > 1500) // a plainer version for the distance
+            drawn[name] = m; var g = new GameObject(name.Replace(':', '_')); var mesh = m.Kit.Bake(g.name); Keep(ref mesh, Folder + "/" + g.name + ".asset"); var near = Skin(g, mesh, m.Kit);
+            if (m.House != null) { var skin = g.AddComponent<HouseSkin>(); skin.style = m.House; skin.storeys = House.Usual(m.House); }
+            else if (mesh.vertexCount > 1100) // a plainer version for the distance
             {
-                Kit.Plain = true; TownModels.Model far; try { far = TownModels.All[name](); } finally { Kit.Plain = false; } var small = far.Kit.Bake(g.name + " far"); AssetDatabase.AddObjectToAsset(small, mesh); var d = new GameObject("Far"); d.transform.SetParent(g.transform, false); var r = Skin(d, small, far.Kit.Shines);
-                var lod = g.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(.085f, new Renderer[] { near }), new LOD(.004f, new Renderer[] { r }) }); lod.RecalculateBounds();
+                Kit.Plain = true; TownModels.Model far; try { far = TownModels.All[name](); } finally { Kit.Plain = false; } var small = far.Kit.Bake(g.name + " far"); AssetDatabase.AddObjectToAsset(small, mesh); var d = new GameObject("Far"); d.transform.SetParent(g.transform, false); var r = Skin(d, small, far.Kit);
+                var lod = g.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(Mathf.Clamp(mesh.bounds.size.magnitude / 330, .085f, .3f), new Renderer[] { near }), new LOD(.004f, new Renderer[] { r }) }); lod.RecalculateBounds();
             }
             int i = 0; foreach (var c in m.Kit.Colliders)
             {
                 bool square = Quaternion.Angle(c.turn, Quaternion.identity) < 0.5f; var at = g; if (!square) { at = new GameObject("Collider " + ++i); at.transform.SetParent(g.transform, false); at.transform.localPosition = c.at; at.transform.localRotation = c.turn; } var b = at.AddComponent<BoxCollider>(); b.size = c.size; b.center = square ? c.at : Vector3.zero;
+            }
+            if (m.Place != null && m.Place.Grounds.Count > 0)
+            {
+                var floors = g.AddComponent<Floors>(); floors.half = new Vector2(m.Place.Hx, m.Place.Hz); floors.pieces = m.Place.Grounds.Select(p => new Floors.Piece { x = p.X, z = p.Z, halfX = p.Hx, halfZ = p.Hz, back = p.Back, front = p.Front }).ToArray();
             }
             if (m.Doors.Count > 0)
             {
@@ -103,50 +131,21 @@ namespace Aldermere.Town.Editing
                 for (int d = 0; d < m.Doors.Count; d++)
                 {
                     var leaf = m.Doors[d]; var k = new Kit(); float w = Mathf.Abs(leaf.Wide), s = Mathf.Sign(leaf.Wide); k.Box(s * w / 2, leaf.High / 2, 0, w, leaf.High, .09f, leaf.Colour); foreach (int f in new[] { -1, 1 }) { for (int p = 1; p < 4; p++) k.Box(s * w * p / 4, leaf.High / 2, f * .05f, .025f, leaf.High - .08f, .02f, Kit.Timber); foreach (float y in new[] { .35f, leaf.High - .4f }) k.Box(s * w / 2, y, f * .055f, w * .92f, .08f, .03f, Kit.Iron); k.Ball(s * w * .86f, leaf.High * .48f, f * .09f, .09f, .09f, .09f, Kit.Brass, 6, 4); }
-                    var door = new GameObject("Door " + (d + 1)); door.transform.SetParent(g.transform, false); door.transform.localPosition = leaf.Hinge; var dm = k.Bake(g.name + " door " + (d + 1)); AssetDatabase.AddObjectToAsset(dm, mesh); Skin(door, dm, false); var c = door.AddComponent<BoxCollider>(); c.center = new Vector3(s * w / 2, leaf.High / 2, 0); c.size = new Vector3(w, leaf.High, .1f); b.doors[d] = door.transform;
+                    var door = new GameObject("Door " + (d + 1)); door.transform.SetParent(g.transform, false); door.transform.localPosition = leaf.Hinge; var dm = k.Bake(g.name + " door " + (d + 1)); AssetDatabase.AddObjectToAsset(dm, mesh); Skin(door, dm, k); var c = door.AddComponent<BoxCollider>(); c.center = new Vector3(s * w / 2, leaf.High / 2, 0); c.size = new Vector3(w, leaf.High, .1f); b.doors[d] = door.transform;
                 }
-                var bk = new Kit(); float wide = Mathf.Abs(m.Doors[0].Wide) * m.Doors.Count; bk.Box(0, 1.05f, 0, wide + .3f, .16f, .1f, Kit.Iron); bk.Box(0, 1.05f, .08f, .22f, .28f, .08f, Kit.Brass); var bar = new GameObject("Lock"); bar.transform.SetParent(g.transform, false); bar.transform.localPosition = new Vector3(0, .1f, m.Room.y + .06f); var bm = bk.Bake(g.name + " lock"); AssetDatabase.AddObjectToAsset(bm, mesh); Skin(bar, bm, false); bar.SetActive(false); b.bar = bar;
+                var bk = new Kit(); float wide = Mathf.Abs(m.Doors[0].Wide) * m.Doors.Count; bk.Box(0, 1.05f, 0, wide + .3f, .16f, .1f, Kit.Iron); bk.Box(0, 1.05f, .08f, .22f, .28f, .08f, Kit.Brass); var bar = new GameObject("Lock"); bar.transform.SetParent(g.transform, false); bar.transform.localPosition = new Vector3(0, .1f, m.Room.y + .06f); var bm = bk.Bake(g.name + " lock"); AssetDatabase.AddObjectToAsset(bm, mesh); Skin(bar, bm, bk); bar.SetActive(false); b.bar = bar;
             }
             if (name.StartsWith("carry:") || name.StartsWith("used:")) foreach (var c in g.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
             if (name == "Pier") { var deck = g.AddComponent<Deck>(); deck.length = 21.8f; deck.width = 4.2f; deck.flat = .695f; }
             made[name] = PrefabUtility.SaveAsPrefabAsset(g, PathOf(name)); Object.DestroyImmediate(g);
         }
+        /// <summary>A mesh that was written over in place keeps its old shape on the graphics card until it is sent there again.</summary>
+        public static void Redraw(Mesh m) { if (m.vertexCount == 0) return; m.vertices = m.vertices; m.MarkModified(); m.UploadMeshData(false); }
         /// <summary>Bakes just these models into prefabs and leaves every other prefab alone.</summary>
-        public static int Make(IEnumerable<string> names) { Materials(); int n = 0; foreach (var name in names) { Model(name, TownModels.All[name]()); n++; } AssetDatabase.SaveAssets(); return n; }
-        static MeshRenderer Skin(GameObject g, Mesh mesh, bool shines) { g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = shines ? new[] { paint, glow } : new[] { paint }; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off; return r; }
-
-        // Cuts the three first villager models into a body, two arms and two legs, and dresses them in twelve ways.
-        static void Folk()
-        {
-            var clothes = new[] { new[] { 14, 15, 16 }, new[] { 31, 32, 21 }, new[] { 30, 46, 22 }, new[] { 20, 33, 23 }, new[] { 10, 72, 12 }, new[] { 47, 30, 60 }, new[] { 55, 54, 24 } }; var skins = new[] { 34, 35, 36, 34 }; var hairs = new[] { 37, 24, 60, 53, 71, 27 }; string[] source = { "Villager", "VillagerB", "VillagerC" };
-            for (int i = 0; i < 12; i++) Person("Person" + (i + 1), source[i % 3], clothes[(i * 3 + i / 3) % 7], skins[i % 4], hairs[(i * 5 + 1) % 6], false); Person("HeroModel", "Villager", new[] { 12, 10, 32 }, 34, 24, true);
-        }
-        static readonly HashSet<int> Skins = new HashSet<int> { 34, 35, 36 };
-        static void Person(string name, string source, int[] cloth, int skin, int hair, bool hero)
-        {
-            var from = Resources.Load<GameObject>("TownArt/" + source); var filter = from.GetComponentInChildren<MeshFilter>(); var parts = new Dictionary<string, Kit>(); foreach (var p in new[] { "Body", "ArmL", "ArmR", "LegL", "LegR" }) parts[p] = new Kit(); Vector3 shoulder = new Vector3(.22f, 1.27f, 0), hip = new Vector3(.11f, .88f, 0);
-            using (var data = MeshUtility.AcquireReadOnlyMeshData(filter.sharedMesh))
-            {
-                var d = data[0]; var v = new Unity.Collections.NativeArray<Vector3>(d.vertexCount, Unity.Collections.Allocator.Temp); d.GetVertices(v); var uv = new Unity.Collections.NativeArray<Vector2>(d.vertexCount, Unity.Collections.Allocator.Temp); d.GetUVs(0, uv); var ix = new Unity.Collections.NativeArray<int>(d.GetSubMesh(0).indexCount, Unity.Collections.Allocator.Temp); d.GetIndices(ix, 0);
-                var fit = from.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix; var at = v.Select(x => fit.MultiplyPoint3x4(x)).ToArray(); var weld = new Dictionary<Vector3Int, int>(); var id = new int[at.Length]; for (int i = 0; i < at.Length; i++) { var key = Vector3Int.RoundToInt(at[i] * 5000); if (!weld.TryGetValue(key, out var q)) weld[key] = q = weld.Count; id[i] = q; }
-                var up = Enumerable.Range(0, weld.Count).ToArray(); int Top(int x) { while (up[x] != x) x = up[x] = up[up[x]]; return x; } for (int i = 0; i < ix.Length; i += 3) { up[Top(id[ix[i]])] = Top(id[ix[i + 1]]); up[Top(id[ix[i]])] = Top(id[ix[i + 2]]); }
-                var middle = new Dictionary<int, Bounds>(); for (int i = 0; i < at.Length; i++) { int g = Top(id[i]); if (middle.TryGetValue(g, out var b)) { b.Encapsulate(at[i]); middle[g] = b; } else middle[g] = new Bounds(at[i], Vector3.zero); }
-                bool flip = fit.determinant < 0; for (int i = 0; i < ix.Length; i += 3)
-                {
-                    var b = middle[Top(id[ix[i]])]; float x = Mathf.Abs(b.center.x), y = b.center.y; string side = b.center.x < 0 ? "L" : "R", part = x > .17f && y > .7f && y < 1.25f && b.size.x < .25f ? "Arm" + side : x > .05f && y < .62f && b.size.x < .3f ? "Leg" + side : "Body";
-                    var pivot = part == "Body" ? Vector3.zero : Vector3.Scale(part[0] == 'A' ? shoulder : hip, new Vector3(side == "L" ? -1 : 1, 1, 1)); var t = uv[ix[i]]; int col = Mathf.Clamp((int)(t.x * 8), 0, 7), row = Mathf.Clamp((int)((1 - t.y) * 8), 0, 7), c = row * 10 + col;
-                    if (Skins.Contains(c)) c = skin; else if (y > 1.45f && b.center.z < .1f && c / 10 != 5) c = hair; else if (c == 14 || c == 11 || c == 13) c = cloth[0]; else if (c == 15) c = cloth[1]; else if (c == 16) c = cloth[2]; var A = at[ix[i]] - pivot; var B = at[ix[i + 1]] - pivot; var C = at[ix[i + 2]] - pivot; if (flip) parts[part].Tri(A, C, B, c); else parts[part].Tri(A, B, C, c);
-                }
-            }
-            if (hero) // a cloak, a pack and a sword, so you can always find yourself in a crowd
-            {
-                var k = parts["Body"]; k.Box(0, 1.02f, -.2f, .52f, .86f, .05f, Kit.Red, Quaternion.Euler(7, 0, 0), .8f); k.Box(0, 1.44f, -.05f, .46f, .1f, .34f, Kit.Red); k.Ball(0, 1.42f, .15f, .08f, .08f, .06f, Kit.Gold, 8, 5); k.Box(0, .92f, 0, .4f, .08f, .3f, Kit.Bark); k.Box(.24f, .72f, -.05f, .05f, .62f, .1f, Kit.Bark, Quaternion.Euler(18, 0, 0)); k.Box(.24f, 1.05f, .05f, .05f, .18f, .05f, Kit.Brass, Quaternion.Euler(18, 0, 0)); k.Box(.24f, .97f, .025f, .06f, .04f, .22f, Kit.Silver, Quaternion.Euler(18, 0, 0));
-            }
-            var man = new GameObject(name); var pose = new GameObject("Pose").transform; pose.SetParent(man.transform, false); var rig = man.AddComponent<PersonRig>(); Mesh first = null; Transform Limb(string n, Vector3 at) { var g = new GameObject(n); g.transform.SetParent(pose, false); g.transform.localPosition = at; var m = parts[n].Bake(name + " " + n); if (first == null) { first = m; AssetDatabase.CreateAsset(m, Fresh(Folder + "/" + name + ".asset")); } else AssetDatabase.AddObjectToAsset(m, first); Skin(g, m, false); return g.transform; }
-            rig.body = Limb("Body", Vector3.zero); rig.armL = Limb("ArmL", new Vector3(-shoulder.x, shoulder.y, 0)); rig.armR = Limb("ArmR", shoulder); rig.legL = Limb("LegL", new Vector3(-hip.x, hip.y, 0)); rig.legR = Limb("LegR", hip);
-            rig.held = new[] { "crate", "hammer", "broom", "spear", "bucket", "shield" }.Select((h, i) => { var g = new GameObject(h); g.transform.SetParent(i == 0 ? pose : rig.armR, false); g.transform.localPosition = i == 0 ? new Vector3(0, 1.12f, .46f) : new Vector3(.03f, -.5f, .03f); if (i == 3) g.transform.localRotation = Quaternion.Euler(28, 0, 0); else if (i == 1) g.transform.localRotation = Quaternion.Euler(-10, 0, 0); else if (i == 2) g.transform.localRotation = Quaternion.Euler(38, 0, 0); var m = TownModels.All["carry:" + h]().Kit.Bake(name + " " + h); AssetDatabase.AddObjectToAsset(m, first); Skin(g, m, false); g.SetActive(false); return g; }).ToArray();
-            PrefabUtility.SaveAsPrefabAsset(man, Fresh(Folder + "/" + name + ".prefab")); Object.DestroyImmediate(man);
-        }
+        public static int Make(IEnumerable<string> names) { Materials(); int n = 0; foreach (var name in names) { Model(name, Draw(name)); n++; } AssetDatabase.SaveAssets(); return n; }
+        // Houses get their glass from HouseSkin. In every other building the windows are real openings.
+        static TownModels.Model Draw(string name) { Kit.Clear = !HouseMaker.Known(name); try { return TownModels.All[name](); } finally { Kit.Clear = false; } }
+        static MeshRenderer Skin(GameObject g, Mesh mesh, Kit kit) { g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = kit.Skins(paint, glow, clear); r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off; return r; }
 
         // ---------- putting it all down ----------
         static Transform Group(string name, Transform parent) { var g = new GameObject(name).transform; g.SetParent(parent, false); return g; }
@@ -156,11 +155,12 @@ namespace Aldermere.Town.Editing
         }
         static void Buildings(Transform quarter)
         {
-            var groups = new Dictionary<string, Transform>(); int home = 0; foreach (var s in plan.Sites.Values)
+            var groups = new Dictionary<string, Transform>(); int home = 0; var trip = Object.FindAnyObjectByType<Carriage>(); var region = new LandSession(System.IO.Path.GetFullPath(Data), trip != null ? trip.estateSeed : 1459).Town.EstateRegion; foreach (var s in plan.Sites.Values)
             {
                 bool rules = s.Id.StartsWith("place:") || s.Id.StartsWith("home:"); string group = rules ? "The twelve's buildings" : s.Role == "home" ? "Houses" : s.Role == "stall" || s.Role == "bench" || s.Role == "green" || s.Role == "well" ? "Market and squares" : s.Role == "gate" ? "Gates" : s.Role == "pasture" ? "Pasture" : "Landmarks and workshops"; if (!groups.TryGetValue(group, out var parent)) groups[group] = parent = Group(group, contents);
                 string model = s.Model == "SmallHome" ? "SmallHome" + (home++ % 3 + 1) : s.Model; if (s.Role == "pasture") { Pasture(s, parent); continue; } var g = Put(model, s.Label + (s.Role == "home" ? " " + s.Id.Substring(s.Id.IndexOf(':') + 1) : ""), parent, s.E, s.N, s.Turn, s.Role == "gate" || s.Role == "green" ? new Vector2(1, 1) : new Vector2(s.Hx, s.Hz));
                 var b = g.GetComponent<TownBuilding>(); if (b == null) b = g.AddComponent<TownBuilding>(); b.site = s.Id; if (rules) b.place = s.Id.StartsWith("place:") ? s.Id.Substring(6) : s.Id;
+                if (g.TryGetComponent<HouseSkin>(out var skin)) { var h = region.HouseAt(LandSession.City, s.Id); skin.Set(s, s.Model, h != null ? h.Storeys : House.Usual(s.Model), Routine.StairSide(s.Id)); g.name = s.Label + " " + s.Id.Substring(s.Id.IndexOf(':') + 1); EditorUtility.SetDirty(skin); }
             }
         }
         static void Objects(Transform quarter)
@@ -181,11 +181,13 @@ namespace Aldermere.Town.Editing
         }
         static void Edges(LivingTown town)
         {
-            var parent = Group("Walls, bridge and wharf", contents); void Wall(float u, float v, float u2, float v2, params float[][] gaps)
+            var parent = Group("City wall, bridge and wharf", contents); var yards = Group("Yards and passages", contents); int number = 0;
+            foreach (var row in System.IO.File.ReadAllLines(Data + "/walls.csv").Skip(1).Select(l => l.Split(',')))
             {
-                float length = Mathf.Max(Mathf.Abs(u2 - u), Mathf.Abs(v2 - v)); bool across = Mathf.Abs(u2 - u) > 1; float lo = 0; foreach (var g in gaps.Append(new[] { length + 1000, 0f }).OrderBy(g => g[0])) { float hi = Mathf.Min(length, g[0] - g[1]); int n = Mathf.Max(1, Mathf.RoundToInt((hi - lo) / 8)); for (int i = 0; i < n; i++) { float t = lo + (i + .5f) * (hi - lo) / n, pu = across ? u + t : u, pv = across ? v : v + t; var w = Put("WallPiece", "Wall", parent, TownPlan.East(pu, pv), TownPlan.North(pu, pv), across ? v < 0 ? 205.283f : 25.283f : 295.283f, new Vector2(4, .5f)); w.transform.localScale = new Vector3((hi - lo) / n / 8, 1, 1); if (i % 8 == 4) Put("WallTower", "Tower", parent, TownPlan.East(pu, pv), TownPlan.North(pu, pv), 25.283f, Vector2.one); } lo = g[0] + g[1]; }
+                float e = Metres(row[1]), n = Metres(row[2]), turn = Metres(row[3]), scale = Metres(row[4]); bool wall = row[0].StartsWith("Wall") || row[0] == "WatchTower", run = row[0] == "WallRun" || row[0] == "WallStair"; var half = run ? new Vector2(5 * scale, 1) : row[0] == "PassageArch" ? new Vector2(1.5f, 5) : wall ? Vector2.one * 2 : new Vector2(1.6f, 1.2f);
+                var g = Put(row[0], row[0] + " " + ++number, wall ? parent : yards, e, n, turn, half); if (run) g.transform.localScale = new Vector3(scale, 1, 1);
             }
-            Wall(-316, -72, -30, -72, new[] { 244f, 6.1f }, new[] { 268f, 2.2f }); Wall(-316, 185, -30, 185, new[] { 244f, 6.1f }); Wall(-316, -72, -316, 185, new[] { 92f, 6.1f }); foreach (var c in new[] { new[] { -316f, -72 }, new[] { -316f, 185 }, new[] { -29f, -72 }, new[] { -29f, 185 } }) Put("WallTower", "Corner tower", parent, TownPlan.East(c[0], c[1]), TownPlan.North(c[0], c[1]), 25.283f, Vector2.one);
+            if (made.TryGetValue("OldGate", out var arch) && arch != null) { var gate = plan.Nodes["gate"]; Put("OldGate", "The Old Gate", parent, gate.E, gate.N, 25.283f + 180, new Vector2(2, 1)); }
             Vector3 a = new Vector3(TownPlan.East(-29, 20), 0, TownPlan.North(-29, 20)), b = new Vector3(TownPlan.East(31, 20), 0, TownPlan.North(31, 20)); a.y = Ground(a.x, a.z); b.y = Ground(b.x, b.z); var bridge = (GameObject)PrefabUtility.InstantiatePrefab(made["Bridge"], parent); bridge.name = "Old Ford bridge"; bridge.transform.SetPositionAndRotation((a + b) / 2, Quaternion.LookRotation(b - a)); town.bridge = bridge.transform;
             Put("Wharf", "Lower wharf landing", parent, TownPlan.East(31, -14), TownPlan.North(31, -14), 115.283f, new Vector2(8, 1)); var q = plan.Nodes["quarry"]; Put("QuarryRock", "Quarry", parent, q.E, q.N, 60, Vector2.one * 3);
         }
@@ -194,28 +196,76 @@ namespace Aldermere.Town.Editing
         static void Decorate()
         {
             var parent = Group("Street lamps and goods", contents); var posts = new List<Vector2>(); int k = 0;
-            foreach (var l in plan.Links.Where(l => l.Width >= 4 && l.B.Id != "west2" && l.B.Id != "southwest" && !l.B.Id.StartsWith("north2") && l.B.Id != "northwest" && l.B.Id != "south2" && l.B.Id != "eastout"))
-                for (float t = 5; t < l.Length - 3; t += 4)
+            foreach (var l in plan.Links.Where(l => l.Width >= 4 && !Country(l)))
+                for (float t = 5; t < l.Length - 3; t += 3)
                 {
-                    float de = (l.B.E - l.A.E) / l.Length, dn = (l.B.N - l.A.N) / l.Length; int side = k % 2 == 0 ? 1 : -1; float off = l.Width / 2 + .45f, e = l.A.E + de * t + dn * side * off, n = l.A.N + dn * t - de * side * off; if (posts.Any(p => (p - new Vector2(e, n)).sqrMagnitude < 23 * 23) || !Free(e, n, .35f) || !OffStreet(e, n, .2f) || l.A.Id == "bridgeW") continue;
-                    posts.Add(new Vector2(e, n)); k++; Put("LampPost", "Lamp", parent, e, n, Mathf.Atan2(-dn * side, de * side) * Mathf.Rad2Deg, Vector2.one * .1f);
+                    float de = (l.B.E - l.A.E) / l.Length, dn = (l.B.N - l.A.N) / l.Length, apart = l.Width >= 7 ? 21 : 27; int side = k % 2 == 0 ? 1 : -1; bool put = false; for (int turn = 0; turn < 2 && !put; turn++, side = -side)
+                    {
+                        // Between a wall and the way people walk is little room, so a lamp stands right on the kerb.
+                        float off = l.Width / 2 + .12f, e = l.A.E + de * t + dn * side * off, n = l.A.N + dn * t - de * side * off; if (posts.Any(p => (p - new Vector2(e, n)).sqrMagnitude < apart * apart)) break; if (!Free(e, n, .2f) || !OffStreet(e, n, -.02f) || l.A.Id == "bridgeW" || Doorway(e, n)) continue;
+                        posts.Add(new Vector2(e, n)); k++; Put("LampPost", "Lamp", parent, e, n, Mathf.Atan2(-dn * side, de * side) * Mathf.Rad2Deg, Vector2.one * .1f); put = true;
+                    }
                 }
-            void Near(string model, float u, float v, float turn) { float e = TownPlan.East(u, v), n = TownPlan.North(u, v); if (Free(e, n, .9f) && OffStreet(e, n, .7f)) Put(model, model, parent, e, n, turn, Vector2.one * .5f); }
-            Near("Cart", -65, -29, 70); Near("Cart", 59, -22, 20); Near("Cart", 58, -90, 100); Near("Cart", -64, 66, 160); Near("Cart", -65, -100, 25); Near("Cart", -196 + 12, -33, 200); Near("Crates", 61, -40, 115); Near("Crates", -49, 104, 25); Near("Crates", -46, 34, 115); Near("Crates", -64, -8, 25); Near("Crates", 49, 6, 60); Near("Crates", -132, -11, 25);
+            // Goods and carts wait beside the buildings that need them, never in somebody's way.
+            var stood = new List<Vector2>(); int c = 0; foreach (var s in plan.Sites.Values.Where(s => s.Role != "home" && s.Role != "bench" && s.Role != "well" && s.Hx > 3))
+            {
+                string[] things = s.Role == "store" || s.Role == "smith" || s.Role == "weaver" ? new[] { "Cart", "Crates" } : s.Role == "tavern" || s.Role == "cook" || s.Role == "gate" || s.Id == "market" ? new[] { "Crates" } : new string[0];
+                foreach (var thing in things)
+                {
+                    float r = thing == "Cart" ? 1.5f : .8f; bool done = false; foreach (float far in new[] { 1.6f, 2.6f }) foreach (int side in new[] { 1, -1 }) foreach (bool beside in new[] { false, true })
+                    {
+                        if (done) continue; var at = beside ? s.At(side * (s.Hx + far), s.Hz - 2) : s.At(side * (s.Hx - 1.4f), s.Hz + far); if (!Free(at.E, at.N, r) || !OffStreet(at.E, at.N, r * .7f) || Doorway(at.E, at.N) || posts.Any(p => (p - new Vector2(at.E, at.N)).sqrMagnitude < 4) || stood.Any(p => (p - new Vector2(at.E, at.N)).sqrMagnitude < 8)) continue;
+                        done = true; stood.Add(new Vector2(at.E, at.N)); Put(thing, thing, parent, at.E, at.N, s.Turn + (beside ? 0 : 90) + c++ % 3 * 7 - 7, Vector2.one * .5f);
+                    }
+                }
+            }
         }
+        /// <summary>The long roads of the estate end at the gates of the city and go on through its streets to the coaching inn, where carriages stop. Only the roads change, never the land.</summary>
+        [MenuItem("Aldermere/Town/Lead the long roads through the gates")] public static string LinkRoads()
+        {
+            plan = plan ?? TownPlan.Load(Data); Pieces(); string file = "Assets/Aldermere/Land/Data/LandPaths.txt"; var lines = System.IO.File.ReadAllLines(file); string note = ""; string F(float f) => f.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+            var gates = new Dictionary<string, string> { ["V01"] = "north2", ["V03"] = "south2", ["V09"] = "west4", ["V10"] = "eastout", ["V11"] = "eastout", ["V12"] = "eastout" }; var inn = plan.Sites["inn:gate"];
+            for (int i = 0; i < lines.Length; i++)
+            {
+                var f = lines[i].Split(','); if (f[0] != "road" || f[2] != "C01") continue; if (!gates.TryGetValue(f[1], out var id)) throw new System.Exception("No gate for road " + f[1]); var gate = plan.Nodes[id];
+                var pts = f[4].Split(' '); int keep = 0; float near = float.MaxValue; for (int k = 0; k < pts.Length; k++) { var q = pts[k].Split(':'); float d = TownPlan.Gap(Metres(q[0]), Metres(q[2]), gate.E, gate.N); if (d < near) { near = d; keep = k; } } if (near > 40) throw new System.Exception(f[1] + " passes " + near + " m from its gate");
+                var line = pts.Take(keep).ToList(); string P(float e, float n) => F(e) + ":" + F(Ground(e, n)) + ":" + F(n); line.Add(P(gate.E, gate.N)); int drawn = line.Count; var street = plan.Route(new TownPlan.Spot { E = gate.E, N = gate.N }, inn.Door); Vector2 last = new Vector2(gate.E, gate.N);
+                foreach (var c in street.Skip(1)) { var to = new Vector2(c[0], c[1]); float l = (to - last).magnitude; int cut = Mathf.CeilToInt(l / 12); if (l < .5f) continue; for (int k = 1; k <= cut; k++) { var q = Vector2.Lerp(last, to, (float)k / cut); line.Add(P(q.x, q.y)); } last = to; }
+                lines[i] = string.Join(",", f.Take(4)) + "," + string.Join(" ", line) + "," + drawn; note += f[1] + " " + near.ToString("0") + "m ";
+            }
+            System.IO.File.WriteAllText(file, string.Join("\n", lines) + "\n"); AssetDatabase.ImportAsset(file); return note;
+        }
+        // The roads outside the wall and across the fields.
+        static bool Country(TownPlan.Link l) { bool Out(string id) => id.StartsWith("south") || id.StartsWith("west") || id.StartsWith("north") || id.StartsWith("east") || id.StartsWith("river") && id != "riverbank" || id == "quarry" || id == "pasture" || id == "postern"; return Out(l.A.Id) || Out(l.B.Id); }
+        static float Metres(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+        static bool Doorway(float e, float n) => plan.Sites.Values.Any(s => s.Role != "bench" && s.Role != "well" && TownPlan.Gap(e, n, s.Door.E, s.Door.N) < 1.25f);
 
-        // Streets are thin ribbons laid over the land.
+        // Streets are thin ribbons laid over the land: large setts in the main streets, small ones in the lanes, beaten earth outside the wall.
         static Mesh Streets()
         {
-            var k = new Kit(); void Patch(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int col) => k.Quad(a, b, c, d, col); Vector3 On(float e, float n, float lift) => new Vector3(e, Ground(e, n) + lift, n);
-            foreach (var l in plan.Links)
+            var k = new Kit(); Vector3 On(float e, float n, float lift) => new Vector3(e, Ground(e, n) + lift, n); uint Mix(int a, int b) { uint h = unchecked((uint)(a * 73856093 ^ b * 19349663)); h ^= h >> 13; h = unchecked(h * 1274126177u); return h ^ h >> 16; }
+            int number = 0; foreach (var l in plan.Links)
             {
-                if (l.A.Id == "bridgeW" && l.B.Id == "bridgeE") continue; int steps = Mathf.Max(1, Mathf.CeilToInt(l.Length / 1.6f)), across = Mathf.Max(2, Mathf.CeilToInt(l.Width / 1.5f)); float de = (l.B.E - l.A.E) / l.Length, dn = (l.B.N - l.A.N) / l.Length;
-                Vector3 P(int i, int j) { float t = l.Length * i / steps, s = -l.Width / 2 + l.Width * j / across; return On(l.A.E + de * t + dn * s, l.A.N + dn * t - de * s, j == 0 || j == across ? .015f : .07f); } for (int i = 0; i < steps; i++) for (int j = 0; j < across; j++) Patch(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), Kit.Straw);
+                if (l.A.Id == "bridgeW" && l.B.Id == "bridgeE") continue; number++; bool field = Country(l), main = l.Width >= 6.9f; float wide = l.Width + (field ? 0 : .9f), step = field ? 1.8f : main ? 1.3f : 1.1f; int steps = Mathf.Max(1, Mathf.CeilToInt(l.Length / step)), across = Mathf.Max(3, Mathf.CeilToInt(wide / (field ? 1.8f : 1.25f))); float de = (l.B.E - l.A.E) / l.Length, dn = (l.B.N - l.A.N) / l.Length;
+                Vector3 P(int i, int j) { float t = l.Length * i / steps, s = -wide / 2 + wide * j / across; return On(l.A.E + de * t + dn * s, l.A.N + dn * t - de * s, j == 0 || j == across ? .012f : .06f + number % 5 * .004f); }
+                for (int i = 0; i < steps; i++) for (int j = 0; j < across; j++)
+                {
+                    uint m = Mix(i + number * 977, j); int col = field ? m % 7 == 0 ? Kit.Sand : Kit.Straw : j == 0 || j == across - 1 ? m % 3 == 0 ? Kit.Stone : Kit.StoneLight : main ? m % 5 == 0 ? Kit.StoneLight : Kit.StonePale : m % 4 == 0 ? Kit.Stone : m % 4 == 1 ? Kit.StonePale : Kit.StoneLight; k.Quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), col);
+                }
             }
-            foreach (var n in plan.Nodes.Values) { var ls = plan.Links.Where(l => l.A == n || l.B == n).ToList(); if (ls.Count == 0) continue; float r = ls.Max(l => l.Width) / 2; if (r < 1.2f || n.Id == "bridgeW" || n.Id == "bridgeE") continue; for (int i = 0; i < 12; i++) { float p = i * Mathf.PI / 6, q = (i + 1) * Mathf.PI / 6; k.Tri(On(n.E, n.N, .075f), On(n.E + Mathf.Sin(p) * r, n.N + Mathf.Cos(p) * r, .06f), On(n.E + Mathf.Sin(q) * r, n.N + Mathf.Cos(q) * r, .06f), Kit.Straw); } }
-            void Square(float u, float v, float hu, float hv) { int nu = Mathf.CeilToInt(hu * 2 / 1.5f), nv = Mathf.CeilToInt(hv * 2 / 1.5f); Vector3 P(int i, int j) { float x = u - hu + hu * 2 * i / nu, y = v - hv + hv * 2 * j / nv; return On(TownPlan.East(x, y), TownPlan.North(x, y), i == 0 || j == 0 || i == nu || j == nv ? .02f : .1f); } for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++) Patch(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), (i + j) % 2 == 0 ? Kit.StoneLight : Kit.StonePale); }
-            Square(-59, -18, 9, 11); Square(-55.5f, 45, 10.5f, 13); Square(-118, 122, 7, 8); Square(80, 1, 8, 7); Square(-227, 52, 8, 8); return k.Bake("Streets");
+            foreach (var n in plan.Nodes.Values)
+            {
+                var ls = plan.Links.Where(l => l.A == n || l.B == n).ToList(); if (ls.Count == 0) continue; float r = ls.Max(l => l.Width) / 2 + .2f; if (r < 1.4f || n.Id == "bridgeW" || n.Id == "bridgeE") continue; bool field = ls.All(Country); int col = field ? Kit.Straw : r > 3.4f ? Kit.StonePale : Kit.StoneLight;
+                for (int i = 0; i < 14; i++) { float p = i * Mathf.PI / 7, q = (i + 1) * Mathf.PI / 7; k.Tri(On(n.E, n.N, .088f), On(n.E + Mathf.Sin(p) * r, n.N + Mathf.Cos(p) * r, .082f), On(n.E + Mathf.Sin(q) * r, n.N + Mathf.Cos(q) * r, .082f), !field && i % 2 == 0 ? Kit.StoneLight : col); }
+            }
+            // A square has a kerb, a field of slabs and a darker cross of paths, each square in its own two colours.
+            void Square(float u, float v, float hu, float hv, int one, int two, int band)
+            {
+                const float size = 1.5f; int nu = Mathf.CeilToInt(hu * 2 / size), nv = Mathf.CeilToInt(hv * 2 / size); Vector3 P(int i, int j) { float x = u - hu + hu * 2 * i / nu, y = v - hv + hv * 2 * j / nv; return On(TownPlan.East(x, y), TownPlan.North(x, y), i == 0 || j == 0 || i == nu || j == nv ? .03f : .1f); }
+                for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++) { bool rim = i == 0 || j == 0 || i == nu - 1 || j == nv - 1, line = i % 6 == 0 || j % 6 == 0; k.Quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), rim || line ? band : Mix(i + (int)(u * 7), j) % 4 == 0 ? two : one); }
+            }
+            Square(-291, 39, 36, 11, Kit.StonePale, Kit.Cream, Kit.StoneLight); Square(-185, -73, 18, 14, Kit.StoneLight, Kit.StonePale, Kit.Stone); Square(-195, 103, 17, 12, Kit.StonePale, Kit.White, Kit.StoneLight); Square(-462, 130, 26, 7, Kit.StonePale, Kit.StoneLight, Kit.Stone);
+            Square(-57, 46, 14, 13, Kit.StoneLight, Kit.StonePale, Kit.Stone); Square(80, 2, 10, 8, Kit.StoneLight, Kit.Sand, Kit.Stone); Square(-59, -18, 9, 11, Kit.StoneLight, Kit.StonePale, Kit.Stone); return k.Bake("Streets");
         }
 
         static void Player(LivingTown town)

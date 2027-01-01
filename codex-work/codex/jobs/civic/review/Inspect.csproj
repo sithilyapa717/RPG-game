@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><StartupObject>Inspect</StartupObject><NoWarn>CS0660;CS0661;CS0649</NoWarn></PropertyGroup>
+  <ItemGroup><Compile Include="../models/*.cs"/><Compile Include="../core/*.cs"/></ItemGroup>
+</Project>

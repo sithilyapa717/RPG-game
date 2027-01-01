@@ -18,7 +18,14 @@ namespace Aldermere.Land
             if(dt<=0 || motion.magnitude>dt*5 || Vector3.Dot(motion,delta/distance)<1.95f*dt) return;
             Bumps++;
             React(a,b,now); React(b,a,now);
-            if(!Adventure.Busy && (a==Chosen || b==Chosen || a.Distance<5)) Say(a.Name+" and "+b.Name+" bumped shoulders. "+a.Response);
+            Sorry(a,b,0); Sorry(b,a,.9f);
+        }
+        // They say it themselves, out loud.
+        void Sorry(Figure a,Figure b,float later)
+        {
+            if(time.speedUp>3 || a.Distance>25) return; bool cross=a.Citizen.Temper>60 && a.Citizen.Home!=b.Citizen.Home; int k=Mathf.Abs(a.Look*7+b.Look+Rules.Now)%4;
+            string text=cross?new[]{"Watch your step!","Eyes in front, friend!","Oi!","Do you own the street?"}[k]:new[]{"Oh! Sorry.","Pardon me.","My fault. Go ahead.","Didn't see you there!"}[k];
+            calls.Add(new Call{Who=a,To=b,Text=text,Tone=cross?Tone.Angry:Tone.Thank,From=Time.time+later,Until=Time.time+later+2});
         }
         static void React(Figure a,Figure b,double now)
         {

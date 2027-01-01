@@ -19,7 +19,7 @@ namespace Aldermere.Land
         static readonly Color Ink = new Color(0.09f, 0.1f, 0.13f, 0.92f), Paper = new Color(0.95f, 0.92f, 0.85f), Soft = new Color(0.76f, 0.73f, 0.66f), Gold = new Color(1, 0.79f, 0.4f), Idle = new Color(0.24f, 0.25f, 0.3f), Lit = new Color(0.72f, 0.45f, 0.16f);
         static readonly float[] Rates = { 0, 1, 10, 60 };
         readonly List<Label> tags = new List<Label>(); readonly List<Button> speeds = new List<Button>();
-        VisualElement veil; Label waking; float dark = 1; VisualElement root, layer, card, tests, news, foot, travel; readonly List<(string id, Button button)> visits = new List<(string, Button)>(); int tour; bool named; Label place, facts, clock, purse, who, doing, why, more, message, prompt, feed; bool names = true, panels = true; float slow; LivingTown.Figure near;
+        VisualElement veil; Label waking; float dark = 1; VisualElement root, layer, card, tests, news, foot, travel; readonly List<(string id, Button button)> visits = new List<(string, Button)>(); int tour; bool named; Label place, facts, clock, purse, who, doing, why, more, message, prompt, feed; int names; bool panels = true; float slow; LivingTown.Figure near;
 
         void OnEnable() => Shown = true;
         void OnDisable() { Shown = false; Over = false; }
@@ -41,7 +41,7 @@ namespace Aldermere.Land
             tests = Box(12, float.NaN, float.NaN, 12); tests.style.width = 440; Text(tests, 14, Gold).text = "Try something"; row = Row(tests); row.style.flexWrap = Wrap.Wrap;
             Press(row, "Watch Runa make an order", () => { town.NextWork("Runa"); Pick("Runa"); }); Press(row, "Lock the smithy, take the keys", town.Lock); Press(row, "Block the street", town.Road); Press(row, "Break the anvil", town.Anvil); Press(row, "Chosen person steals Runa's tool", town.Steal);
             Text(tests, 13, Gold).text = "Find one of the twelve"; row = Row(tests); row.style.flexWrap = Wrap.Wrap; foreach (var n in new[] { "Runa", "Isabel", "Tenn", "Cadel", "Bryn", "Afon", "Frida", "Antony", "Denna", "Jarl", "Emmet", "Martin" }) { string first = n; Press(row, n, () => { Pick(first); Follow(); }); }
-            Text(tests, 12, Soft).text = "WASD walk   Shift run   Space jump   Right mouse look   Wheel zoom   F fly\nE talk   G give a meal   B buy a meal   R read records   M smithy   C carriage\nN names   Tab hide this   T +1 hour   F5 save   F9 load   O estate records\nLeft mouse strike   Q dodge   1-9 magic   Z calm   J journal   K pack";
+            Text(tests, 12, Soft).text = "WASD walk   Shift run   Space jump   Right mouse look   Wheel zoom   F fly\nE talk   G give a meal   B buy a meal   R read records   M smithy   C carriage\nN names: twelve, all, none   Tab hide this   T +1 hour   F5 save   F9 load   O estate records\nLeft mouse strike   Q dodge   1-9 magic   Z calm   J journal   K pack";
 
             foot = new VisualElement { pickingMode = PickingMode.Ignore }; foot.style.position = Position.Absolute; foot.style.left = foot.style.right = 0; foot.style.bottom = 150; foot.style.alignItems = Align.Center; root.Add(foot); message = Pill(foot, 15, Paper); prompt = Pill(foot, 15, Gold);
             veil = new VisualElement { pickingMode = PickingMode.Ignore }; veil.StretchToParentSize(); veil.style.backgroundColor = new Color(.07f, .08f, .1f); veil.style.alignItems = Align.Center; veil.style.justifyContent = Justify.Center; waking = Text(veil, 24, Paper); root.Add(veil);
@@ -76,7 +76,7 @@ namespace Aldermere.Land
                 float best = 3.2f; foreach (var f in town.Figures) { if (f.Hidden) continue; float d = (f.At - (hero != null ? hero.transform.position : town.view.At)).magnitude; if (d < best) { best = d; near = f; } }
                 if (k != null) { var game = Adventure.Current; if (Hero.Held || game != null && game.Inside != null) near = null; if (k.eKey.wasPressedThisFrame && near != null && (game == null || !game.Claims)) { if (game != null) game.Talk(near); else town.Talk(near); } if (Hero.Held) { } else if (k.gKey.wasPressedThisFrame && near != null) town.Give(near); if (k.bKey.wasPressedThisFrame) town.Buy(); if (k.rKey.wasPressedThisFrame) town.Records(); }
             }
-            if (k != null) { if (k.nKey.wasPressedThisFrame) names = !names; if (k.tabKey.wasPressedThisFrame) panels = !panels; }
+            if (k != null) { if (k.nKey.wasPressedThisFrame) names = (names + 1) % 3; if (k.tabKey.wasPressedThisFrame) panels = !panels; }
             bool open = panels && (Adventure.Current == null || Adventure.Current.Inside == null); travel.style.display = open ? DisplayStyle.Flex : DisplayStyle.None; news.style.display = open && town.Near ? DisplayStyle.Flex : DisplayStyle.None; tests.style.display = open && town.Near && town.InCity ? DisplayStyle.Flex : DisplayStyle.None;
             for (int i = 0; i < speeds.Count; i++) speeds[i].style.backgroundColor = (town.time.running ? town.time.speedUp : 0) == Rates[i] ? Lit : Idle;
             string note = town.Message.Length > 0 ? town.Message : carriage != null ? carriage.Notice : ""; Fill(message, note);
@@ -115,19 +115,37 @@ namespace Aldermere.Land
 
         void LateUpdate()
         {
-            if (clock == null || town.Rules == null) return; var cam = Camera.main; int used = 0; if (cam != null && town.Near && (carriage == null || carriage.Road == null))
+            if (clock == null || town.Rules == null) return; var cam = Camera.main; Bubbles(cam); int used = 0; if (cam != null && town.Near && (carriage == null || carriage.Road == null))
                 foreach (var f in town.Figures)
                 {
-                    if (f.Hidden || f.Rig == null) continue; float d = (f.At - cam.transform.position).magnitude; bool chosen = f == town.Chosen, main = f.Person != null; if (!chosen && (!names || d > (main ? 45 : f.Child != null ? 16 : 11))) continue;
+                    if (f.Hidden || f.Rig == null) continue; float d = (f.At - cam.transform.position).magnitude; bool chosen = f == town.Chosen, main = f.Person != null; if (!chosen && (d > (main ? 32 : f.Child != null ? 9 : 5.5f) || !(main ? names != 2 : names == 1)) || speaking.Contains(f)) continue;
                     var at = f.At + Vector3.up * (f.Rig.Height + .3f); var v = cam.WorldToViewportPoint(at); if (v.z <= 0.3f || v.x < -.02f || v.x > 1.02f || v.y < 0 || v.y > 1.05f || used >= 28) continue; if (used == tags.Count) tags.Add(Tag()); var t = tags[used++];
-                    t.style.display = DisplayStyle.Flex; string text = main ? d < 18 ? f.Person.First + "\n" + TownPanel.Doing(f.Person) : f.Person.First : d < 6 || chosen ? f.Name + "\n" + (f.Child != null ? f.Child.Activity : f.Sight.Doing) : f.Name; if (t.text != text) t.text = text; t.style.color = chosen ? Gold : main ? Paper : Soft; t.style.fontSize = main ? 13 : 11;
+                    t.style.display = DisplayStyle.Flex; string text = main ? d < 18 ? f.Person.First + "\n" + Plainly(TownPanel.Doing(f.Person)) : f.Person.First : d < 6 || chosen ? f.Name + "\n" + (f.Child != null ? f.Child.Activity : f.Sight.Doing) : f.Name; if (t.text != text) t.text = text; t.style.color = chosen ? Gold : main ? Paper : Soft; t.style.fontSize = main ? 13 : 11;
                     var p = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, at, cam); t.style.left = p.x; t.style.top = p.y;
                 }
             for (; used < tags.Count; used++) tags[used].style.display = DisplayStyle.None;
         }
 
+        // ---------- what people say ----------
+        readonly List<Label> bubbles = new List<Label>(); readonly HashSet<LivingTown.Figure> speaking = new HashSet<LivingTown.Figure>(); readonly List<Rect> taken = new List<Rect>(); static readonly Color Writing = new Color(.14f, .11f, .09f), Page = new Color(.97f, .94f, .86f, .96f);
+        void Bubbles(Camera cam)
+        {
+            speaking.Clear(); taken.Clear(); int used = 0; bool quiet = cam == null || !town.Near || carriage != null && carriage.Road != null || Hero.Held; if (!quiet) foreach (var s in town.Said)
+            {
+                if (used >= 6) break; if (s.Who.Rig == null || !speaking.Add(s.Who)) continue; var at = s.Who.At + Vector3.up * ((s.Who.Seated ? 1.25f : s.Who.Rig.Height) + .22f); var v = cam.WorldToViewportPoint(at); if (v.z < .4f || v.x < -.04f || v.x > 1.04f || v.y < 0 || v.y > 1.12f) { speaking.Remove(s.Who); continue; }
+                if (used == bubbles.Count) bubbles.Add(Bubble()); var b = bubbles[used++]; b.style.display = DisplayStyle.Flex; string text = s.Text; if (b.text != text) b.text = text; b.style.fontSize = s.Distance < 5 ? 15 : s.Distance < 9 ? 13 : 12; b.style.opacity = Mathf.Clamp01((13.5f - s.Distance) / 3);
+                var p = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, at, cam); float w = b.resolvedStyle.width, h = b.resolvedStyle.height; if (float.IsNaN(w) || w < 1) { w = 200; h = 40; } var r = new Rect(Mathf.Clamp(p.x - w / 2, 6, Mathf.Max(6, root.resolvedStyle.width - w - 6)), Mathf.Max(56, p.y - h), w, h);
+                // Words never hide behind a panel: they move beside it, and below the bars at the top.
+                if (r.y < 98 && r.xMax > root.resolvedStyle.width * .36f && r.x < root.resolvedStyle.width * .64f) r.y = 98; foreach (var panel in new[] { travel, tests, news, card }) { if (panel == null || panel.resolvedStyle.display == DisplayStyle.None) continue; var hole = panel.worldBound; if (float.IsNaN(hole.width) || !r.Overlaps(hole)) continue; r.x = hole.center.x < root.resolvedStyle.width / 2 ? hole.xMax + 6 : hole.x - w - 6; }
+                for (int i = 0; i < taken.Count; i++) if (r.Overlaps(taken[i])) { r.y = taken[i].y - h - 4; i = -1; if (r.y < 40) break; } if (r.y < 40) { b.style.display = DisplayStyle.None; continue; } taken.Add(r); b.style.left = r.x; b.style.top = r.y;
+            }
+            for (; used < bubbles.Count; used++) bubbles[used].style.display = DisplayStyle.None;
+        }
+        Label Bubble() { var l = Text(layer, 14, Writing); l.enableRichText = true; l.pickingMode = PickingMode.Ignore; var s = l.style; s.position = Position.Absolute; s.maxWidth = 270; s.whiteSpace = WhiteSpace.Normal; s.backgroundColor = Page; s.paddingLeft = s.paddingRight = 10; s.paddingTop = s.paddingBottom = 6; Round(s, 9); return l; }
+
         // ---------- small building blocks ----------
         static void Round(IStyle s, float r) { s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius = s.borderBottomRightRadius = r; }
+        static string Plainly(string doing) { int cut = doing.IndexOf(" ("); if (cut > 0) doing = doing.Substring(0, cut); return doing.Replace("going to make meal", "off to cook").Replace("make meal", "cook a meal").Replace("making meal", "cooking a meal"); }
         Label Tag() { var l = Text(layer, 12, Paper); l.pickingMode = PickingMode.Ignore; var s = l.style; s.position = Position.Absolute; s.translate = new Translate(Length.Percent(-50), Length.Percent(-100)); s.unityTextAlign = TextAnchor.LowerCenter; s.maxWidth = 220; s.backgroundColor = new Color(0.09f, 0.1f, 0.13f, 0.66f); s.paddingLeft = s.paddingRight = 6; s.paddingTop = s.paddingBottom = 2; Round(s, 4); return l; }
         static Label Pill(VisualElement parent, int size, Color c) { var l = Text(parent, size, c); l.pickingMode = PickingMode.Ignore; var s = l.style; s.backgroundColor = Ink; s.paddingLeft = s.paddingRight = 14; s.paddingTop = s.paddingBottom = 7; s.marginTop = 6; s.maxWidth = 620; s.unityTextAlign = TextAnchor.MiddleCenter; Round(s, 6); s.display = DisplayStyle.None; return l; }
         VisualElement Box(float left, float right, float top, float bottom) { var b = new VisualElement(); var s = b.style; s.position = Position.Absolute; if (!float.IsNaN(left)) s.left = left; if (!float.IsNaN(right)) s.right = right; if (!float.IsNaN(top)) s.top = top; if (!float.IsNaN(bottom)) s.bottom = bottom; s.backgroundColor = Ink; s.paddingLeft = s.paddingRight = 12; s.paddingTop = s.paddingBottom = 8; Round(s, 6); root.Add(b); return b; }

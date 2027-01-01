@@ -1,0 +1,14 @@
+Built all **19 civic models** in `models/`, with seven rounds of rendering and review. `core/` is unchanged.
+
+[Market square preview](pictures/MarketSquare.png) · [Council chamber](pictures/Council.png) · [Distant models](pictures/Distant.png)
+
+**All 19 pass Workshop checks.**
+- 54,354 triangles near, 4,387 distant.
+- 102 places for people, 29 lamps, 475 colliders.
+- Every model meets its triangle budget and distant-mesh ratio.
+
+The passage room needs a matching upstairs doorway in its adjoining house. The wall stairs use physical ramps because `Place.Ramp` only supports slopes along z.
+
+I’d keep the fountain off-centre so it doesn't hide the courthouse. The interiors still need a Unity night-lighting test.
+
+[Full check results](review/check.txt) · [Review notes](Review.md)

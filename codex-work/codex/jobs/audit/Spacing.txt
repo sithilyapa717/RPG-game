@@ -1,0 +1,154 @@
+        // A raster only proposes a street frontage. Settle a whole attached run as one rigid body.
+        // Keep site keys, floor area, orientation, party walls and access through the arch.
+        sealed class Run { public double U,V; }
+        static readonly List<Lot> passages = new List<Lot>();
+        sealed class Bound
+        {
+            public Lot Site;
+            public double U,V,C,S,X,Z;
+            public bool Road;
+            public double East => U + (Site.Group?.U ?? 0);
+            public double North => V + (Site.Group?.V ?? 0);
+            public Bound(Lot site, bool body=false)
+            {
+                Site=site;
+                double t=site.Face*Math.PI/180;
+                C=Math.Cos(t); S=Math.Sin(t);
+                double l=site.Hx,r=l,b=site.Hz,f=b;
+                if(!body && site.Group!=null)
+                {
+                    // Fronts.Draw, including all five storeys, step, awnings and projecting upper walls.
+                    if(site.Model=="PassageArch") { l=r=1.52; b=f=5.83; }
+                    else
+                    {
+                        if((site.Ends&1)!=0) l+=.35;
+                        if((site.Ends&2)!=0) r+=.35;
+                        b+=.37; f+=1.21;
+                    }
+                }
+                else if(!body)
+                {
+                    // Outward-rounded local bounds of public buildings, from shape/Program.cs.
+                    switch(site.Model)
+                    {
+BOUNDS
+                    }
+                }
+                X=(r+l)/2; Z=(f+b)/2;
+                U=site.U+(r-l)*C/2+(f-b)*S/2;
+                V=site.V-(r-l)*S/2+(f-b)*C/2;
+            }
+            double Radius(double x,double z)=>X*Math.Abs(C*x-S*z)+Z*Math.Abs(S*x+C*z);
+            public double Contact(Bound other,bool move)
+            {
+                double du=East-other.East,dv=North-other.North;
+                double best=double.MaxValue,nu=0,nv=0;
+                void Axis(double u,double v)
+                {
+                    double d=du*u+dv*v;
+                    double depth=Radius(u,v)+other.Radius(u,v)-Math.Abs(d);
+                    if(depth>=best)return;
+                    best=depth; nu=d<0?-u:u; nv=d<0?-v:v;
+                }
+                Axis(C,-S); Axis(S,C); Axis(other.C,-other.S); Axis(other.S,other.C);
+                double correction=best+(other.Road ? .08 : .035);
+                if(move && correction>0)
+                {
+                    var a=Site.Group; var b=other.Site.Group;
+                    double push=correction/(b==null?1:2);
+                    a.U+=nu*push; a.V+=nv*push;
+                    if(b!=null){ b.U-=nu*push; b.V-=nv*push; }
+                }
+                return correction;
+            }
+        }
+
+        static void Separate()
+        {
+            var homes=Lots.Where(l=>l.Group!=null).Concat(passages).ToList();
+            // The arch grid projects 20 mm beyond its stone jambs on both sides.
+            foreach(var arch in passages)
+            {
+                double t=arch.Face*Math.PI/180, c=Math.Cos(t),s=Math.Sin(t);
+                foreach(var l in homes.Where(h=>h.Group==arch.Group && h!=arch))
+                {
+                    int sign=Math.Sign((l.U-arch.U)*c-(l.V-arch.V)*s);
+                    l.U+=(float)(.025*c*sign); l.V-=(float)(.025*s*sign);
+                }
+            }
+            // Successive straight road links may share a party wall, even with different setbacks.
+            foreach(var a in homes) foreach(var b in homes)
+            {
+                if(a.Group==b.Group || Math.Abs(a.Face-b.Face)>.001)continue;
+                double t=a.Face*Math.PI/180,c=Math.Cos(t),s=Math.Sin(t);
+                double x=(b.U-a.U)*c-(b.V-a.V)*s,z=(b.U-a.U)*s+(b.V-a.V)*c;
+                if(Math.Abs(x-a.Hx-b.Hx)>.001 || Math.Abs(z)>1.5)continue;
+                a.Ends&=~2; b.Ends&=~1;
+                var old=b.Group;
+                foreach(var part in homes.Where(h=>h.Group==old))part.Group=a.Group;
+            }
+            var fixedSites=Lots.Where(l=>l.Group==null).Select(l=>new Bound(l)).ToList();
+            var streets=new List<Bound>();
+            foreach(var way in Ways)
+            {
+                var a=Nodes[way.A]; var b=Nodes[way.B];
+                float x=b[0]-a[0],z=b[1]-a[1];
+                streets.Add(new Bound(new Lot{Id=way.A+"-"+way.B, U=(a[0]+b[0])/2,V=(a[1]+b[1])/2,
+                    Face=(float)(Math.Atan2(x,z)*180/Math.PI), Hx=way.W/2, Hz=(float)Math.Sqrt(x*x+z*z)/2},true){Road=true});
+            }
+            while(true)
+            {
+                foreach(var l in homes)l.Group.U=l.Group.V=0;
+                var obstacles=fixedSites.ToList();
+                var tests=new List<(Bound a,Bound b)>();
+                void Pair(Bound a, Bound b)
+                {
+                    if(a.Site.Group==b.Site.Group)return;
+                    double range=Math.Sqrt(a.X*a.X+a.Z*a.Z)+Math.Sqrt(b.X*b.X+b.Z*b.Z)+10;
+                    if(Math.Abs(a.U-b.U)<range && Math.Abs(a.V-b.V)<range && a.Contact(b,false)>-10)tests.Add((a,b));
+                }
+                foreach(var lot in homes)
+                {
+                    var shape=new Bound(lot);
+                    foreach(var other in obstacles)Pair(shape,other);
+                    obstacles.Add(shape);
+                    var ground=new Bound(lot,true);
+                    foreach(var street in streets)Pair(ground,street);
+                }
+                for(int pass=0;pass<600;pass++)
+                {
+                    double worst=0;
+                    foreach(var pair in tests) worst=Math.Max(worst,pair.a.Contact(pair.b,true));
+                    if(worst<.0002)break;
+                }
+                // A tight corner uses a flush gable on the side that meets the next range.
+                // Try the run again after removing only those overhangs.
+                bool changed=false;
+                foreach(var pair in tests)
+                {
+                    var a=pair.a.Site;var b=pair.b.Site;
+                    if(pair.a.Contact(pair.b,false)<=.001)continue;
+                    foreach(var l in homes.Where(l=>l.Group==a.Group || l.Group==b.Group))
+                    {
+                        if(l.Ends==0) continue;
+                        var o=l.Group==a.Group?b:a;
+                        double t=l.Face*Math.PI/180;
+                        int side=((o.U-l.U)*Math.Cos(t)-(o.V-l.V)*Math.Sin(t))<0?1:2;
+                        if((l.Ends&side)!=0){l.Ends&=~side;changed=true;}
+                    }
+                }
+                if(changed)continue;
+                foreach(var pair in tests)
+                    if(pair.a.Contact(pair.b,false)>.001)Problems.Add(pair.a.Site.Id+" / "+pair.b.Site.Id+" "+pair.a.Contact(pair.b,false).ToString("F3"));
+                break;
+            }
+            foreach(var l in homes)
+            {
+                if(Math.Abs(l.Group.U)>4.9 || Math.Abs(l.Group.V)>4.9)Problems.Add("move "+l.Id);
+                l.U+=(float)l.Group.U; l.V+=(float)l.Group.V;
+                var h=new Bound(l);
+                Mark((float)h.U,(float)h.V,l.Face,(float)h.X+.15f,(float)h.Z+.15f,2);
+                Mark(l.U+(float)h.S*(l.Hz+1.4f),l.V+(float)h.C*(l.Hz+1.4f),l.Face,l.Hx+.55f,1.3f,1);
+                if(l.Model=="PassageArch")Piece(l.Model,l.U,l.V,l.Face,1);
+            }
+        }

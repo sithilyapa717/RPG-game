@@ -6,10 +6,53 @@ using Aldermere.Town;
 static class PedestrianChecks
 {
     static void Check(bool ok,string reason) { if(!ok) throw new Exception(reason); }
+    // Two people on a collision course, at every angle and offset: they never touch, nobody turns back halfway, and it is over in one smooth move.
+    static void Passing()
+    {
+        const float v=1.3f,dt=1/60f; float nearest=9,most=0; string worst=""; int turns=0; for(int angle=90;angle<=180;angle+=15) for(int off=-6;off<=6;off++) for(int stands=0;stands<2;stands++)
+        {
+            double a=angle*Math.PI/180; float[] fx={0,(float)Math.Sin(a)},fz={1,(float)Math.Cos(a)}; float[] px={0,-fx[1]*6+off*.12f},pz={-6,-fz[1]*6}; if(stands==1) { px[1]=off*.12f; pz[1]=0; } var shift=new float[2]; var speeds=new float[2]; var held=new float[2]; var keep=new float[2]; var way=new int[2]; var seen=new List<Footpaths.Passer>();
+            for(int step=0;step<900;step++)
+            {
+                var x=new float[2]; var z=new float[2]; for(int i=0;i<2;i++) { x[i]=px[i]+fz[i]*shift[i]; z[i]=pz[i]-fx[i]*shift[i]; } float gap=(float)Math.Sqrt((x[0]-x[1])*(x[0]-x[1])+(z[0]-z[1])*(z[0]-z[1])); if(gap<nearest) { nearest=gap; worst=angle+" degrees, offset "+off+", stands "+stands; }
+                for(int i=0;i<2-stands;i++)
+                {
+                    int o=1-i; float speed=o==1 && stands==1?0:v,dx=x[o]-px[i],dz=z[o]-pz[i],cx=fx[i]*v-fx[o]*speed,cz=fz[i]*v-fz[o]*speed; seen.Clear(); seen.Add(new Footpaths.Passer{Ahead=dx*fx[i]+dz*fz[i],Across=dx*fz[i]-dz*fx[i],Closing=cx*fx[i]+cz*fz[i],Drift=-(cx*fz[i]-cz*fx[i]),Moving=speed>0});
+                    float goal=Footpaths.Choose(seen,held[i],q=>true,out float soon); if(soon<3.4f) { held[i]=goal; keep[i]=1.2f; } else if((keep[i]-=dt)>0) goal=held[i]; else held[i]=0;
+                    shift[i]=Footpaths.Ease(shift[i],goal,ref speeds[i],soon,dt); most=Math.Max(most,Math.Abs(shift[i]));
+                    if(Math.Abs(shift[i])>.12f) { int s=Math.Sign(shift[i]); if(way[i]!=0 && s!=way[i]) turns++; way[i]=s; }
+                }
+                for(int i=0;i<2-stands;i++) { px[i]+=fx[i]*v*dt; pz[i]+=fz[i]*v*dt; }
+            }
+        }
+        Console.WriteLine("passing: nearest "+nearest.ToString("0.00")+" m ("+worst+"), widest step aside "+most.ToString("0.00")+" m, changes of mind "+turns); Check(nearest>.5f && most<1.25f && turns==0,"people do not pass each other smoothly");
+    }
+    // A busy street, six metres wide, with people walking both ways at their own pace and a few who stand and talk. Nobody sways: a quick turn to one side and back within a second hardly ever happens.
+    static void Crowd()
+    {
+        const float dt=1/60f,wide=2.7f,length=40; var dice=new Random(7); int n=40; var lane=new float[n]; var along=new float[n]; var pace=new float[n]; var way=new int[n]; var shift=new float[n]; var speeds=new float[n]; var held=new float[n]; var keep=new float[n]; var heading=new float[n]; var lx=new float[n]; var lz=new float[n]; var last=new int[n]; var since=new float[n];
+        for(int i=0;i<n;i++) { way[i]=i%2==0?1:-1; lane[i]=(float)(dice.NextDouble()*2-1)*(wide-.4f); along[i]=(float)dice.NextDouble()*length; pace[i]=i<4?0:1.15f+(float)dice.NextDouble()*.4f; lx[i]=lane[i]; lz[i]=along[i]; }
+        int sways=0,bumps=0; float walked=0; var seen=new List<Footpaths.Passer>(); float X(int i)=>lane[i]+way[i]*shift[i];
+        for(int step=0;step<60*60;step++)
+        {
+            float now=step*dt; for(int i=4;i<n;i++)
+            {
+                seen.Clear(); for(int o=0;o<n;o++) { if(o==i) continue; float dz=along[o]-along[i]; dz-=length*(float)Math.Round(dz/length); if(Math.Abs(dz)>9) continue; seen.Add(new Footpaths.Passer{Ahead=dz*way[i],Across=(X(o)-lane[i])*way[i],Closing=pace[i]-pace[o]*way[o]*way[i],Drift=0,Moving=pace[o]>0}); }
+                int me=i; float goal=Footpaths.Choose(seen,held[i],q=>Math.Abs(lane[me]+way[me]*q)<wide,out float soon); if(soon<3.4f) { held[i]=goal; keep[i]=1.2f; } else if((keep[i]-=dt)>0) goal=held[i]; else held[i]=0; shift[i]=Footpaths.Ease(shift[i],goal,ref speeds[i],soon,dt);
+            }
+            for(int i=4;i<n;i++)
+            {
+                along[i]+=way[i]*pace[i]*dt; float dx=X(i)-lx[i],dz=along[i]-lz[i]; if(dx*dx+dz*dz<.0625f) continue; walked+=.25f; float h=(float)(Math.Atan2(dx*way[i],dz*way[i])*180/Math.PI),turn=h-heading[i]; if(Math.Abs(turn)>14) { int s=Math.Sign(turn); if(last[i]==-s && now-since[i]<.9f) sways++; last[i]=s; since[i]=now; } heading[i]=h; lx[i]=X(i); lz[i]=along[i];
+                if(along[i]>length || along[i]<0) { float d=along[i]<0?length:-length; along[i]+=d; lz[i]+=d; }
+            }
+            if(step%6==0) for(int i=0;i<n;i++) for(int o=i+1;o<n;o++) { float dz=along[o]-along[i]; dz-=length*(float)Math.Round(dz/length); float dx=X(o)-X(i); if(dx*dx+dz*dz<.2f) bumps++; }
+        }
+        Console.WriteLine($"busy street: {walked:0} m walked, {sways} sways, {bumps} of {600*n*(n-1)/2} looks closer than 45 cm"); Check(sways*60<walked && bumps<60*n,"people sway or bump in a crowd");
+    }
     public static void Run()
     {
         string folder=System.IO.Path.Combine(AppContext.BaseDirectory,"Town");
-        Check(Footpaths.Pass(.55f,0,0)>0 && Footpaths.Pass(.55f,.25f,0)<0 && Footpaths.Pass(-1,0,0)==0,"pedestrian yielding");
+        Passing(); Crowd();
         foreach(int radius in new[]{25,180,520})
         {
             MapResident Rural(float m)=>new MapResident("walker","Test","V03","family","working",m,false,false,"farmer",radius);
@@ -25,10 +68,10 @@ static class PedestrianChecks
         var r=s.Town.EstateRegion;
         var map=TownPlan.Load(folder);
         var residents=new Routine(map,r);
-        var house=map.Sites.Values.First(h=>h.Model.StartsWith("House"));
-        var edge=house.At(house.Hx-.05f,0);
+        var house=map.Sites.Values.First(h=>h.Role=="home" && House.Joined(House.Kind(h.Model)));
+        var edge=house.At(house.Hx*.6f,house.Hz-.05f);
         residents.Streets.Outside(ref edge.E,ref edge.N,null);
-        Check(TownPlan.Gap(edge.E,edge.N,house.E,house.N)>house.Hx+.25f,"facade clearance");
+        Check((edge.E-house.E)*house.FaceE+(edge.N-house.N)*house.FaceN>house.Hz+.25f,"facade clearance");
         var door=house.At(0,house.Hz);
         residents.Streets.Outside(ref door.E,ref door.N,house);
         Check(Math.Abs(TownPlan.Gap(door.E,door.N,house.E,house.N)-house.Hz)<.001f,"door blocked");
@@ -135,7 +178,9 @@ static class PedestrianChecks
         Check(stopped==0 && jumps==0 && stuck==0,"stalled pedestrian, road stop or discontinuity");
         Check(residents.People.Count==r.Areas["C01"].Count,"unmapped city resident");
         var shifts=residents.People.Select(c=>residents.See(c,0,210)).Where(p=>p.Doing=="selling at a stall").GroupBy(p=>p.Site.Id);
-        Check(shifts.Any() && shifts.All(g=>g.Count()<=2),"stall capacity");
+        var hands=System.IO.File.ReadLines(System.IO.Path.Combine(folder,"stations.csv")).Select(l=>l.Split(',')).Where(l=>l[1]=="work").GroupBy(l=>l[0]).ToDictionary(g=>g.Key,g=>g.Count());
+        foreach(var g in shifts) Check(g.Count()<=(hands.TryGetValue(map.Sites[g.Key].Model,out int room)?room:2),"stall capacity "+g.Key+" "+g.Count());
+        Check(shifts.Count()>9,"empty market");
         var parent=residents.People.First(c=>c.Age>=18 && r.Homes[c.Home].Any(p=>p.Age<12));
         var kid=r.Homes[parent.Home].First(c=>c.Age<12); kid.Hunger=2;
         int meals=s.Town.Count("traveller","meal");

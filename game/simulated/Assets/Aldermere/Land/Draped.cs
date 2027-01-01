@@ -62,9 +62,9 @@ namespace Aldermere.Land
             foreach (var p in world.Map.Paths)
             {
                 if (p.River || eye.x < p.Box.xMin - Near || eye.x > p.Box.xMax + Near || eye.z < p.Box.yMin - Near || eye.z > p.Box.yMax + Near) continue;
-                for (int i = 0; i * Piece < p.Length; i++)
+                for (int i = 0; i * Piece < p.DrawnLength; i++)
                 {
-                    if (shown.ContainsKey((p, i))) continue; float a = i * Piece, b = Mathf.Min(p.Length, a + Piece); var m = LandMap.On(p, (a + b) / 2); var d = m - eye; d.y = 0; if (d.magnitude > Near || !world.Detailed(m - world.Origin)) continue;
+                    if (shown.ContainsKey((p, i))) continue; float a = i * Piece, b = Mathf.Min(p.DrawnLength, a + Piece); var m = LandMap.On(p, (a + b) / 2); var d = m - eye; d.y = 0; if (d.magnitude > Near || !world.Detailed(m - world.Origin)) continue;
                     var g = new GameObject("Road " + p.Id + " " + i); g.transform.SetParent(transform, false); m.y = 0; g.transform.position = m - world.Origin; var r = g.AddComponent<DrapedRoad>(); r.paint = EstateArt.Get.street; r.road = p; r.from = a; r.to = b; shown[(p, i)] = r; if (++made > 3) return;
                 }
             }

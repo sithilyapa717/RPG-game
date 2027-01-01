@@ -118,7 +118,7 @@ namespace Aldermere.Land
         void Update()
         {
             if (Map == null) return;
-            HideCovered(); Refine(); towns?.Update(Eye());
+            HideCovered(); Refine(); var seen = Eye(); towns?.Update(seen); HouseSkin.Step(seen - Origin, Application.isPlaying ? LivingTown.Current != null && LivingTown.Current.Curtain ? 40 : 3 : 25);
             if (!Application.isPlaying || Camera.main == null) return;
             var cam = Camera.main.transform; Vector3 flat = cam.position; flat.y = 0;
             if (Mathf.Max(Mathf.Abs(flat.x), Mathf.Abs(flat.z)) > 3000) { Slide(new Vector3(Mathf.Round(flat.x / 1000) * 1000, 0, Mathf.Round(flat.z / 1000) * 1000)); }

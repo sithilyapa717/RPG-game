@@ -37,7 +37,7 @@ namespace Aldermere.Town
         public Action<string> Lost;
         // A closed building: nobody sees inside, so its whole floor counts as wall. Rooms you can look into keep their real walls and furniture.
         static bool Shell(TownPlan.Site s)=>!TownPlan.Ground(s.Role) && s.Role!="stall" && s.Role!="green" && s.Role!="lot" && s.Role!="well" && s.Role!="lodge" && s.Model!="Pier" && s.Model!="FishWeir" &&
-            !TownPlan.OpenSided(s.Model) && !s.Id.StartsWith("place:",StringComparison.Ordinal);
+            !TownPlan.OpenSided(s.Model) && !TownPlan.Real(s);
         /// Stamps the buildings that stand today over the settlement's other objects. Standing says how big each family house is now, or nothing for a bare plot.
         public void Build(Func<TownPlan.Site,bool> standing)
         {
@@ -50,21 +50,23 @@ namespace Aldermere.Town
         public static bool Doorway(TownPlan.Site s,float e,float n,bool room)
         {
             if(s==null) return false;
-            float dx=e-s.E,dz=n-s.N,x=Math.Abs(dx*s.FaceN-dz*s.FaceE),z=dx*s.FaceE+dz*s.FaceN;
-            if(x<.62f && z>s.Hz-1.3f && z<s.Hz+1.25f) return true;
-            return !room && x<s.Hx && Math.Abs(z)<s.Hz;
+            float dx=e-s.E,dz=n-s.N,x=dx*s.FaceN-dz*s.FaceE,z=dx*s.FaceE+dz*s.FaceN;
+            if(Math.Abs(x-s.DoorX)<.62f && z>s.Hz-1.3f && z<s.Hz+1.25f) return true;
+            return !room && Math.Abs(x)<s.Hx && Math.Abs(z)<s.Hz;
         }
         /// Leads a walk round stalls, carts, walls and everything else that is really there. False when a spot cannot be reached.
         public bool Clean(List<float[]> way,TownPlan.Spot a,TownPlan.Spot b)
         {
             var from=a.Indoors?a.Site:null; var to=b.Indoors?b.Site:null;
-            bool Room(TownPlan.Site s)=>s!=null && s.Id.StartsWith("place:",StringComparison.Ordinal);
+            bool Room(TownPlan.Site s)=>TownPlan.Real(s);
             bool strictA=Room(from),strictB=Room(to);
             // People sit on a bench and serve behind a counter, so the very last step may touch it.
             float ae=way[0][0],an=way[0][1],be=way[way.Count-1][0],bn=way[way.Count-1][1];
-            bool sa=!a.Indoors && !Map.Clear(ae,an), sb=!b.Indoors && !Map.Clear(be,bn);
+            // The same goes for a chair, a pew, and the curtain in front of the private rooms.
+            bool na=!a.Indoors || TownPlan.Rooms.Count>0 && a.Site!=null && TownPlan.Rooms.ContainsKey(a.Site.Model), nb=!b.Indoors || TownPlan.Rooms.Count>0 && b.Site!=null && TownPlan.Rooms.ContainsKey(b.Site.Model);
+            bool sa=na && (a.Behind || !Map.Clear(ae,an)), sb=nb && (b.Behind || !Map.Clear(be,bn));
             bool Free(float e,float n)=>Doorway(from,e,n,strictA) || Doorway(to,e,n,strictB) ||
-                sa && TownPlan.Gap(e,n,ae,an)<1f || sb && TownPlan.Gap(e,n,be,bn)<1f;
+                sa && TownPlan.Gap(e,n,ae,an)<(a.Behind?1.35f:1f) || sb && TownPlan.Gap(e,n,be,bn)<(b.Behind?1.35f:1f);
             Func<float,float,bool> wet=null;
             if(plan.Area==LandSession.City || plan.Waters.Count>0) wet=(e,n)=>plan.NearWater(e,n,.6f) && !OnRoad(e,n) && !OnPier(e,n);
             if(Map.Clean(way,Free,wet)) return true;
@@ -140,7 +142,7 @@ System.Threading.Interlocked.Increment(ref unreachable); Lost?.Invoke((a.Site?.I
         }
         public void StoppingPlace(TownPlan.Spot spot,uint key)
         {
-            if(spot.Indoors || Clear(spot.E,spot.N,spot.Site)) return;
+            if(spot.Indoors || spot.Seat || Clear(spot.E,spot.N,spot.Site)) return; // nobody is moved off the bench they came to sit on
             double start=(key%360)*Math.PI/180;
             for(int radius=1;radius<=32;radius++)
             for(int i=0;i<16;i++)
@@ -193,14 +195,40 @@ System.Threading.Interlocked.Increment(ref unreachable); Lost?.Invoke((a.Site?.I
             }
         }
 
-        // Lateral clearance only. Longitudinal progress stays on the street clock,
-        // so a stationary person cannot deadlock a pair of approaching walkers.
-        public static float Pass(float forward,float across,float previous)
+        /// Somebody else in the street, seen from my own line. Ahead and Across: where they are now. Closing: how fast the gap ahead shrinks. Drift: how fast they move to my right. Metres and seconds.
+        public struct Passer { public float Ahead,Across,Closing,Drift; public bool Moving; }
+        /// Everybody ahead is weighed together, about three seconds before they meet, and one gap is chosen: the line with the most room that is nearest to the one already taken.
+        /// Reacting to one neighbour at a time makes people in a crowd sway left and right. held is the line chosen before, free says whether there is ground without a wall.
+        /// The answer is a distance to the right of my own line (negative: left). soon is the time until the first meeting, or 3.4 when the way is free.
+        public static float Choose(List<Passer> seen,float held,Func<float,bool> free,out float soon)
         {
-            if(forward<-.28f || forward>1.65f || Math.Abs(across)>.75f) return 0;
-            float sign=Math.Abs(across)<.18f ? (previous<0?-1:1) : (across>0?-1:1);
-            float strength=Math.Min(1,Math.Min((forward+.28f)*2.5f,(1.65f-forward)*1.4f));
-            return sign*strength*(.75f-Math.Abs(across));
+            const float far=3.4f; soon=far; int n=0;
+            for(int i=0;i<seen.Count;i++)
+            {
+                var p=seen[i]; if(p.Ahead<-.45f || Math.Abs(p.Across)>4) continue; float speed=p.Closing*p.Closing+p.Drift*p.Drift,t=0;
+                if(p.Moving && speed<.06f) { if(Math.Abs(p.Across-held)>.55f || p.Ahead>1.4f || p.Ahead<0) continue; }       // in step with me: company, not an obstacle
+                else { t=speed<.01f?0:(p.Ahead*p.Closing-p.Across*p.Drift)/speed; if(t<0) { if(p.Ahead*p.Ahead+p.Across*p.Across>.6f) continue; t=0; } if(t>far) continue; }
+                float miss=p.Across+p.Drift*t; if(Math.Abs(p.Ahead-p.Closing*t)>.9f || Math.Abs(miss)>2.1f) continue;
+                if(Math.Abs(miss)<1 || Math.Abs(miss-held)<.8f) soon=Math.Min(soon,t); p.Across=miss; p.Drift=t; seen[n++]=p;
+            }
+            seen.RemoveRange(n,seen.Count-n); if(soon>=far) return 0; float best=0,least=float.MaxValue;
+            for(int k=-12;k<=12;k++)
+            {
+                float side=k*.1f,cost=Math.Abs(side)*.05f+Math.Abs(side-held)*2; if(!free(side)) cost+=6;
+                foreach(var p in seen)
+                {
+                    float need=p.Moving?.6f:.68f,gap=Math.Abs(p.Across-side),near=Math.Min(1,(far-p.Drift)*.8f);
+                    if(gap<need) cost+=(1+(1-gap/need)*3)*near; if(p.Moving && Math.Abs(p.Across)<.35f && side<0) cost+=.2f*near;     // face to face everybody keeps to the right
+                }
+                if(cost<least-.001f) { least=cost; best=side; }
+            }
+            return best;
+        }
+        /// Moves over in one curve: speeds up and slows down gently and never faster than somebody can step aside.
+        public static float Ease(float now,float goal,ref float speed,float soon,float dt)
+        {
+            if(dt<=0) return now; float smooth=soon<.8f?.35f:goal==0?.75f:.6f,most=soon<.8f?.6f:.35f,o=2/smooth,x=o*dt,e=1/(1+x+.48f*x*x+.235f*x*x*x),d=now-goal,limit=most*smooth; d=Math.Max(-limit,Math.Min(limit,d));
+            float target=now-d,h=(speed+o*d)*dt; speed=(speed-o*h)*e; float to=target+(d+h)*e; if((goal-now>0)==(to>goal)) { to=goal; speed=0; } return to;
         }
 
         // Offset the path itself, rather than teleporting sideways when the heading changes.

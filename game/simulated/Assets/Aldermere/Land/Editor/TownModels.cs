@@ -11,7 +11,7 @@ namespace Aldermere.Town.Editing
     public static partial class TownModels
     {
         public sealed class Leaf { public Vector3 Hinge; public float Wide, High, Swing; public int Colour; } // one swinging door
-        public sealed class Model { public Kit Kit = new Kit(); public List<Leaf> Doors = new List<Leaf>(); public Vector2 Room; public float Floor; public List<Vector3> Lamps = new List<Vector3>(); }
+        public sealed class Model { public Kit Kit = new Kit(); public List<Leaf> Doors = new List<Leaf>(); public Vector2 Room; public float Floor; public Place Place; public string House; public List<Vector3> Lamps = new List<Vector3>(); }
         static readonly int[] Walls = { K.Plaster, K.Cream, K.Sand }, Roofs = { K.Clay, K.Slate, K.Oak }, Shutters = { K.Teal, K.Rust, K.Green };
 
         public static readonly Dictionary<string, Func<Model>> All = new Dictionary<string, Func<Model>>();
@@ -153,9 +153,22 @@ namespace Aldermere.Town.Editing
             Add("used:pot", (m, k) => { k.Glow = true; k.Tube(0, 0.17f, 0, 0.36f, 0.05f, K.Fire, 8); foreach (int s in new[] { -1, 1 }) k.Tube(s * 0.15f, 0.3f, 0.1f, 0.1f, 0.26f, K.Fire, 5, 0); });
 
             // ---------- things people carry ----------
+            // what people carry, seen from the hand, the chest or the shoulder it hangs on
+            Add("carry:sack", (m, k) => { using (k.In(Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(24, 0, 0), Vector3.one))) { k.Ball(0, 0, 0, .46f, .66f, .4f, K.Sand, 8, 6); k.Tube(0, .37f, 0, .07f, .16f, K.Sand, 6, .13f); k.Tube(0, .32f, 0, .085f, .04f, K.Brown, 6); } });
+            Add("carry:basket", (m, k) => { k.Tube(0, -.2f, 0, .13f, .2f, K.Straw, 8, .19f); k.Tube(0, -.1f, 0, .2f, .035f, K.Gold, 8); for (int i = 0; i < 6; i++) { float p = i * Mathf.PI / 6, q = (i + 1) * Mathf.PI / 6; k.Beam(new Vector3(0, -.1f + Mathf.Sin(p) * .17f, Mathf.Cos(p) * .18f), new Vector3(0, -.1f + Mathf.Sin(q) * .17f, Mathf.Cos(q) * .18f), .025f, K.Gold); } k.Ball(.07f, -.06f, .06f, .13f, .13f, .13f, K.Red, 7, 5); k.Ball(-.06f, -.06f, .07f, .12f, .12f, .12f, K.Green, 7, 5); k.Ball(0, -.04f, -.08f, .26f, .12f, .12f, K.Straw, 8, 5); });
+            Add("carry:timber", (m, k) => { k.Box(0, 0, .1f, .13f, .1f, 2.3f, K.Plank); k.Box(.1f, .03f, .02f, .07f, .14f, 2.1f, K.Light); k.Box(.02f, .09f, -.05f, .16f, .05f, 1.9f, K.Oak); });
+            Add("carry:ore", (m, k) => { k.Tube(0, -.08f, 0, .17f, .26f, K.Bark, 8, .24f); k.Tube(0, .05f, 0, .25f, .04f, K.Brown, 8); foreach (var p in new[] { new Vector3(-.08f, .08f, .05f), new Vector3(.09f, .09f, .02f), new Vector3(0, .11f, -.09f), new Vector3(.02f, .1f, .12f) }) k.Ball(p.x, p.y, p.z, .17f, .14f, .16f, p.x > 0 ? K.StoneDark : K.Rust, 5, 4); });
+            Add("carry:sheaf", (m, k) => { using (k.In(Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0, 0, 78), Vector3.one))) { k.Tube(0, -.22f, 0, .2f, .44f, K.Straw, 7, .1f); k.Tube(0, .24f, 0, .1f, .48f, K.Gold, 7, .26f); k.Tube(0, 0, 0, .115f, .07f, K.Brown, 7); } });
+            Add("carry:cloth", (m, k) => { int[] c = { K.Teal, K.Rust, K.Cream }; for (int i = 0; i < 3; i++) k.Tube(0, i == 2 ? .09f : -.06f, i == 2 ? 0 : (i - .5f) * .18f, .09f, .62f, c[i], 8, -1, Quaternion.Euler(0, 0, 90)); });
+            Add("carry:bread", (m, k) => { k.Box(0, -.06f, 0, .62f, .035f, .4f, K.Plank); foreach (int s in new[] { -1, 1 }) k.Box(0, -.03f, s * .2f, .62f, .06f, .025f, K.Wood); for (int i = 0; i < 5; i++) k.Ball(-.2f + i % 3 * .2f + i / 3 * .1f, .03f + i / 3 * .02f, -.09f + i / 3 * .18f, .19f, .13f, .16f, i % 2 == 0 ? K.Straw : K.Clay, 8, 5); });
+            Add("carry:tools", (m, k) => { k.Box(0, -.2f, 0, .18f, .14f, .42f, K.Oak); k.Beam(new Vector3(0, -.13f, -.19f), new Vector3(0, .02f, -.1f), .025f, K.Wood); k.Beam(new Vector3(0, -.13f, .19f), new Vector3(0, .02f, .1f), .025f, K.Wood); k.Box(0, .02f, 0, .035f, .035f, .24f, K.Wood); k.Box(.04f, -.07f, .06f, .03f, .16f, .03f, K.Wood); k.Box(.04f, .01f, .06f, .05f, .05f, .13f, K.Iron); k.Box(-.05f, -.1f, -.06f, .02f, .12f, .2f, K.Silver); });
+            Add("carry:parcel", (m, k) => { k.Box(0, -.04f, 0, .44f, .26f, .32f, K.Sand); k.Box(0, -.04f, 0, .05f, .27f, .33f, K.Rust); k.Box(0, -.04f, 0, .45f, .27f, .045f, K.Rust); k.Ball(0, .11f, 0, .1f, .06f, .07f, K.Rust, 6, 4); });
+            Add("carry:letters", (m, k) => { k.Box(0, 0, 0, .13f, .26f, .32f, K.Brown); k.Box(.02f, .06f, 0, .13f, .16f, .33f, K.Bark); k.Box(.09f, .02f, 0, .02f, .05f, .05f, K.Brass); k.Box(-.02f, .16f, .03f, .03f, .1f, .2f, K.White); });
+            Add("carry:charcoal", (m, k) => { using (k.In(Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(24, 0, 0), Vector3.one))) { k.Ball(0, 0, 0, .44f, .6f, .38f, K.Bark, 8, 6); k.Tube(0, .3f, 0, .12f, .08f, K.Bark, 7, .16f); k.Ball(0, .33f, 0, .2f, .1f, .18f, K.Soot, 6, 4); } });
             Add("carry:crate", (m, k) => k.Crate(0, -0.2f, 0, 0.42f)); Add("carry:hammer", (m, k) => { k.Box(0, 0, 0.16f, 0.04f, 0.04f, 0.46f, K.Wood); k.Box(0, 0, 0.38f, 0.1f, 0.24f, 0.1f, K.Iron); }); Add("carry:broom", (m, k) => { k.Box(0, -0.1f, 0.05f, 0.035f, 1.5f, 0.035f, K.Wood); k.Box(0, -0.88f, 0.05f, 0.28f, 0.26f, 0.1f, K.Straw, null, 0.5f); });
+            Add("carry:staff", (m, k) => { k.Box(0, 0, .3f, .045f, .045f, 1.5f, K.Light); k.Box(0, 0, -.12f, .055f, .055f, .3f, K.Brown); });
             Add("carry:spear", (m, k) => { k.Box(0, 0.25f, 0, 0.04f, 2.1f, 0.04f, K.Wood); k.Tube(0, 1.42f, 0, 0.06f, 0.3f, K.Silver, 4, 0); }); Add("carry:bucket", (m, k) => { k.Tube(0, -0.26f, 0, 0.12f, 0.26f, K.Oak, 8, 0.16f); k.Box(0, -0.06f, 0, 0.02f, 0.16f, 0.02f, K.Iron); }); Add("carry:shield", (m, k) => { k.Tube(0, 0, 0, 0.36f, 0.06f, K.Oak, 10, -1, Quaternion.Euler(90, 0, 0)); k.Tube(0, 0, 0, 0.38f, 0.03f, K.Iron, 10, -1, Quaternion.Euler(90, 0, 0)); k.Ball(0, 0, 0.05f, 0.18f, 0.18f, 0.12f, K.Steel); });
-            var before = new HashSet<string>(All.Keys); Estate(); foreach (var n in All.Keys) if (!before.Contains(n)) EstateNames.Add(n);
+            var before = new HashSet<string>(All.Keys); Estate(); foreach (var n in All.Keys) if (!before.Contains(n)) EstateNames.Add(n); City();
         }
 
         // ---------- shared shapes ----------

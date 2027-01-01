@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><NoWarn>SYSLIB0050</NoWarn><Game Condition="'$(Game)'==''">C:/sithil/Projects/RPG game/game/simulated</Game></PropertyGroup>
+<ItemGroup><Compile Include="$(Game)/Assets/Aldermere/Town/Rules/*.cs" /><Compile Include="../fixes/Assets/Aldermere/Land/Editor/TownLayout.cs" /></ItemGroup>
+</Project>

@@ -28,12 +28,23 @@ namespace Aldermere.Town
             using (var r = new BinaryReader(File.OpenRead(file), Encoding.UTF8))
             {
                 if (r.ReadString() != Mark) throw new InvalidDataException("This is not an Aldermere save.");
-                if (r.ReadString() != Shape(typeof(T))) throw new InvalidDataException("This save was made by a different version of the rules.");
-                var state = (T)new In(r).Value(typeof(T));
+                string shape = r.ReadString(); var state = (T)new In(r, shape == Shape(typeof(T)) ? null : Older(shape)).Value(typeof(T));
                 var world = state is LandSession land ? land.Town : (World)(object)state;
                 if (r.ReadString() != Mark) throw new InvalidDataException("This save is incomplete.");
                 world.journeys = new Dictionary<string, Dictionary<string, KeyValuePair<int, string>>>(); world.Audit(); return state;
             }
+        }
+
+        // A save from before a rule was added has everything but the new facts. They start out empty. Anything else that differs cannot be read safely.
+        static Dictionary<string, List<(string Field, string Kind)>> Older(string shape)
+        {
+            var all = new Dictionary<string, List<(string, string)>>();
+            foreach (var part in shape.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int dot = part.IndexOf('.'), colon = part.LastIndexOf(':'); string type = part.Substring(0, dot);
+                if (!all.TryGetValue(type, out var list)) all[type] = list = new List<(string, string)>(); list.Add((part.Substring(dot + 1, colon - dot - 1), part.Substring(colon + 1)));
+            }
+            return all;
         }
 
         // Looked up once per type, a world has many thousands of objects.
@@ -88,7 +99,22 @@ namespace Aldermere.Town
         sealed class In
         {
             readonly BinaryReader r; readonly Dictionary<int, object> known = new Dictionary<int, object>();
-            public In(BinaryReader r) { this.r = r; }
+            readonly Dictionary<string, List<(string Field, string Kind)>> older; readonly Dictionary<Type, (FieldInfo[] Saved, FieldInfo[] New, object Fresh)> layouts = new Dictionary<Type, (FieldInfo[], FieldInfo[], object)>();
+            public In(BinaryReader r, Dictionary<string, List<(string, string)>> older) { this.r = r; this.older = older; }
+            (FieldInfo[] Saved, FieldInfo[] New, object Fresh) Layout(Type t)
+            {
+                if (layouts.TryGetValue(t, out var l)) return l; var now = Fields(t); if (older == null) return layouts[t] = (now, null, null);
+                if (!older.TryGetValue(t.Name, out var then)) then = new List<(string, string)>(); var saved = new FieldInfo[then.Count];
+                for (int i = 0; i < saved.Length; i++) saved[i] = now.FirstOrDefault(f => f.Name == then[i].Field && f.FieldType.Name == then[i].Kind) ?? throw new InvalidDataException("This save was made by a different version of the rules.");
+                object fresh = null; var added = now.Except(saved).ToArray(); if (added.Length > 0) { var make = t.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null); if (make != null && t != typeof(World) && t != typeof(LandSession)) try { fresh = make.Invoke(null); } catch (TargetInvocationException) { } }
+                return layouts[t] = (saved, added, fresh);
+            }
+            // What a fact is before anybody has done anything about it.
+            static object Start(FieldInfo f, object fresh)
+            {
+                var t = f.FieldType; if (t.IsGenericType && !t.IsValueType && t.Namespace == "System.Collections.Generic") return t.GetGenericTypeDefinition() == typeof(SortedDictionary<,>) ? Activator.CreateInstance(t, StringComparer.Ordinal) : Activator.CreateInstance(t);
+                if (t.IsValueType || t == typeof(string)) return fresh != null ? f.GetValue(fresh) : t.IsValueType ? Activator.CreateInstance(t) : null; return null;
+            }
             public object Value(Type t)
             {
                 if (t == typeof(int)) return r.ReadInt32();
@@ -103,7 +129,7 @@ namespace Aldermere.Town
                 if (!t.IsGenericType)
                 {
                     var o = FormatterServices.GetUninitializedObject(t); known.Add(id, o);
-                    foreach (var f in Fields(t)) f.SetValue(o, Value(f.FieldType)); return o;
+                    var l = Layout(t); foreach (var f in l.Saved) f.SetValue(o, Value(f.FieldType)); if (l.New != null) foreach (var f in l.New) f.SetValue(o, Start(f, l.Fresh)); return o;
                 }
                 bool sorted = t.GetGenericTypeDefinition() == typeof(SortedDictionary<,>);
                 var c = sorted ? Activator.CreateInstance(t, StringComparer.Ordinal) : Activator.CreateInstance(t); known.Add(id, c);

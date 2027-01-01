@@ -156,10 +156,7 @@ namespace Aldermere.Town.Editing.Models
                     foreach(int s in pair)k.Box(1.25f*s,1.03f,.75f,.37f,2.06f,.44f,StonePale);
                     k.Box(0,2.13f,.71f,3.23f,.23f,.83f,Dark);
                     k.Box(0,.12f,.77f,3.13f,.24f,1.23f,Stone);
-                    k.Box(0,.34f,.99f,1.76f,.21f,.31f,Wood);
-                    k.Glow=true;
-                    for(int j=-2;j<=2;j++)k.Tube(j*.3f,.68f,1,.24f,j%2==0?.89f:.56f,j%2==0?Fire:Lit,5,0);
-                    k.Glow=false;
+                    Fires.Hearth(k,0,.24f,1.1f,1.8f,.46f,1.2f);
                     k.Solid(0,1,.9f,2.93f,2,.41f);
                     Arms(0,2.95f,.65f,.56f);
                 }

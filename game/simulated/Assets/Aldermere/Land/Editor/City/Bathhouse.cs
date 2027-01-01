@@ -166,8 +166,13 @@ namespace Aldermere.Town.Editing.Models
             using(k.In(V(4.19f,0,-4.87f),180))
             {
                 k.Box(0,1.13f,0,2.21f,1.78f,.21f,Iron);
-                k.Glow=true; Panel(k,0,1.09f,.127f,1.78f,1.21f,Fire); k.Glow=false;
-                for(int i=-3;i<=3;i++) k.Box(i*.24f,1.09f,.16f,.083f,1.38f,.16f,Soot);
+                Panel(k,0,1.09f,.127f,1.78f,1.21f,Soot);
+                // The fire burns behind the bars, on a sill of its own.
+                k.Box(0,.43f,.3f,2.2f,.1f,.52f,StoneDark);
+                foreach(int s in Both) k.Box(s*.99f,1.1f,.3f,.2f,1.25f,.48f,Brick);
+                k.Box(0,1.8f,.3f,2.2f,.14f,.5f,StoneDark);
+                Fires.Hearth(k,0,.48f,.27f,1.6f,.26f,1.15f);
+                for(int i=-3;i<=3;i++) k.Box(i*.24f,1.1f,.5f,.05f,1.26f,.05f,Iron);
                 k.Box(0,2.14f,0,2.7f,.24f,.49f,StoneDark);
             }
             k.Wall(4.17f,.86f,-2.46f,3.41f,1.38f,1.2f,Brick);
@@ -176,9 +181,7 @@ namespace Aldermere.Town.Editing.Models
             k.Box(4.17f,.94f,-1.84f,2.74f,.56f,.12f,Soot);
             for(int i=-4;i<=4;i++)
             {
-                k.Glow=true;
-                Panel(k,4.17f+i*.28f,.94f,-1.755f,.13f,.37f,Fire);
-                k.Glow=false;
+                Fires.Slit(k,4.17f+i*.28f,.94f,-1.755f,.13f,.37f,i+9);
             }
             for(int i=-2;i<=2;i++)
                 k.Tube(4.17f+i*.49f,1.96f,-2.51f,.31f,.28f,i%2==0?StoneDark:Stone,7,.21f);

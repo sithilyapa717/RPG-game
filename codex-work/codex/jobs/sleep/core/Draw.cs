@@ -3,6 +3,7 @@ using System; using System.Collections.Generic; using System.IO; using System.IO
 sealed class Scene
 {
     public readonly List<Vector3> P = new List<Vector3>(); public readonly List<Vector3> N = new List<Vector3>(); public readonly List<int> C = new List<int>();
+    public bool Dark;
     public static int Colour(int c) => Swatches.Rgb[c / 10 * 8 + c % 10];
     public void Add(Mesh m, Vector3 at, float turn, float clip = 1e9f)
     {
@@ -49,7 +50,7 @@ sealed class Scene
                 int q = y * W + x; float cr, cg, cb; if (id[q] < 0) { float t = (float)y / H; cr = .52f + .25f * t; cg = .72f + .14f * t; cb = .93f; }
                 else
                 {
-                    int t = id[q]; float cx = (x + .5f - W / 2f) / k, cy = (H / 2f - y - .5f) / k; var p = ortho > 0 ? eye + r * ((x + .5f - W / 2f) * ortho * 2 / H) + u * ((H / 2f - y - .5f) * ortho * 2 / H) + f * z[q] : eye + (r * cx + u * cy + f) * z[q]; var n = N[t]; float day = MathF.Max(0, Vector3.Dot(n, sun)); if (day > 0 && !Lit(p, n)) day = 0; float sky = .5f + .5f * n.y, l = .38f + .2f * sky; float R = l * .96f + day * .72f, G = l + day * .68f, B = l * 1.1f + day * .58f; int c = C[t]; cr = (c >> 16 & 255) / 255f * R; cg = (c >> 8 & 255) / 255f * G; cb = (c & 255) / 255f * B; float mist = ortho > 0 ? 0 : MathF.Min(.35f, z[q] / 1400); cr += (.75f - cr) * mist; cg += (.84f - cg) * mist; cb += (.95f - cb) * mist;
+                    int t = id[q]; float cx = (x + .5f - W / 2f) / k, cy = (H / 2f - y - .5f) / k; var p = ortho > 0 ? eye + r * ((x + .5f - W / 2f) * ortho * 2 / H) + u * ((H / 2f - y - .5f) * ortho * 2 / H) + f * z[q] : eye + (r * cx + u * cy + f) * z[q]; var n = N[t]; float day = MathF.Max(0, Vector3.Dot(n, sun)); if (day > 0 && !Lit(p, n)) day = 0; float sky = .5f + .5f * n.y, l = .38f + .2f * sky; if (Dark) { l *= .42f; day *= .1f; } if (C[t] >> 24 != 0) { l = (.9f + .1f * n.y + .12f * n.x) * 1.15f; day = 0; } float R = l * .96f + day * .72f, G = l + day * .68f, B = l * 1.1f + day * .58f; int c = C[t]; cr = (c >> 16 & 255) / 255f * R; cg = (c >> 8 & 255) / 255f * G; cb = (c & 255) / 255f * B; float mist = ortho > 0 ? 0 : MathF.Min(.35f, z[q] / 1400); cr += (.75f - cr) * mist; cg += (.84f - cg) * mist; cb += (.95f - cb) * mist;
                 }
                 big[q * 3] = cr; big[q * 3 + 1] = cg; big[q * 3 + 2] = cb;
             }

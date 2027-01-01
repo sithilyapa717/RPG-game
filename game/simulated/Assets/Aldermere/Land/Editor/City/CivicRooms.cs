@@ -245,9 +245,7 @@ namespace Aldermere.Town.Editing.Models
             k.Wall(6, .44f, 1, 1.16f, .52f, 2.79f, Stone);
             k.Box(6, 2.26f, 1, 1.18f, 1.1f, 2.86f, Brick, null, .76f);
             foreach (int a in Both) k.Wall(6, 1.21f, 1 + a * 1.12f, 1.05f, 1.12f, .35f, StoneLight);
-            k.Glow = true;
-            foreach (int a in Both) k.Tube(5.78f, 1, 1 + a * .26f, .28f, .69f, Fire, 6, 0);
-            k.Glow = false;
+            using (k.In(V(5.84f, .7f, 1), -90)) Fires.Hearth(k, 0, 0, 0, 1.6f, .7f, .88f);
             for (int i = -2; i <= 2; i++)
             {
                 float x = i * .48f;

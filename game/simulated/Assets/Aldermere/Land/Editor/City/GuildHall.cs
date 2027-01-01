@@ -484,9 +484,7 @@ namespace Aldermere.Town.Editing.Models
             k.Box(0, 5.53f, -9.18f, 2.52f, .32f, 1.31f, StonePale);
 
             Face(k, 0, 1.6f, -10.07f, 3.26f, 2, Soot);
-            k.Glow = true;
-            for (int i = -2; i <= 2; i++) k.Tube(i * .44f, 1.12f - Abs(i) * .092f, -9, .32f, .98f - Abs(i) * .18f, i % 2 == 0 ? Fire : Gold, 5, 0);
-            k.Glow = false;
+            Fires.Hearth(k, 0, .64f, -9.08f, 2.7f, 1.25f, 1.5f);
             foreach (int s in Both)
             {
                 Lantern(p, s * 4, 3.75f, 5.83f, 5.31f);

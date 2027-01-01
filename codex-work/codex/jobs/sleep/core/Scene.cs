@@ -14,6 +14,8 @@ namespace UnityEngine
     [AttributeUsage(AttributeTargets.All)] public class TooltipAttribute : Attribute { public TooltipAttribute(string s) { } }
     public class Object { public string name = ""; public static void Destroy(Object o) { } public static implicit operator bool(Object o) => o != null; }
     public class Material : Object { }
+    public struct Bounds { public Vector3 min, max; public Bounds(Vector3 c, Vector3 size) { min = c - size / 2; max = c + size / 2; } public void Encapsulate(Vector3 p) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); } public void Expand(float by) { min -= Vector3.one * (by / 2); max += Vector3.one * (by / 2); } }
+    public static class Resources { public static T Load<T>(string name) where T : class => null; }
     public class Component : Object { public GameObject gameObject; public Transform transform => gameObject.transform; public T GetComponent<T>() where T : class => gameObject.GetComponent<T>(); public T[] GetComponentsInChildren<T>(bool all = false) where T : class => gameObject.GetComponentsInChildren<T>(all); }
     public class MonoBehaviour : Component { public bool enabled = true; }
     public class Transform : Component

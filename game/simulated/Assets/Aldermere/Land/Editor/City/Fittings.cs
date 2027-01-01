@@ -80,10 +80,8 @@ namespace Aldermere.Town.Editing.Models
             k.Box(x,2.97f,z,3,1.56f,2.04f,Brick,null,.52f);
             Stack(k,x,z,3.6f,top,forge?1.56f:1);
             if(Plain)return;
-            k.Glow=true;
-            k.Box(x,h+.06f,z+.1f,1.86f,.14f,1,Fire);
-            for(int i=-2;i<=2;i++)k.Tube(x+i*.31f,h+.28f,z+.19f,.24f,i%2==0?.62f:.46f,i%2==0?Fire:Lit,5,0);
-            k.Glow=false;
+            if(forge)Fires.Forge(k,x,h,z+.14f,1.9f,1.1f);
+            else Fires.Hearth(k,x,h,z+.1f,1.8f,.95f,1.35f);
         }
         static void Trough(Kit k,float x,float z,float w)
         {

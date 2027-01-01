@@ -54,7 +54,7 @@ namespace Aldermere.Town.Editing
             Add("LetterOffice", (m, k) => { Open(m, 4.4f, 3.7f, 2.9f, 2.4f, K.White, K.Slate, K.Slate, 1.5f, 1.6f); k.Sign(-3.2f, 3, 3.8f, K.Navy, s => { s.Box(0, 0, 0.02f, 0.44f, 0.28f, 0.04f, K.White); s.Box(0, 0, 0.05f, 0.1f, 0.1f, 0.03f, K.Red); }); k.Box(3.6f, 0.6f, 4.05f, 0.5f, 1.2f, 0.4f, K.Slate); k.Box(3.6f, 0.95f, 4.27f, 0.32f, 0.06f, 0.02f, K.Ink); });
 
             // ---------- workshops with an open front yard ----------
-            Add("OpenForge", (m, k) => { Yard(k, 5, 4, K.StoneLight, K.Slate); Hearth(k, 1.6f, -2.6f); k.Glow = true; k.Box(1.6f, 1.02f, -2.2f, 1.1f, 0.1f, 0.6f, K.Fire); k.Glow = false; foreach (float x in new[] { -3.4f, 3.4f, 0.2f }) { k.Tube(x, 0.4f, 4.3f, 0.32f, 0.8f, K.Wood, 8); k.Box(x, 0.9f, 4.3f, 0.75f, 0.2f, 0.28f, K.Iron); k.Solid(x, 0.5f, 4.3f, 0.7f, 1, 0.5f); } k.Barrel(-4.4f, 0, 2.6f); });
+            Add("OpenForge", (m, k) => { Yard(k, 5, 4, K.StoneLight, K.Slate); Hearth(k, 1.6f, -2.6f); k.Wall(1.6f, .45f, -2.2f, 1.9f, .9f, 1.2f, K.StoneDark); k.Box(1.6f, 1.85f, -2.95f, 1.7f, 1.9f, .3f, K.Stone); k.Box(1.6f, 3.1f, -2.6f, 1.8f, .7f, 1.2f, K.Stone, null, .6f); Fires.Forge(k, 1.6f, .9f, -2.2f, 1.4f, .8f); foreach (float x in new[] { -3.4f, 3.4f, 0.2f }) { k.Tube(x, 0.4f, 4.3f, 0.32f, 0.8f, K.Wood, 8); k.Box(x, 0.9f, 4.3f, 0.75f, 0.2f, 0.28f, K.Iron); k.Solid(x, 0.5f, 4.3f, 0.7f, 1, 0.5f); } k.Barrel(-4.4f, 0, 2.6f); });
             Add("WeavingShed", (m, k) => { Yard(k, 6, 4, K.Cream, K.Oak); foreach (float x in new[] { -4.2f, -1.6f, 1.6f, 4.2f }) using (k.In(new Vector3(x, 0, 4.1f))) { foreach (int s in new[] { -1, 1 }) k.Box(s * 0.7f, 0.9f, 0, 0.1f, 1.8f, 0.4f, K.Wood); k.Box(0, 1.75f, 0, 1.5f, 0.1f, 0.12f, K.Wood); k.Box(0, 1.15f, 0, 1.2f, 1.1f, 0.03f, x < 0 ? K.Slate : K.Gold); k.Solid(0, 0.9f, 0, 1.5f, 1.8f, 0.3f); } });
             Add("Workshop", (m, k) => { Yard(k, 5, 4, K.Oak, K.Straw); using (k.In(new Vector3(-2.6f, 0, 4.4f))) { k.Box(0, 0.8f, 0, 2.2f, 0.1f, 0.8f, K.Plank); foreach (int s in new[] { -1, 1 }) k.Box(s * 0.95f, 0.4f, 0, 0.1f, 0.8f, 0.7f, K.Wood); } for (int i = 0; i < 5; i++) k.Box(2.6f, 0.12f + i * 0.13f, 4.4f, 2.6f - i * 0.2f, 0.11f, 0.5f, i % 2 == 0 ? K.Plank : K.Light); });
 
@@ -148,9 +148,9 @@ namespace Aldermere.Town.Editing
             Add("thing:bed", (m, k) => { k.Box(0, 0.24f, 0, 1.1f, 0.24f, 2.1f, K.Oak); k.Box(0, 0.6f, -1.05f, 1.15f, 0.9f, 0.1f, K.Wood); k.Box(0, 0.4f, 1.05f, 1.15f, 0.5f, 0.1f, K.Wood); k.Box(0, 0.42f, 0, 1, 0.16f, 2, K.White); k.Box(0, 0.47f, 0.3f, 1.06f, 0.14f, 1.4f, K.Slate); k.Box(0, 0.54f, -0.75f, 0.7f, 0.14f, 0.4f, K.White); k.Solid(0, 0.25f, 0, 1.1f, 0.5f, 2.1f); });
             Add("thing:chair", (m, k) => { k.Box(0, 0.45f, 0, 0.5f, 0.07f, 0.5f, K.Plank); foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) k.Box(s * 0.2f, 0.22f, e * 0.2f, 0.06f, 0.44f, 0.06f, K.Wood); });
             Add("thing:post", (m, k) => { k.Box(0, 1.2f, 0, 0.12f, 2.4f, 0.12f, K.Wood); k.Box(0.42f, 1.95f, 0, 0.75f, 0.6f, 0.04f, K.Red); k.Box(0, 0.1f, 0, 0.4f, 0.2f, 0.4f, K.Stone); });
-            Add("used:forge", (m, k) => { k.Glow = true; k.Box(0, 0.99f, 0.05f, 1.15f, 0.1f, 0.65f, K.Fire); foreach (var f in new[] { new Vector3(-0.3f, 0.5f, 0), new Vector3(0.05f, 0.75f, -0.1f), new Vector3(0.35f, 0.45f, 0.1f) }) k.Tube(f.x, 1 + f.y / 2, f.z, 0.17f, f.y, f.y > 0.6f ? K.Lit : K.Fire, 5, 0); });
+            Add("used:forge", (m, k) => { Fires.Forge(k, 0, .94f, .05f, 1.15f, .65f); });
             Add("used:anvil", (m, k) => { k.Glow = true; k.Box(0.05f, 0.97f, 0, 0.5f, 0.06f, 0.1f, K.Fire); });
-            Add("used:pot", (m, k) => { k.Glow = true; k.Tube(0, 0.17f, 0, 0.36f, 0.05f, K.Fire, 8); foreach (int s in new[] { -1, 1 }) k.Tube(s * 0.15f, 0.3f, 0.1f, 0.1f, 0.26f, K.Fire, 5, 0); });
+            Add("used:pot", (m, k) => { Fires.Hearth(k, 0, .02f, 0, .66f, .6f, .42f); });
 
             // ---------- things people carry ----------
             // what people carry, seen from the hand, the chest or the shoulder it hangs on

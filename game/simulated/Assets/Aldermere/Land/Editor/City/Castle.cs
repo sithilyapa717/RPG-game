@@ -985,10 +985,7 @@ namespace Aldermere.Town.Editing.Models
                     Block(0,2.46f,-.18f,3.62f,.37f,1.84f,Stone);
                     k.Box(0,3.56f,-.28f,3.3f,1.51f,1.58f,Lime,null,.54f);
                     if(h>4.3f) Block(0,4.3f,-.34f,1.7f,h-4.3f,1.1f);
-                    k.Glow=true;
-                    for(int i=-1;i<=1;i++) k.Tube(i*.43f,i==0?.79f:.64f,0,.35f,i==0?1.06f:.76f,i==1?Orange:Fire,5,0);
-                    k.Glow=false;
-                    k.Box(0,.38f,.31f,1.83f,.25f,.26f,Bark);
+                    Fires.Hearth(k,0,.26f,.1f,2.1f,1.05f,1.6f);
                     k.Solid(0,1.2f,0,2.6f,2,.94f);
                 }
             }

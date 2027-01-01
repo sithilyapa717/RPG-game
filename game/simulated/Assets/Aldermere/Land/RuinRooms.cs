@@ -23,7 +23,7 @@ namespace Aldermere.Land
         /// <summary>Only what was made for this visit is thrown away. Shared models from the project stay.</summary>
         void OnDestroy() { foreach (var m in made) if (m != null) Destroy(m); }
         readonly List<Mesh> made = new List<Mesh>();
-        GameObject Thing(string name, Kit k, Transform under = null) { var g = HouseMaker.Build(under != null ? under : transform, name, k, EstateArt.Get.paint); made.Add(g.GetComponent<MeshFilter>().sharedMesh); if (k.Shines) g.GetComponent<MeshRenderer>().sharedMaterials = new[] { EstateArt.Get.paint, CreatureMaker.Glow() }; return g; }
+        GameObject Thing(string name, Kit k, Transform under = null) { var g = HouseMaker.Build(under != null ? under : transform, name, k, EstateArt.Get.paint); made.Add(g.GetComponent<MeshFilter>().sharedMesh); if (k.Shines || k.Burns) g.GetComponent<MeshRenderer>().sharedMaterials = k.Skins(EstateArt.Get.paint, CreatureMaker.Glow(), null); return g; }
 
         void Raise()
         {
@@ -41,7 +41,7 @@ namespace Aldermere.Land
                     }
                     int seed = Lore.Hash(Ruin.Id, 70 + room.Index, 1000); if (room.Use != "entry" && w > 9.5f) foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) if ((seed >> (a + 1 + (b + 1) / 2)) % 3 != 0) { k.Wall(a * w * .32f, High / 2, b * d * .32f, .7f, High, .7f, wall); k.Box(a * w * .32f, .2f, b * d * .32f, .95f, .4f, .95f, Kit.StoneDark); }
                     for (int i = 0; i < 5; i++) { float x = (Lore.Hash(Ruin.Id, seed + i, 100) / 50f - 1) * (w / 2 - .9f), z = (Lore.Hash(Ruin.Id, seed + i + 50, 100) / 50f - 1) * (d / 2 - .9f); if (Mathf.Abs(x) < 1.9f || Mathf.Abs(z) < 1.9f) continue; int what = (seed + i * 7) % 5; if (what == 0) k.Crate(x, 0, z, .7f); else if (what == 1) k.Barrel(x, 0, z); else if (what == 2) k.Box(x, .2f, z, .9f, .4f, .6f, wall, Quaternion.Euler(8, seed + i * 40, 14)); else if (what == 3) k.Beam(new Vector3(x - .7f, .15f, z), new Vector3(x + .7f, .5f, z + .4f), .18f, Kit.Oak); else k.Sack(x, 0, z); }
-                    k.Beam(new Vector3(-w / 2 + .1f, 2.1f, 2.4f), new Vector3(-w / 2 + .5f, 2.4f, 2.4f), .08f, Kit.Iron); k.Glow = true; k.Ball(-w / 2 + .55f, 2.55f, 2.4f, .2f, .3f, .2f, Kit.Fire, 6, 4); k.Glow = false;
+                    k.Beam(new Vector3(-w / 2 + .1f, 2.1f, 2.4f), new Vector3(-w / 2 + .5f, 2.4f, 2.4f), .08f, Kit.Iron); Fires.Torch(k, -w / 2 + .5f, 2.44f, 2.4f, 1.5f, room.Index + 3);
                 }
                 var l = new GameObject("Torch").AddComponent<Light>(); l.transform.SetParent(transform, false); l.transform.localPosition = new Vector3(room.X - w / 2 + 2.2f, 2.5f, room.Z + 2.2f); l.type = LightType.Point; l.range = 17; l.intensity = 6; l.color = new Color(1, .7f, .42f); l.shadows = LightShadows.None; lamps.Add(l);
             }
@@ -70,7 +70,7 @@ namespace Aldermere.Land
         {
             var k = new Kit(); switch (t.Kind)
             {
-                case "fire": k.Glow = true; for (int i = 0; i < 7; i++) k.Tube(-1.2f + i % 3 * 1.2f, .5f, -half + .5f + i * half / 3.6f, .22f, 1, i % 2 == 0 ? Kit.Fire : Kit.Orange, 6, .02f); break;
+                case "fire": for (int i = 0; i < 7; i++) Fires.Jet(k, -1.1f + i % 3 * 1.1f, 0, -half + .5f + i * half / 3.6f, 1.15f, i + 1); break;
                 case "beam": k.Box(0, 1.1f, 0, 2.9f, .3f, .3f, Kit.Timber); k.Box(0, 1.1f, 0, .5f, .42f, .42f, Kit.Iron); k.Box(0, 1.1f, half * .7f, 2.9f, .3f, .3f, Kit.Timber); break;
                 case "snare": for (int i = 0; i < 6; i++) k.Beam(new Vector3(-1.4f, .15f + i % 2 * .5f, -half + i * half / 3), new Vector3(1.4f, .35f + i % 3 * .3f, -half + .5f + i * half / 3), .09f, i % 2 == 0 ? Kit.Green : Kit.Bark); break;
                 case "water": k.Box(0, .35f, 0, 2.9f, .7f, half * 1.8f, Kit.Teal); for (int i = 0; i < 5; i++) k.Box(-1 + i % 3, .75f, -half + .6f + i * half / 3, .7f, .12f, .3f, Kit.White); break;

@@ -4,11 +4,11 @@ using V = UnityEngine.Vector3;
 
 namespace Aldermere.Town.Editing.Models
 {
-    public static class CastleWorks
+    public static partial class CastleWorks
     {
         public static void Castle(Place p) => new Ward(p).Build();
 
-        sealed class Ward
+        sealed partial class Ward
         {
             readonly Place p;
             readonly Kit k;
@@ -19,7 +19,7 @@ namespace Aldermere.Town.Editing.Models
 
             internal void Build()
             {
-                p.Size(46,37);
+                p.Size(48,37);
                 Courts();
                 Curtain();
                 Gate();
@@ -28,6 +28,8 @@ namespace Aldermere.Town.Editing.Models
                 using (k.In(new V(-22.58f,6,-17.55f),0,.92f)) Chapel();
                 Garden();
                 Bailey();
+                using(k.In(new V(-34.5f,6,-15.5f))) Lodgings(false);
+                using(k.In(new V(-27,3,22.7f),180)) Lodgings(true);
             }
 
             // Front-facing surfaces in the current local frame.
@@ -127,17 +129,17 @@ namespace Aldermere.Town.Editing.Models
             }
             void Courts()
             {
-                Terrace(-39,39,-30,-2,6);
-                Terrace(-39,39,-2,16,3);
-                Terrace(-39,-3.5f,16,30,3);
-                Terrace(3.5f,39,16,30,3);
+                Undercroft();
+                Terrace(-41,41,-2,16,3);
+                Terrace(-41,-3.5f,16,30,3);
+                Terrace(3.5f,41,16,30,3);
                 Terrace(-3.5f,3.5f,34,36.5f,0,Sand);
                 Approach(0,7,16,34,3,0);
                 Approach(-26.45f,6.1f,-2,16,6,3);
                 Approach(13,6,-2,4,6,3,true);
-                Barrier(-39,-29.5f,6,-2.22f);
+                Barrier(-41,-29.5f,6,-2.22f);
                 Barrier(-23.4f,10,6,-2.22f,true);
-                Barrier(16,39,6,-2.22f);
+                Barrier(16,41,6,-2.22f);
                 Approach(-32,3,-30,-24,9,6,true);
                 Approach(32,3,18,30,3,9,true);
             }
@@ -232,25 +234,25 @@ namespace Aldermere.Town.Editing.Models
             }
             void Curtain()
             {
-                WallRun(-42,42,31.5f,180);
+                WallRun(-44,44,31.5f,180);
                 foreach(int s in Both)
                 {
-                    WallRun(-30,30,40.5f,s*90);
-                    WallRun(s<0?-42:6,s<0?-6:42,31.5f,0);
-                    SideRail(39.2f*s,-26.5f,26.5f,9);
+                    WallRun(-30,30,42.5f,s*90);
+                    WallRun(s<0?-44:6,s<0?-6:44,31.5f,0);
+                    SideRail(41.2f*s,-26.5f,26.5f,9);
                     p.Stand("guard",18*s,31.45f*s,s>0?0:180);
                     foreach(int t in Both)
                     {
-                        Terrace(s*37.25f-1.75f,s*37.25f+1.75f,t*28.25f-1.75f,t*28.25f+1.75f,9);
-                        SideRail(35.7f*s,t*28.25f-1.75f,t*28.25f+1.75f,9);
-                        Barrier(37.25f*s-1.75f,37.25f*s+1.75f,9,26.7f*t);
-                        using(k.In(new V(42*s,0,33*t))) Drum(s,t);
+                        Terrace(s*39.25f-1.75f,s*39.25f+1.75f,t*28.25f-1.75f,t*28.25f+1.75f,9);
+                        SideRail(37.7f*s,t*28.25f-1.75f,t*28.25f+1.75f,9);
+                        Barrier(39.25f*s-1.75f,39.25f*s+1.75f,9,26.7f*t);
+                        using(k.In(new V(44*s,0,33*t))) Drum(s,t);
                     }
                 }
-                Barrier(-35.5f,-33.5f,9,-30.2f);
-                Barrier(-30.5f,35.5f,9,-30.2f);
-                Barrier(-35.5f,30.5f,9,30.2f);
-                Barrier(33.5f,35.5f,9,30.2f);
+                Barrier(-37.5f,-33.5f,9,-30.2f);
+                Barrier(-30.5f,37.5f,9,-30.2f);
+                Barrier(-37.5f,30.5f,9,30.2f);
+                Barrier(33.5f,37.5f,9,30.2f);
             }
             // Four watches. Tall beacons on opposite corners, timber over the
             // stables and a broad open battery on the sheltered side of the keep.
@@ -700,7 +702,7 @@ namespace Aldermere.Town.Editing.Models
                     Block(0,28.5f,0,20.8f,.96f,18.8f,Ashlar);
                     return;
                 }
-                Block(3.2f,7,0,13.6f,21.5f,18);
+                RoyalFloors();
                 Block(-9.7f,7,0,.6f,21.5f,18);
                 Block(-6.5f,7,-7.75f,5.8f,21.5f,2.5f);
                 Block(-6.5f,7,6.6f,5.8f,21.5f,4.8f);
@@ -836,7 +838,7 @@ namespace Aldermere.Town.Editing.Models
             }
             void KeepFace(float x,float z,bool front)
             {
-                foreach(float y in new[]{8.19f,18.14f})
+                foreach(float y in new[]{7.25f,14.35f,21.48f})
                 {
                     if(far) Face(0,y,z+.04f,2*x,.39f,Ashlar);
                     else
@@ -854,11 +856,11 @@ namespace Aldermere.Town.Editing.Models
                         float pier=s*(x-.84f);
                         Block(pier,0,z,1.34f,26.76f,.73f,Ashlar);
                         Block(pier,0,z+.12f,1.66f,7.91f,.94f);
-                        foreach(float level in new[]{7.99f,18.05f,26.82f})
+                        foreach(float level in new[]{7.25f,14.35f,21.48f,26.82f})
                             k.Box(pier,level,z+.19f,1.76f,.61f,.94f,Cream,null,.72f);
                     }
                     else if(far && !drumCorner) Face(s*(x-.84f),13.4f,z+.07f,1.36f,26.8f,Ashlar);
-                    foreach(float y in new[]{10.91f,21.13f})
+                    foreach(float y in new[]{8.53f,15.62f,22.65f})
                     {
                         float mid=s*(x-5.88f);
                         LightBay(mid,y,z,3.04f,4.45f,2);
@@ -886,13 +888,13 @@ namespace Aldermere.Town.Editing.Models
                 {
                     using(k.In(new V(0,0,z)))
                     {
-                        k.Box(0,9.58f,0,1.95f,2.39f,1.74f,Ashlar,null,2);
-                        Block(0,10.72f,.74f,3.68f,5.04f,1.51f);
-                        LightBay(0,11.13f,1.495f,3.12f,4.12f,2);
+                        k.Box(0,8.09f,0,1.95f,2.39f,1.74f,Ashlar,null,2);
+                        Block(0,9.23f,.74f,3.68f,4.1f,1.51f);
+                        LightBay(0,9.51f,1.495f,3.12f,3.55f,2);
                         if(!far) foreach(int t in Both) using(k.In(new V(1.84f*t,0,.74f),90*t))
-                            LightBay(0,11.13f,0,1.06f,4.12f,1);
-                        k.Box(0,15.71f,.8f,4,.31f,1.77f,Cream);
-                        Hip(0,15.84f,0,2.16f,1.85f,1.99f,0);
+                            LightBay(0,9.51f,0,1.06f,3.55f,1);
+                        k.Box(0,13.32f,.8f,4,.31f,1.77f,Cream);
+                        Hip(0,13.45f,0,2.16f,1.85f,1.99f,0);
                     }
                 }
                 if(!far)
@@ -1603,7 +1605,7 @@ namespace Aldermere.Town.Editing.Models
             void Bailey()
             {
                 if(!far) Range();
-                using(k.In(new V(-35,3,11),90)) Stable();
+                using(k.In(new V(-37,3,11),90)) Stable();
                 using(k.In(new V(-14,3,24),180)) Watch();
                 using(k.In(new V(34.7f,3,9),-90)) Smith();
                 using(k.In(new V(-11,3,8))) Well();

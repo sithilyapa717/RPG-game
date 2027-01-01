@@ -12,24 +12,209 @@ namespace Aldermere.Town.Editing
     public static class TownLayout
     {
         // Face is an angle: 0 looks upstream, 90 across the river, clockwise. Ends says which sides stand free: 1 left, 2 right.
-        /// A side is joined only where the house next door covers nearly all of it. Every other side is seen from the street and gets its timbers and windows.
-        static void Ends()
+        // A raster only proposes a street frontage. Settle a whole attached run as one rigid body.
+        // Keep site keys, floor area, orientation, party walls and access through the arch.
+        internal sealed class Run { public double U,V; }
+        static readonly List<Lot> passages = new List<Lot>();
+        sealed class Bound
         {
-            foreach (var h in Lots.Where(l => l.Model.StartsWith("Row")))
+            public Lot Site;
+            public double U,V,C,S,X,Z;
+            public bool Road;
+            public double East => U + (Site.Group?.U ?? 0);
+            public double North => V + (Site.Group?.V ?? 0);
+            public Bound(Lot site, bool body=false)
             {
-                h.Ends = 0; float t = h.Face * (float)Math.PI / 180, fu = (float)Math.Sin(t), fv = (float)Math.Cos(t); var near = Lots.Where(o => o != h && o.Model.StartsWith("Row") && Math.Abs(o.U - h.U) + Math.Abs(o.V - h.V) < 28).ToList();
-                foreach (int side in new[] { -1, 1 })
+                Site=site;
+                double t=site.Face*Math.PI/180;
+                C=Math.Cos(t); S=Math.Sin(t);
+                double l=site.Hx,r=l,b=site.Hz,f=b;
+                if(!body && site.Group!=null)
                 {
-                    int covered = 0; for (int i = 0; i < 9; i++)
+                    // Fronts.Draw, including all five storeys, step, awnings and projecting upper walls.
+                    if(site.Model=="PassageArch") { l=r=1.52; b=f=5.83; }
+                    else
                     {
-                        float z = -h.Hz + h.Hz * 2 * (i + .5f) / 9, x = side * (h.Hx + .35f), u = h.U + fu * z + fv * x, v = h.V + fv * z - fu * x;
-                        if (near.Any(o => { float a = o.Face * (float)Math.PI / 180, s = (float)Math.Sin(a), c = (float)Math.Cos(a), du = u - o.U, dv = v - o.V; return Math.Abs(du * c - dv * s) < o.Hx && Math.Abs(du * s + dv * c) < o.Hz; })) covered++;
+                        if((site.Ends&1)!=0) l+=.35;
+                        if((site.Ends&2)!=0) r+=.35;
+                        b+=.37; f+=1.21;
                     }
-                    if (covered < 7) h.Ends |= side < 0 ? 1 : 2;
                 }
+                else if(!body)
+                {
+                    // Outward-rounded local bounds of public buildings, from shape/Program.cs.
+                    switch(site.Model)
+                    {
+                        case "Smithy": l=4.85; r=4.85; b=4.09; f=4.9; break;
+                        case "Storehouse": l=4.79; r=5.96; b=4.16; f=4.9; break;
+                        case "FoodShop": l=4.85; r=4.85; b=4.09; f=4.87; break;
+                        case "Tavern": l=4.79; r=4.79; b=4.15; f=4.89; break;
+                        case "WeaverShop": l=4.79; r=4.79; b=4.16; f=4.66; break;
+                        case "LetterOffice": l=4.79; r=4.79; b=4.16; f=4.74; break;
+                        case "SmallHome": l=3.69; r=3.69; b=3.45; f=3.75; break;
+                        case "GateSouth": l=12.24; r=12.24; b=6.19; f=7.11; break;
+                        case "GateWest": l=9.01; r=8.43; b=6.19; f=4.17; break;
+                        case "GateEast": l=11.02; r=11.02; b=6.19; f=5.99; break;
+                        case "GuardPost": l=3.44; r=3.43; b=2.9; f=2.89; break;
+                        case "Castle": l=48.67; r=48.27; b=37.27; f=37.91; break;
+                        case "NobleHouseA": l=13.99; r=13.99; b=14.99; f=15.45; break;
+                        case "NobleHouseB": l=13.99; r=13.99; b=14.99; f=15.45; break;
+                        case "NobleHouseC": l=13.99; r=13.99; b=14.99; f=15.45; break;
+                        case "PublicGarden": l=16.0; r=16.0; b=13.05; f=13.05; break;
+                        case "TownHall": l=13.47; r=13.46; b=8.06; f=8.53; break;
+                        case "MarketHall": l=14.74; r=14.74; b=6.7; f=6.69; break;
+                        case "CourtHall": l=10.27; r=10.26; b=7.86; f=8.03; break;
+                        case "CityShopHouse": l=4.25; r=4.25; b=5.68; f=6.39; break;
+                        case "BakeHouse": l=5.0; r=5.0; b=6.11; f=6.64; break;
+                        case "DawnTemple": l=9.5; r=9.5; b=17.5; f=17.85; break;
+                        case "Academy": l=19.37; r=19.37; b=15.0; f=15.0; break;
+                        case "CityClinic": l=8.33; r=8.33; b=6.45; f=7.06; break;
+                        case "LanternHouse": l=7.41; r=7.41; b=6.82; f=7.66; break;
+                        case "Bathhouse": l=12.39; r=12.03; b=8.31; f=8.75; break;
+                        case "CityGuildHall": l=16.47; r=16.9; b=11.28; f=11.57; break;
+                        case "TrainingGround": l=21.0; r=21.0; b=13.95; f=14.04; break;
+                        case "CoachingInn": l=17.68; r=17.68; b=15.64; f=16.18; break;
+                        case "LiveryStable": l=8.0; r=8.0; b=6.12; f=6.12; break;
+                        case "WatchHouse": l=6.0; r=6.0; b=5.43; f=6.14; break;
+                        case "Tavern2": l=6.0; r=6.0; b=6.93; f=7.57; break;
+                        case "ForgeHouse": l=6.0; r=6.0; b=5.93; f=5.93; break;
+                        case "LoomHall": l=7.0; r=7.0; b=5.93; f=6.28; break;
+                        case "CarpenterHall": l=7.0; r=7.0; b=6.43; f=6.43; break;
+                        case "CityGranary": l=13.47; r=13.46; b=6.56; f=7.23; break;
+                        case "WaterMill": l=6.0; r=6.0; b=6.96; f=6.7; break;
+                        case "RiverStore": l=9.0; r=9.0; b=7.43; f=8.2; break;
+                        case "TanYard": l=7.0; r=7.0; b=5.65; f=5.65; break;
+                        case "Pasture": l=14.25; r=14.25; b=12.25; f=12.25; break;
+                        case "Fountain": l=2.56; r=2.56; b=2.71; f=2.71; break;
+                        case "CityStatue": l=1.5; r=1.5; b=1.5; f=1.5; break;
+                        case "WellHouse": l=1.94; r=1.73; b=1.46; f=1.45; break;
+                        case "StallA": l=2.63; r=2.6; b=0.96; f=1.14; break;
+                        case "StallB": l=2.63; r=2.6; b=0.96; f=1.14; break;
+                        case "StallC": l=2.63; r=2.6; b=0.96; f=1.14; break;
+                        case "StallD": l=2.63; r=2.6; b=0.96; f=1.14; break;
+                        case "StoneBench": l=1.0; r=1.0; b=0.35; f=0.35; break;
+                        case "MerchantsGuild": l=11.51; r=11.27; b=8.0; f=8.3; break;
+                    }
+                }
+                X=(r+l)/2; Z=(f+b)/2;
+                U=site.U+(r-l)*C/2+(f-b)*S/2;
+                V=site.V-(r-l)*S/2+(f-b)*C/2;
+            }
+            double Radius(double x,double z)=>X*Math.Abs(C*x-S*z)+Z*Math.Abs(S*x+C*z);
+            public double Contact(Bound other,bool move)
+            {
+                double du=East-other.East,dv=North-other.North;
+                double best=double.MaxValue,nu=0,nv=0;
+                void Axis(double u,double v)
+                {
+                    double d=du*u+dv*v;
+                    double depth=Radius(u,v)+other.Radius(u,v)-Math.Abs(d);
+                    if(depth>=best)return;
+                    best=depth; nu=d<0?-u:u; nv=d<0?-v:v;
+                }
+                Axis(C,-S); Axis(S,C); Axis(other.C,-other.S); Axis(other.S,other.C);
+                double correction=best+(other.Road ? .08 : .035);
+                if(move && correction>0)
+                {
+                    var a=Site.Group; var b=other.Site.Group;
+                    double push=correction/(b==null?1:2);
+                    a.U+=nu*push; a.V+=nv*push;
+                    if(b!=null){ b.U-=nu*push; b.V-=nv*push; }
+                }
+                return correction;
             }
         }
-        public sealed class Lot { public string Id, Model, Role, Label; public float U, V, Hx, Hz, Face; public int Ends = 3; }
+
+        static void Separate()
+        {
+            var homes=Lots.Where(l=>l.Group!=null).Concat(passages).ToList();
+            // The arch grid projects 20 mm beyond its stone jambs on both sides.
+            foreach(var arch in passages)
+            {
+                double t=arch.Face*Math.PI/180, c=Math.Cos(t),s=Math.Sin(t);
+                foreach(var l in homes.Where(h=>h.Group==arch.Group && h!=arch))
+                {
+                    int sign=Math.Sign((l.U-arch.U)*c-(l.V-arch.V)*s);
+                    l.U+=(float)(.025*c*sign); l.V-=(float)(.025*s*sign);
+                }
+            }
+            // Successive straight road links may share a party wall, even with different setbacks.
+            foreach(var a in homes) foreach(var b in homes)
+            {
+                if(a.Group==b.Group || Math.Abs(a.Face-b.Face)>.001)continue;
+                double t=a.Face*Math.PI/180,c=Math.Cos(t),s=Math.Sin(t);
+                double x=(b.U-a.U)*c-(b.V-a.V)*s,z=(b.U-a.U)*s+(b.V-a.V)*c;
+                if(Math.Abs(x-a.Hx-b.Hx)>.001 || Math.Abs(z)>1.5)continue;
+                a.Ends&=~2; b.Ends&=~1;
+                var old=b.Group;
+                foreach(var part in homes.Where(h=>h.Group==old))part.Group=a.Group;
+            }
+            var fixedSites=Lots.Where(l=>l.Group==null).Select(l=>new Bound(l)).ToList();
+            var streets=new List<Bound>();
+            foreach(var way in Ways)
+            {
+                var a=Nodes[way.A]; var b=Nodes[way.B];
+                float x=b[0]-a[0],z=b[1]-a[1];
+                streets.Add(new Bound(new Lot{Id=way.A+"-"+way.B, U=(a[0]+b[0])/2,V=(a[1]+b[1])/2,
+                    Face=(float)(Math.Atan2(x,z)*180/Math.PI), Hx=way.W/2, Hz=(float)Math.Sqrt(x*x+z*z)/2},true){Road=true});
+            }
+            while(true)
+            {
+                foreach(var l in homes)l.Group.U=l.Group.V=0;
+                var obstacles=fixedSites.ToList();
+                var tests=new List<(Bound a,Bound b)>();
+                void Pair(Bound a, Bound b)
+                {
+                    if(a.Site.Group==b.Site.Group)return;
+                    double range=Math.Sqrt(a.X*a.X+a.Z*a.Z)+Math.Sqrt(b.X*b.X+b.Z*b.Z)+10;
+                    if(Math.Abs(a.U-b.U)<range && Math.Abs(a.V-b.V)<range && a.Contact(b,false)>-10)tests.Add((a,b));
+                }
+                foreach(var lot in homes)
+                {
+                    var shape=new Bound(lot);
+                    foreach(var other in obstacles)Pair(shape,other);
+                    obstacles.Add(shape);
+                    var ground=new Bound(lot,true);
+                    foreach(var street in streets)Pair(ground,street);
+                }
+                for(int pass=0;pass<600;pass++)
+                {
+                    double worst=0;
+                    foreach(var pair in tests) worst=Math.Max(worst,pair.a.Contact(pair.b,true));
+                    if(worst<.0002)break;
+                }
+                // A tight corner uses a flush gable on the side that meets the next range.
+                // Try the run again after removing only those overhangs.
+                bool changed=false;
+                foreach(var pair in tests)
+                {
+                    var a=pair.a.Site;var b=pair.b.Site;
+                    if(pair.a.Contact(pair.b,false)<=.001)continue;
+                    foreach(var l in homes.Where(l=>l.Group==a.Group || l.Group==b.Group))
+                    {
+                        if(l.Ends==0) continue;
+                        var o=l.Group==a.Group?b:a;
+                        double t=l.Face*Math.PI/180;
+                        int side=((o.U-l.U)*Math.Cos(t)-(o.V-l.V)*Math.Sin(t))<0?1:2;
+                        if((l.Ends&side)!=0){l.Ends&=~side;changed=true;}
+                    }
+                }
+                if(changed)continue;
+                foreach(var pair in tests)
+                    if(pair.a.Contact(pair.b,false)>.001)Problems.Add(pair.a.Site.Id+" / "+pair.b.Site.Id+" "+pair.a.Contact(pair.b,false).ToString("F3"));
+                break;
+            }
+            foreach(var l in homes)
+            {
+                if(Math.Abs(l.Group.U)>4.9 || Math.Abs(l.Group.V)>4.9)Problems.Add("move "+l.Id);
+                l.U+=(float)l.Group.U; l.V+=(float)l.Group.V;
+                var h=new Bound(l);
+                Mark((float)h.U,(float)h.V,l.Face,(float)h.X+.15f,(float)h.Z+.15f,2);
+                Mark(l.U+(float)h.S*(l.Hz+1.4f),l.V+(float)h.C*(l.Hz+1.4f),l.Face,l.Hx+.55f,1.3f,1);
+                if(l.Model=="PassageArch")Piece(l.Model,l.U,l.V,l.Face,1);
+            }
+        }
+        public sealed class Lot { public string Id, Model, Role, Label; public float U, V, Hx, Hz, Face; public int Ends = 3; internal Run Group; }
         public sealed class Way { public string A, B; public float W; public bool Row = true; }
         public static List<Lot> Lots; public static Dictionary<string, float[]> Nodes; public static List<Way> Ways; public static List<string> Walls;
         static readonly CultureInfo Plain = CultureInfo.InvariantCulture;
@@ -41,7 +226,11 @@ namespace Aldermere.Town.Editing
         public static string Write(string folder)
         {
             Lots = new List<Lot>(); Nodes = new Dictionary<string, float[]>(); Ways = new List<Way>(); Walls = new List<string>();
-            Quarter(folder); Streets(); Raster(); Landmarks(); Things(); Homes(); Ends(); Yards(); Wall();
+            Quarter(folder); Streets(); Raster(); Landmarks(); Things(); passages.Clear(); Homes();
+            // The vacant freight apron by the old gate. Reserve it after homes so the seeded rows keep their IDs.
+            Put("merchants", "MerchantsGuild", "office", "Merchants' guild", -57.5f, -94.6f, 272.12f, 11, 7.5f);
+            Mark(-67.9f, -94.2f, 272.12f, 11.4f, 3.25f, 4);
+            Separate(); Yards(); Wall();
             File.WriteAllLines(System.IO.Path.Combine(folder, "streets.csv"), new[] { "id,east,north" }.Concat(Nodes.Select(n => n.Key + "," + F(TownPlan.East(n.Value[0], n.Value[1])) + "," + F(TownPlan.North(n.Value[0], n.Value[1])))));
             File.WriteAllLines(System.IO.Path.Combine(folder, "links.csv"), new[] { "from,to,width" }.Concat(Ways.Select(w => w.A + "," + w.B + "," + F(w.W))));
             File.WriteAllLines(System.IO.Path.Combine(folder, "buildings.csv"), new[] { "id,model,role,label,east,north,turn,half_width,half_depth,ends" }.Concat(Lots.Select(l =>
@@ -164,7 +353,7 @@ namespace Aldermere.Town.Editing
             Problems.Clear(); const float N = 0, E = 90, S = 180, W = 270;
             Put("gate:south", "GateSouth", "gate", "South Gate", -285, -190, S, 12, 7); Put("gate:west", "GateWest", "gate", "West Gate", -560, 30, W, 8, 6.5f); Put("gate:north", "GateEast", "gate", "North Gate", -297, 258, N, 11, 6); Put("gate:bridge", "GuardPost", "gate", "Bridge watch", 38.5f, 28.5f, S, 3, 2.5f);
             // The castle and the noble courts.
-            Put("manor", "Castle", "manor", "Aldermere Castle", -462, 177, S, 46, 37);
+            Put("manor", "Castle", "manor", "Aldermere Castle", -460, 177, S, 48, 37);
             Put("noble:1", "NobleHouseA", "noble", "House Amsel", -520, 55, S, 14, 15); Put("noble:2", "NobleHouseB", "noble", "House Corvane", -486, 54, S, 14, 15); Put("noble:3", "NobleHouseC", "noble", "House Merrow", -452, 50, S, 14, 15); Put("noble:4", "NobleHouseA", "noble", "House Tarn", -419, 46, S, 14, 15);
             Put("noble:5", "NobleHouseB", "noble", "House Ashdown", -514, 105, N, 14, 15); Put("noble:6", "NobleHouseC", "noble", "House Lyle", -480, 107, N, 14, 15); Put("green:garden", "PublicGarden", "green", "Castle garden", -432, 108, N, 16, 13); Mark(-432, 108, 0, 17, 14, 2);
             // Round the market.
@@ -215,8 +404,9 @@ namespace Aldermere.Town.Editing
                             put = new Lot { Id = "house:" + n++, Model = "Row" + k + district, Role = "home", Label = "House", U = u, V = v, Face = face, Hx = hx, Hz = hz }; older = last; last = k;
                         }
                         if (put == null) { s += .5f; before = way = null; run = 0; continue; }
-                        if (way != null) { float off = w.W / 2 + .75f + 4.5f, m = s - 1.5f; Piece("PassageArch", a[0] + du * m + nu * off, a[1] + dv * m + nv * off, face, 1); Mark(a[0] + du * m + nu * off, a[1] + dv * m + nv * off, face, 1.4f, 5, 2); way = null; }
-                        Lots.Add(put); Mark(put.U, put.V, put.Face, put.Hx - .1f, put.Hz, 2); Mark(put.U - nu * (put.Hz + 1.4f), put.V - nv * (put.Hz + 1.4f), put.Face, put.Hx + .55f, 1.3f, 1); if (before != null) { before.Ends &= side > 0 ? ~1 : ~2; put.Ends &= side > 0 ? ~2 : ~1; } before = put; run++; s += put.Hx * 2;
+                        put.Group = before?.Group ?? way?.Group ?? new Run();
+                        if (way != null) { before=way; float off = w.W / 2 + .75f + 4.5f, m = s - 1.5f; passages.Add(new Lot { Id="arch:"+passages.Count, Model="PassageArch", Group=put.Group, U=a[0]+du*m+nu*off, V=a[1]+dv*m+nv*off, Face=face, Hx=1.5f, Hz=5 }); Mark(a[0] + du * m + nu * off, a[1] + dv * m + nv * off, face, 1.4f, 5, 2); way = null; }
+                        Lots.Add(put); Mark(put.U, put.V, put.Face, put.Hx - .1f, put.Hz, 2); Mark(put.U - nu * (put.Hz + 1.4f), put.V - nv * (put.Hz + 1.4f), put.Face, put.Hx + .55f, 1.3f, 1); if (before != null) { before.Ends &= side > 0 ? ~2 : ~1; put.Ends &= side > 0 ? ~1 : ~2; } before = put; run++; s += put.Hx * 2;
                     }
                 }
             }
@@ -238,7 +428,7 @@ namespace Aldermere.Town.Editing
             const float N = 0, E = 90, S = 180, W = 270; Put("green:cross", "Fountain", "green", "Market Cross", -57, 46, W, 8, 8); Put("green:temple", "Statue", "green", "Temple square", -180, 97, S, 1.5f, 1.5f); Put("green:guild", "Fountain", "green", "Guild square", -186, -78, N, 7, 7); Put("green:east", "Statue", "green", "East green", 80, 1, N, 8, 8); Put("green:west", "Statue", "green", "Castle place", -427, 137, S, 1.5f, 1.5f);
             Put("well:reserve", "WellHouse", "well", "Reserve well", -66, 62, W, 1.4f, 1.4f); Put("well:east", "WellHouse", "well", "East well", 110, -8, W, 1.4f, 1.4f); Put("well:west", "WellHouse", "well", "Craft well", -398, -65, N, 1.4f, 1.4f); Put("well:quarter", "WellHouse", "well", "Market well", -66.8f, -33.5f, E, 1.4f, 1.4f); Put("well:market", "WellHouse", "well", "Town hall well", -266, 57, W, 1.4f, 1.4f); Put("well:south", "WellHouse", "well", "South lanes well", -352, -112.5f, N, 1.4f, 1.4f); Put("well:north", "WellHouse", "well", "Temple well", -212, 108, S, 1.4f, 1.4f);
             int s = 0; void Stall(float u, float v, float f) => Put("stall:" + s, "Stall" + "ABCD"[s++ % 4], "stall", "Market stall", u, v, f, 1.9f, 1.3f);
-            Stall(-52, -25.5f, W); Stall(-52, -30, W); Stall(-51.8f, -9.5f, W); Stall(-46, 38, W); Stall(-46, 54, W); foreach (float u in new[] { -319f, -313, -269, -263 }) Stall(u, 28.5f, S); foreach (float u in new[] { -319f, -313, -269 }) Stall(u, 45, N); Stall(-199, -70, E); Stall(-199, -76, E); Stall(-172, -70, W); Stall(66, 10, S); Stall(74, 10, S);
+            Stall(-52, -24.5f, W); Stall(-52, -30, W); Stall(-51.8f, -9.5f, W); Stall(-46, 38, W); Stall(-46, 54, W); foreach (float u in new[] { -319f, -313, -269, -263 }) Stall(u, 28.5f, S); foreach (float u in new[] { -319f, -313, -269 }) Stall(u, 45, N); Stall(-199, -70, E); Stall(-199, -76, E); Stall(-172, -70, W); Stall(66, 10, S); Stall(74, 10, S);
             int b = 0; void Bench(float u, float v, float f) => Put("bench:" + b++, "StoneBench", "bench", "Bench", u, v, f, .9f, .3f);
             Bench(-64.5f, 40, W); Bench(-50, 47, E); Bench(-204, 96, E); Bench(-184, 92, N); Bench(-204, 112, E); Bench(-184, 113, S); Bench(-196, -84.2f, E); Bench(-176, -84.2f, W); Bench(-176, -66, W); Bench(-450, 126.5f, N); Bench(-430, 126.5f, N); Bench(-300, 54, S); Bench(-282, 54, S); Bench(76, 6.5f, S); Bench(96, 8, E); Bench(-34.5f, 60, E); Bench(-34.5f, 45, E); Bench(-35, 140, E);
         }
@@ -261,3 +451,4 @@ namespace Aldermere.Town.Editing
         static float Outward(float[] a, float[] b) => (float)(Math.Atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI) - 90;
     }
 }
+

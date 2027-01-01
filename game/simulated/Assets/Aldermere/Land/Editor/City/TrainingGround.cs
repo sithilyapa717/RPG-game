@@ -18,7 +18,8 @@ namespace Aldermere.Town.Editing.Models
             Fence(k, 0, -13.83f, 41.64f, 0, 13);
             foreach (int s in Both)
             {
-                Fence(k, s * 20.82f, 0, 27.66f, 90, 9);
+                if(s>0) Fence(k,20.82f,0,27.66f,90,9);
+                else ExamGate(p);
                 Fence(k, s * 12.19f, 13.83f, 17.26f, 0, 6);
                 Standard(k, s * 3.56f, 13.66f, Teal);
             }
@@ -72,6 +73,43 @@ namespace Aldermere.Town.Editing.Models
             }
         }
 
+        // The hall is 38 m west and 4.5 m forward. Cross behind the archers.
+        static void ExamGate(Place p)
+        {
+            var k=p.K;
+            Fence(k,-20.82f,-2.66f,22.34f,90,7);
+            Fence(k,-20.82f,12.61f,2.44f,90,1);
+            Deck(k,-14.26f,.087f,10.72f,13.3f,1.95f,Sand);
+            if(!Plain)foreach(int s in Both)
+                Deck(k,-12.74f,.11f,10.72f+.84f*s,10.03f,.11f,Teal);
+            Deck(k,-19.32f,.087f,9.36f,3.19f,.77f,Sand);
+            using(k.In(V(-20.69f,0,9.95f),-90))
+            {
+                if(Plain)
+                {
+                    foreach(int s in Both) DistantPost(k,1.44f*s,-1,3.89f,0,.44f,Timber);
+                    foreach(int s in Both)using(k.In(Vector3.zero,s>0?0:180))
+                    {
+                        Face(k,0,3.48f,.175f,3.61f,.28f,Wood);
+                        Face(k,0,3.75f,.205f,1.36f,1.54f,Teal);
+                        Dividers(k,0,3.74f,.205f,1);
+                    }
+                    return;
+                }
+                foreach(int s in Both)
+                {
+                    k.Wall(1.44f*s,1.41f,0,.42f,4.82f,.44f,Timber);
+                    k.Box(1.44f*s,.42f,0,.56f,.84f,.56f,StonePale);
+                    k.Box(1.44f*s,3.75f,0,.53f,.28f,.52f,Gold,null,.47f);
+                    k.Beam(V(1.44f*s,2.49f,0),V(.67f*s,3.39f,0),.21f,Oak);
+                }
+                k.Wall(0,3.48f,0,3.61f,.28f,.35f,Wood);
+                k.Box(0,3.75f,0,1.36f,1.54f,.41f,Teal);
+                k.Box(0,4.56f,0,1.55f,.16f,.5f,Brass);
+                foreach(int s in Both) k.Box(1.44f*s,2.37f,0,.46f,.12f,.47f,Gold);
+                foreach(int s in Both)using(k.In(Vector3.zero,s>0?0:180)) Dividers(k,0,3.74f,.205f,1);
+            }
+        }
         static void WornPaths(Kit k)
         {
             // Broken edges on the two approaches and where the paths meet behind the rings.
@@ -499,3 +537,4 @@ namespace Aldermere.Town.Editing.Models
         }
     }
 }
+

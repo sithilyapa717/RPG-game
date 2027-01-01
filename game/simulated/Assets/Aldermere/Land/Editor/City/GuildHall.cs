@@ -25,6 +25,7 @@ namespace Aldermere.Town.Editing.Models
                 if (Plain) return;
                 HallWork(p);
                 GuildFittings(p);
+                FieldOffice(p);
             }
         }
         static void HallWalls(Kit k)
@@ -36,7 +37,8 @@ namespace Aldermere.Town.Editing.Models
             using (k.In(V(0, 0, -10.4f), 180)) Entry(k, -7, .2f, 0, 3, 3.1f, Navy);
             foreach (int s in Both)
             {
-                if (s > 0) k.Wall(13.85f, 2.775f, -1.625f, .3f, 5.15f, 16.95f, StoneLight);
+                if (s > 0) using(k.In(V(13.85f,.2f,-1.625f),90))
+                    k.Side(16.95f,5.15f,.3f,StoneLight,new Gap(-7.075f,0,3.22f,2.32f));
                 else using (k.In(V(-13.85f, .2f, -1.625f), -90))
                     k.Side(16.95f, 5.15f, .3f, StoneLight, new Gap(-4.575f, 0, 3, 2.1f));
                 if (s < 0) k.Wall(-13.85f, 7.45f, 0, .3f, 4.2f, 20.2f, Plaster);
@@ -116,8 +118,8 @@ namespace Aldermere.Town.Editing.Models
             }
             using (k.In(V(14, 0, 0), 90))
             {
-                Course(-7, -.2f); Course(7.5f, 10.42f);
-                foreach (float a in new[] { -5.72f, -4.35f, -2.41f, -1.04f, 8.27f, 9.61f })
+                Course(-4.29f, -.2f); Course(7.5f, 10.42f);
+                foreach (float a in new[] { -2.41f, -1.04f, 8.27f, 9.61f })
                     Pane(k, a, 1.65f, 0, .93f, 2.36f, false);
             }
             using (k.In(V(17.46f, 0, -3.65f), 90))
@@ -134,11 +136,11 @@ namespace Aldermere.Town.Editing.Models
             }
         }
 
-        // Three parallel ridges. Each wing falls to the same valley as the main gable.
+        // The broad shoulders drain away from the hall. No valleys over the lodgings.
         static void GreatRoof(Kit k)
         {
             const float top = 18.35f, edge = 9.5f, span = 7.3f, run = 10.9f;
-            const float half = 3.62f, wing = edge + half * (top - edge) / span;
+            const float knee=4.85f, wing=top-(top-edge)*knee/span, outer=14.54f;
             void Slope(float x, float y, float foot, float back, float front, float low = edge)
             {
                 var a = V(x, y, back); var b = V(x, y, front);
@@ -151,45 +153,41 @@ namespace Aldermere.Town.Editing.Models
             }
             foreach (int e in Both)
             {
-                float ridge = e * (span + half);
-                Slope(0, top, e * span, -run, run);
-                Slope(ridge, wing, e * span, -run, run);
-                if (e < 0) Slope(ridge, wing, ridge - half, -run, run);
+                float ridge=e*knee;
+                Slope(0,top,ridge,-run,run,wing);
+                if(e<0)Slope(ridge,wing,-outer,-run,run);
                 else
                 {
-                    // Stop at the tower wall so the third flight has a clear head.
-                    Slope(ridge, wing, ridge + half, -run, -7.5f);
-                    Slope(ridge, wing, 14.12f, -7.5f, .2f, edge + (ridge + half - 14.12f) * (top - edge) / span);
-                    Slope(ridge, wing, ridge + half, .2f, run);
+                    Slope(ridge,wing,outer,-run,-7.5f);
+                    Slope(ridge,wing,14.12f,-7.5f,.2f,edge+(outer-14.12f)*(wing-edge)/(outer-knee));
+                    Slope(ridge,wing,outer,.2f,run);
                 }
-                k.Box(ridge, wing + .3f, 0, .4f, .4f, 22.49f, Timber);
+                k.Box(ridge,wing+.19f,0,.37f,.43f,22.11f,Tile);
                 k.Box(e * 13.85f, 9.89f, 0, .31f, 1.19f, 20.8f, Timber);
             }
             foreach (int s in Both)
             {
                 using (k.In(Vector3.zero, s == 1 ? 0 : 180))
                 {
-                    void Gable(float x, float width, float peak, float trim)
+                    // A single deep brow, two teal side standards and a central copper ridge.
+                    k.Box(0,(edge+wing)/2,10.25f,2*knee,wing-edge,.3f,Plaster);
+                    foreach(int e in Both)
                     {
-                        k.Tri(V(x - width, edge, 10.4f), V(x + width, edge, 10.4f), V(x, peak, 10.4f), Plaster);
-                        k.Tri(V(x + width, edge, 10.1f), V(x - width, edge, 10.1f), V(x, peak, 10.1f), Plaster);
-                        foreach (int e in Both)
-                        {
-                            var toe = V(x + e * width, edge, run);
-                            k.Beam(V(x, peak + .09f, run + .12f), toe + V(e * .12f, -.06f, .12f), trim, Tile, trim + .06f);
-                            k.Beam(V(x, peak - .34f, 10.72f), toe + V(0, -.36f, -.18f), .25f, Timber, .42f);
-                        }
+                        var a=V(e*knee,wing,10.4f);var b=V(e*outer,edge,10.4f);
+                        var c=V(e*knee,edge,10.4f);
+                        var v=V(0,0,.3f);
+                        if(e<0){ k.Tri(b,c,a,Plaster);k.Tri(a-v,c-v,b-v,Plaster); }
+                        else { k.Tri(c,b,a,Plaster);k.Tri(a-v,b-v,c-v,Plaster); }
+                        var peak=V(0,top+.15f,run);var mid=V(e*knee,wing+.15f,run);
+                        k.Beam(peak,mid,.47f,Tile);k.Beam(mid,V(e*outer,edge+.15f,run),.47f,Tile);
+                        k.Beam(a,b,.27f,Timber);
+                        k.Beam(V(0,top,10.42f),a,.29f,Timber);
+                        Batten(k,e*4,11.2f,10.4f,.46f,3.66f,.2f);
+                        Batten(k,e*7.12f,10.55f,10.4f,.32f,2.27f,.18f);
+                        if(s>0)Colours(k,e*7.12f);
                     }
-                    Gable(0, span, top, .51f);
-                    foreach (int e in Both)
-                    {
-                        float x = e * (span + half);
-                        Gable(x, half, wing, .42f);
-                        Batten(k, x, (edge + wing) / 2, 10.4f, .32f, wing - edge, .18f);
-                        foreach (int d in Both)
-                            Stripe(k, x, 9.57f, x + d * 1.84f, 11.6f, 10.44f, .22f, Timber);
-                        Batten(k, e * 4, 11.2f, 10.4f, .46f, 3.66f, .2f);
-                    }
+                    k.Tri(V(-knee,wing,10.4f),V(knee,wing,10.4f),V(0,top,10.4f),Plaster);
+                    k.Tri(V(knee,wing,10.1f),V(-knee,wing,10.1f),V(0,top,10.1f),Plaster);
                     Batten(k, 0, 13.75f, 10.4f, .54f, 8.74f, .18f);
                     if (s == 1) Crest(k);
                     else foreach (int e in Both)
@@ -467,7 +465,7 @@ namespace Aldermere.Town.Editing.Models
             Counter(p, 10.86f, -6.23f, 180, 3.83f, 1, 2);
             foreach (float z in new[] { .53f, 4.48f }) Round(p, -11, z);
             Round(p, -3.51f, .32f); Round(p, -3.51f, -4.24f);
-            foreach (float z in new[] { -1.18f, 2.89f })
+            foreach (float z in new[] { -1.18f })
             {
                 k.Wall(11, .94f, z, 1.4f, .15f, 2.1f, Plank);
                 foreach (int s in Both)

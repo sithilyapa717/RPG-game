@@ -24,7 +24,7 @@ namespace Aldermere.Town.Editing.Models
                     =>k.Wall((a+b)/2,U-.14f,(c+e)/2,b-a,.28f,e-c,Oak);
                 Slab(-10.23f,.7f,-8.23f,3.23f); Slab(2.98f,10.23f,-8.23f,3.23f);
                 Slab(.7f,2.98f,-8.23f,end); Slab(.7f,2.98f,start,3.23f);
-                Rail(x,start,w,U);
+                UpperStair();
                 for(int j=0;j<24;j++)
                 {
                     float y=F+(j+1)*h,z=start-j*d;
@@ -86,7 +86,7 @@ namespace Aldermere.Town.Editing.Models
                     k.Box(0,1.43f,0,4.9f,.11f,.23f,Dark);
                     for(int i=-2;i<=2;i++)Face(.94f*i,.86f,.03f,.81f,.74f,Oak);
                 }
-                k.Wall(0,9.08f,-2.5f,20.58f,.25f,11.56f,Dark);
+
                 foreach(int s in pair)
                 {
                     using(k.In(new V(3.5f*s,F,-2.5f),-90))
@@ -96,7 +96,7 @@ namespace Aldermere.Town.Editing.Models
                     foreach(float z in new[]{-7.35f,-4.16f,-1.01f,2.17f})
                     {
                         k.Box(s*6.91f,U-.39f,z,6.62f,.29f,.24f,Dark);
-                        if(s>0)k.Box(0,8.88f,z,20.45f,.37f,.29f,Wood);
+
                     }
                     using(k.In(new V(s*3.27f,0,2.07f),-s*90))Lamp(0,3.15f,0);
                 }
@@ -106,7 +106,7 @@ namespace Aldermere.Town.Editing.Models
                 Dining();
                 Salon();
                 Kitchen();
-                Gallery();
+                Apartments();
             }
             void Bench(float x,float y,float z,float angle,float width=2.46f)
             {
@@ -239,43 +239,6 @@ namespace Aldermere.Town.Editing.Models
                 k.Box(x,y+1,z,.15f,1.18f,.15f,Wood);
                 k.Ball(x,y+1.56f,z,1.12f,1.43f,1.09f,Green,6,3);
                 k.Solid(x,y+.74f,z,.81f,1.48f,.81f);
-            }
-            void Gallery()
-            {
-                if(B)
-                {
-                    for(int i=0;i<8;i++)for(int j=0;j<9;j++)
-                        Top(-8.75f+i,U+.026f,-6.25f+j,1,1,(i+j)%2==0?Plank:Kit.Light);
-                    k.Tube(-5.25f,U+.05f,-2.25f,2.41f,.03f,Dark,8);
-                    k.Tube(-5.25f,U+.08f,-2.25f,2.24f,.03f,Oak,8);
-                    for(int i=0;i<2;i++) Plant(9.38f,F,2.59f-i*4.16f);
-                    Pendant(-5.25f,7.86f,-2.25f,9.05f);
-                    for(int j=0;j<8;j++)using(k.In(new V(-5.25f,U+.121f,-2.25f),45*j))
-                        k.Tri(new V(-.39f,0,.38f),new V(0,0,2.13f),new V(.39f,0,.38f),Gold);
-                    foreach(int s in pair)Plant(s*1.43f,U,4.58f);
-                }
-                else Rug(-5.24f,-2.14f,8.24f,9.2f,U);
-                if(!C)Bench(-9.74f,U,-1.5f,90,4.58f);
-                Bench(-4.61f,U,-7.77f,0,4.53f);
-                Desk(6.89f,U,-4.97f,false);
-                if(C)
-                {
-                    Desk(-7.81f,U,5.74f,false);
-                    Bench(-7.81f,U,4.68f,0,1.16f);
-                }
-                Bench(6.89f,U,-6.06f,0,1.22f);
-                for(int i=0;i<3;i++)using(k.In(new V(C?-9.94f:9.94f,U,-4.21f+i*2.26f),C?90:-90))
-                {
-                    k.Wall(0,1.41f,0,2.19f,2.82f,.49f,Dark);
-                    for(int j=0;j<4;j++)
-                    {
-                        k.Box(0,.21f+j*.64f,.31f,2.18f,.12f,.29f,Oak);
-                        for(int t=-3;t<=3;t++)Face(t*.28f,.5f+j*.64f,.27f,.245f,.51f,(j+t)%3==0?Navy:t%2==0?Rust:Plum);
-                    }
-                }
-                foreach(int s in pair)
-                    using(k.In(new V(-3.44f,0,s==1?-8.04f:3.04f),s==1?0:180))
-                        Lamp(0,7.44f,0);
             }
         }
     }

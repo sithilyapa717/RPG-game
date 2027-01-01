@@ -9,15 +9,15 @@ namespace Aldermere.Town.Editing.Models
         static readonly int[] S = {-1,1};
         static Vector3 V(float x,float y,float z) => new Vector3(x,y,z);
         static Quaternion Q(float a=0,float b=0,float c=0) => Quaternion.Euler(a,b,c);
-        static void Face(Kit k,float x,float y,float z,float w,float h,int c)
+        internal static void Face(Kit k,float x,float y,float z,float w,float h,int c)
         {
             k.Quad(V(x-w/2,y-h/2,z),V(x+w/2,y-h/2,z),V(x+w/2,y+h/2,z),V(x-w/2,y+h/2,z),c);
         }
-        static void Mat(Kit k,float x,float y,float z,float w,float d,int c)
+        internal static void Mat(Kit k,float x,float y,float z,float w,float d,int c)
         {
             k.Quad(V(x-w/2,y,z-d/2),V(x-w/2,y,z+d/2),V(x+w/2,y,z+d/2),V(x+w/2,y,z-d/2),c);
         }
-        static void Stripe(Kit k,float x,float y,float u,float v,float z,float w,int c)
+        internal static void Stripe(Kit k,float x,float y,float u,float v,float z,float w,int c)
         {
             var a=V(x,y,z); var b=V(u,v,z); var t=V(y-v,u-x,0).normalized*w/2;
             k.Quad(a-t,b-t,b+t,a+t,c);
@@ -74,7 +74,7 @@ namespace Aldermere.Town.Editing.Models
             if(Plain)Face(k,x,y,z+.03f,w,h,c);
             else k.Box(x,y,z+.055f,w,h,.15f,c);
         }
-        static void Window(Kit k,float x,float sill,float z,float w,float h,int n=1,bool glow=true)
+        internal static void Window(Kit k,float x,float sill,float z,float w,float h,int n=1,bool glow=true)
         {
             float span=n*(w+.15f);
             if(!Plain)Face(k,x,sill+h/2,z+.025f,span+.03f,h+.15f,Timber);
@@ -193,7 +193,7 @@ namespace Aldermere.Town.Editing.Models
             foreach(int s in S)foreach(float v in new[]{.22f,h-.22f})
                 Face(k,x+s*w*.36f,y+v,z+.163f,w*.32f,.1f,Iron);
         }
-        static void Curtain(Place p,float x,float z,float turn=0)
+        internal static void Curtain(Place p,float x,float z,float turn=0)
         {
             var k=p.K;
             using(k.In(V(x,0,z),turn))
@@ -209,7 +209,7 @@ namespace Aldermere.Town.Editing.Models
                 k.Wall(0,2.39f,-.73f,1.98f,.18f,1.7f,Timber);
             }
         }
-        static void Lamp(Place p,float x,float z,float ceiling,float y=2.87f)
+        internal static void Lamp(Place p,float x,float z,float ceiling,float y=2.87f)
         {
             var k=p.K;p.Lamp(x,y,z);
             k.Box(x,(ceiling+y+.2f)/2,z,.055f,ceiling-y-.17f,.055f,Iron);

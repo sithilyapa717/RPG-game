@@ -6,7 +6,7 @@ namespace Aldermere.Town.Editing.Models
     public static partial class GuildSquare
     {
         // The badge repeats at both ends of the exam walk.
-        static void Dividers(Kit k,float x,float y,float z,float scale)
+        internal static void Dividers(Kit k,float x,float y,float z,float scale)
         {
             using(k.In(V(x,y,z),0,scale))
             {

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup><StartupObject>Program</StartupObject><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><AllowUnsafeBlocks>true</AllowUnsafeBlocks><NoWarn>SYSLIB0050;CS0660;CS0661;CS0649;CS0108;CS0109;CS0414;CS0169</NoWarn><NuGetAudit>false</NuGetAudit><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
 <Game Condition="'$(Game)'==''">../../../../game/simulated</Game><L>$(Game)/Assets/Aldermere/Land</L></PropertyGroup>
-<ItemGroup><Compile Include="../sleep/core/*.cs;Program.cs;Yard.cs;../castle2/core/Main.cs;$(Game)/Assets/Aldermere/Town/Rules/*.cs;$(L)/TownKit.cs;$(L)/Fires.cs;$(L)/Boards.cs;$(L)/Yardwork.cs;$(L)/Fronts.cs;$(L)/HouseMaker.cs;$(L)/PersonRig.cs;$(L)/Editor/Place.cs;$(L)/Editor/*Models.cs;$(L)/Editor/City/*.cs" /></ItemGroup>
+<ItemGroup><Compile Include="../sleep/core/*.cs;Program.cs;Yard.cs;Main.cs;$(Game)/Assets/Aldermere/Town/Rules/*.cs;$(L)/TownKit.cs;$(L)/Fires.cs;$(L)/Boards.cs;$(L)/Yardwork.cs;$(L)/Fronts.cs;$(L)/HouseMaker.cs;$(L)/PersonRig.cs;$(L)/Editor/Place.cs;$(L)/Editor/*Models.cs;$(L)/Editor/City/*.cs" /></ItemGroup>
 </Project>

@@ -5,7 +5,7 @@ namespace Aldermere.Town.Editing.Models
     public static partial class TempleHill
     {
         // Head toward local +z. Bed height includes the mattress.
-        static void Bed(Kit k,float y,bool ward)
+        internal static void Bed(Kit k,float y,bool ward)
         {
             k.Wall(0,y+.16f,0,1.18f,.32f,2.16f,Oak);
             k.Box(0,y+.39f,0,1.16f,.14f,2.14f,White);

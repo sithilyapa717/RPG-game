@@ -73,13 +73,21 @@ namespace Aldermere.Land
         }
 
         // ---------- what somebody works at in front of the own door ----------
-        static readonly Mesh[] stands = new Mesh[4]; GameObject stand; int standing;
-        /// 0 nothing, 1 a little bench with a vice, 2 a spinning wheel, 3 a tub with the washing, 4 a vat of dye. It is carried out together with the work and taken in again.
+        static readonly Mesh[] stands = new Mesh[5]; GameObject stand; int standing;
+        /// 0 nothing, 1 a little bench with a vice, 2 a spinning wheel, 3 a tub with the washing, 4 a vat of dye, 5 a straw bed rolled out for the night. It is carried out together with the work and taken in again.
         public void WorkAt(int kind)
         {
             if (kind == standing) return; standing = kind; if (kind == 0) { if (stand != null) stand.SetActive(false); return; }
             var art = EstateArt.Get; if (art == null || art.paint == null) return; if (stand == null) { stand = new GameObject("Work at the door", typeof(MeshFilter), typeof(MeshRenderer)); stand.transform.SetParent(transform, false); stand.GetComponent<MeshRenderer>().sharedMaterial = art.paint; }
-            if (stands[kind - 1] == null) stands[kind - 1] = kind == 1 ? Trestle() : kind == 2 ? Wheel() : Tub(kind == 4); stand.GetComponent<MeshFilter>().sharedMesh = stands[kind - 1]; stand.transform.localPosition = new Vector3(0, 0, kind == 1 ? .56f : kind == 2 ? .6f : .58f); stand.SetActive(true);
+            if (stands[kind - 1] == null) stands[kind - 1] = kind == 1 ? Trestle() : kind == 2 ? Wheel() : kind == 5 ? Pallet() : Tub(kind == 4); stand.GetComponent<MeshFilter>().sharedMesh = stands[kind - 1]; float size = Mathf.Max(.3f, transform.localScale.y); stand.transform.localScale = Vector3.one * (kind == 5 ? 1 / size : 1); stand.transform.localPosition = kind == 5 ? new Vector3(0, Roll / size, 0) : new Vector3(0, 0, kind == 1 ? .56f : kind == 2 ? .6f : .58f); stand.SetActive(true);
+        }
+        /// How far a body is let down when it lies on a bedroll on the floor and not in a bed.
+        public const float Roll = .37f;
+        /// Places for up to four bedrolls in a house of the twelve, in metres from its middle.
+        public static Vector3 BedrollAt(int n, bool north) => new Vector3(new[] { -2.55f, -1.65f, 2.55f, 1.65f }[n % 4], 0, north ? -1.8f : 1.8f);
+        public static Mesh Pallet()
+        {
+            var k = new Kit(); k.Box(0, .08f, 0, .8f, .14f, 1.8f, Kit.Straw); k.Box(0, .17f, -.2f, .82f, .05f, 1.3f, Kit.Rust); k.Box(0, .2f, .65f, .5f, .1f, .32f, Kit.White); return k.Bake("Bedroll");
         }
         static Mesh Tub(bool dye)
         {
@@ -219,7 +227,12 @@ namespace Aldermere.Land
         }
         void Apply(bool lying, float size)
         {
-            float N(J j) => now[(int)j]; root.localPosition = lying ? new Vector3(0, .66f / size, -.85f) : new Vector3(0, N(J.Drop), 0); root.localRotation = lying ? Quaternion.Euler(-90, 0, 0) : Quaternion.identity;
+            float N(J j) => now[(int)j]; if (lying)
+            {
+                // On the back, the top of the head towards this body's own front, which is where the pillow is for everybody the town turns round in bed. Whoever is short lies on the same pillow and the same mattress.
+                root.localPosition = new Vector3(0, .57f / size + .12f, .84f / size - 1.76f); root.localRotation = Quaternion.Euler(-90, 180, 0);
+            }
+            else { root.localPosition = new Vector3(0, N(J.Drop), 0); root.localRotation = Quaternion.identity; }
             if (body != null) body.localRotation = Quaternion.Euler(N(J.Lean), N(J.Twist), N(J.Side)); if (head != null) head.localRotation = Quaternion.Euler(N(J.Nod) - N(J.Lean) * .6f, N(J.Turn), N(J.Tilt));
             armL.localRotation = Quaternion.Euler(N(J.ArmL), 0, -N(J.OutL)); armR.localRotation = Quaternion.Euler(N(J.ArmR), 0, N(J.OutR));
             if (foreL != null) { foreL.localRotation = Quaternion.Euler(0, N(J.InL), 0) * Quaternion.Euler(N(J.ElbowL), 0, 0); foreR.localRotation = Quaternion.Euler(0, N(J.InR), 0) * Quaternion.Euler(N(J.ElbowR), 0, 0); }

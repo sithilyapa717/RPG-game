@@ -49,14 +49,20 @@ namespace Aldermere.Town
         public float Aisle=>Columns==4?0:.56f;
         public float BedX(int n)
         {
-            if(n>=Beds) return n==Beds?Aisle:n==Beds+1?-Side*(Hx-1.55f):0;
+            if(n==Beds) return Aisle;
+            if(n>Beds) return -Side*(Hx-1.55f-(Deep?Spare(n)%2*.9f:Spare(n)*.85f));
             int column=n%Columns;
             float x=column<2?Hx-.73f:Hx-1.82f;
             return column%2==0?-x:x;
         }
         public float BedZ => -Hz+1.2f;
-        public float BedAt(int n)=>n<=Beds?BedZ:HearthZ-.05f;       // more people than beds: a pallet in the aisle, then one by the hearth
-        public float BedY(int n) => n>=Beds?.16f:.46f+n/Columns*1.12f;
+        // More people than beds: a pallet in the aisle, then by the hearth: two and two in a deep house, three side by side in a smaller one.
+        public int Places=>Beds+(Deep?5:4);
+        int Spare(int n)=>Math.Min(Places-1,n)-Beds-1;
+        public float BedAt(int n)=>n<=Beds?BedZ:HearthZ-.05f+(Deep && Spare(n)>1?1.9f:0);
+        public float BedY(int n) => n>=Beds?.09f:.46f+n/Columns*1.12f;
+        /// The floor this person sleeps on. The pallets by the hearth are where the hearth is, not under the roof.
+        public int BedFloor(int n)=>n>Beds?Floor:Top;
         public string Address => House.Id+" / floor "+(Floor+1);
 
         // Everything with a hard edge: name, middle and half size.
@@ -198,7 +204,7 @@ namespace Aldermere.Town
             void Add(FlatPlan.Seat seat,bool sleep,float since)
             {
                 float x=0,z=-.15f; int floor=0; var before=legs.Count>0?legs[legs.Count-1]:null; if(before!=null) { x=before.To.X; z=before.To.Z; floor=before.To.Floor; if(before.Sleep && z<f.Partition) z=f.Partition-.17f; }
-                else if(arrive<=0 && !sleep) { x=f.BedX(n); z=f.BedAt(n)<f.Partition?f.Partition-.17f:f.BedAt(n); floor=n>f.Beds?f.Floor:f.Top; } // the day before ended in bed
+                else if(arrive<=0 && !sleep) { x=f.BedX(n); z=f.BedAt(n)<f.Partition?f.Partition-.17f:f.BedAt(n); floor=f.BedFloor(n); } // the day before ended in bed
                 var way=before==null && arrive<=0 && sleep?new List<float[]>{new[]{seat.X,FlatPlan.Level(seat.Floor),seat.Z}}:f.Way(x,z,floor,seat.X,seat.Z,seat.Floor); if(sleep && way.Count>1 && seat.Z<f.Partition) way.RemoveAt(way.Count-1); // the last step is into bed
                 float begin=before==null?since:Math.Max(since,before.End); legs.Add(new Leg{Begin=begin,End=begin+FlatPlan.Long(way)/Pace,Speed=Pace,Way=way,To=seat,Sleep=sleep});
             }
@@ -224,7 +230,7 @@ namespace Aldermere.Town
             if(plain && (stop.Doing!="at home" || ill || minute<rise || minute>=bed || c.Age<1 || c.Age<3 && minute>390 && minute<480))
             {
                 sleep=true;
-                return new FlatPlan.Seat{X=f.BedX(n),Z=f.BedAt(n),Floor=n>f.Beds?f.Floor:f.Top,FaceZ=1,Act=Act.Rest,Doing=ill?"ill in bed":"asleep"};
+                return new FlatPlan.Seat{X=f.BedX(n),Z=f.BedAt(n),Floor=f.BedFloor(n),FaceZ=1,Act=Act.Rest,Doing=ill?"ill in bed":"asleep"};
             }
             if(stop.Act==Act.Hang) return new FlatPlan.Seat{X=0,Z=f.House.Hz-.62f,FaceZ=1,Floor=f.Top,Act=Act.Hang,Doing=stop.Doing};
             if(stop.Act==Act.Sit)

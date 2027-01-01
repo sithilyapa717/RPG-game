@@ -429,9 +429,14 @@ namespace Aldermere.Land
             var c = f.Child; bool lost = !Rules.Places.TryGetValue("home:" + c.Home, out var home); f.Hidden = lost || Slip(f, c.Died != 0 || c.Campus != ""); if (Active(f, !f.Hidden)) return; int i = young.IndexOf(f); home = Rules.Places["home:" + c.Home];
             var escort = c.Minder == null ? null : main.Find(x => x.Id == c.Minder); var around = Quaternion.Euler(0, i * 137, 0) * Vector3.forward; Vector3 target, look; bool out_ = c.Activity == "Playing" || c.Activity == "Free time" || c.Activity == "Seeking help";
             if (escort != null && !escort.Hidden && !c.Activity.StartsWith("Sleep")) { target = escort.At + Side(f, escort.At, around * .9f); look = escort.At; }
-            else if (out_) { target = InQuarter(home.X, home.Z + (home.Z > 0 ? -5.4f : 5.4f)) + around * 1.5f; look = target + around; } else { target = InQuarter(home.X, home.Z) + quarter.TransformVector(new Vector3((i % 3 - 1) * 1.3f, 0, i % 2 * 1.2f - .6f)); look = InQuarter(home.X, home.Z); if (!c.Activity.StartsWith("Sleep")) target = Nook((c.Id, c.Home), target, look); }
-            Walk(f, target, look, pace, out bool there, out float moved); bool asleep = there && c.Activity == "Sleeping"; f.Rig.Take(there && c.Activity == "Chores" ? Hold.Broom : there && c.Activity == "Studying" ? Hold.Book : Hold.Nothing);
-            Draw(f, c.Activity == "Playing" ? Act.Play : c.Activity == "Studying" || c.Activity.StartsWith("Learning") ? Act.Study : c.Activity == "Chores" ? Act.Sweep : Act.Idle, moved, false, asleep);
+            else if (out_) { target = InQuarter(home.X, home.Z + (home.Z > 0 ? -5.4f : 5.4f)) + around * 1.5f; look = target + around; } else { target = InQuarter(home.X, home.Z) + quarter.TransformVector(new Vector3((i % 3 - 1) * 1.3f, 0, i % 2 * 1.2f - .6f)); look = InQuarter(home.X, home.Z); if (!c.Activity.StartsWith("Sleep")) target = Nook((c.Id, c.Home), target, look); else target = InQuarter(home.X, home.Z) + quarter.TransformVector(Bedroll(c, home.Z > 0)); }
+            Walk(f, target, look, pace, out bool there, out float moved); bool asleep = there && c.Activity == "Sleeping" && moved < .004f; f.Lying = asleep; f.Rig.WorkAt(asleep ? 5 : 0); f.Rig.Take(there && c.Activity == "Chores" ? Hold.Broom : there && c.Activity == "Studying" ? Hold.Book : Hold.Nothing);
+            Draw(f, c.Activity == "Playing" ? Act.Play : c.Activity == "Studying" || c.Activity.StartsWith("Learning") ? Act.Study : c.Activity == "Chores" ? Act.Sweep : Act.Idle, moved, asleep, false); if (asleep) f.T.position = f.At + Vector3.down * PersonRig.Roll;
+        }
+        /// Where a child of the twelve unrolls its bed at night: along the side walls in the half of the room without the big beds, clear of the door and the chair.
+        Vector3 Bedroll(Child c, bool north)
+        {
+            int n = 0; foreach (var o in Rules.Children) { if (o == c) break; if (o.Home == c.Home && o.Died == 0) n++; } return PersonRig.BedrollAt(n, north);
         }
 
         readonly Dictionary<(string Child, string Home), Vector3> nooks = new Dictionary<(string Child, string Home), Vector3>(); static readonly Collider[] touching = new Collider[16];

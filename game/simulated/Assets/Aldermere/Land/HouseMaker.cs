@@ -113,14 +113,14 @@ namespace Aldermere.Land
             using(k.In(new Vector3(0,FlatPlan.Base+h*floor,0)))
             {
                 using(k.In(new Vector3(0,0,p))) k.Side(2*x-.4f,h-FlatPlan.Slab,.11f,Kit.Oak,new Kit.Gap(0,0,2.1f,1.3f)); foreach(int e in new[]{-1,1}) k.Box(e*.69f,1.05f,p,.1f,2.1f,.16f,Kit.Timber); k.Box(0,2.15f,p,1.5f,.12f,.16f,Kit.Timber);
-                if(beds) for(int i=0;i<people.Count;i++)
+                for(int i=0;i<Mathf.Min(people.Count,f.Places);i++) if(floor==f.BedFloor(i))
                 {
                     float bx=f.BedX(i),y=f.BedY(i),bz=f.BedAt(i); bool small=people[i].Age<3; if(i>=f.Beds) { k.Box(bx,.08f,bz,.8f,.14f,1.8f,Kit.Straw); k.Box(bx,.17f,bz+.2f,.82f,.05f,1.3f,cloth); k.Box(bx,.2f,bz-.65f,.5f,.1f,.32f,Kit.White); continue; }
                     k.Wall(bx,y-.14f,bz,.94f,.18f,1.88f,Kit.Oak); k.Box(bx,y,bz,.9f,.12f,1.84f,Kit.Cream); k.Box(bx,y+.07f,bz+.23f,.91f,.08f,1.28f,small?Kit.White:cloth); k.Box(bx,y+.12f,bz-.65f,.62f,.14f,.34f,Kit.White); k.Box(bx,y+.16f,bz-.93f,.94f,.5f,.05f,Kit.Wood);
                     if(small) foreach(int e in new[]{-1,1}) k.Box(bx+e*.45f,y+.2f,bz,.04f,.3f,1.84f,Kit.Light);
                     foreach(int a in new[]{-1,1}) foreach(int b in new[]{-1,1}) k.Box(bx+a*.43f,y/2,bz+b*.88f,.07f,y,.07f,Kit.Timber); if(i>=f.Columns) for(int r=0;r<3;r++) k.Box(bx,.5f+r*.36f,bz+.95f,.5f,.04f,.05f,Kit.Wood); // a short ladder to the upper bunk
                 }
-                else { for(int i=0;i<3;i++) k.Barrel(-(x-.62f)+i*.72f,0,-z+.62f,.3f,.85f); for(int i=0;i<4;i++) k.Sack(x-.6f-i%2*.6f,0,-z+.6f+i/2*.6f,i%2==0?Kit.Sand:Kit.Straw); k.Box(x*.45f,1.5f,-z+.42f,x*.8f,.06f,.36f,Kit.Plank); for(int i=0;i<4;i++) k.Tube(x*.45f-x*.3f+i*x*.2f,1.66f,-z+.42f,.1f,.24f,i%2==0?Kit.Clay:Kit.Sand); }
+                if(!beds) { for(int i=0;i<3;i++) k.Barrel(-(x-.62f)+i*.72f,0,-z+.62f,.3f,.85f); for(int i=0;i<4;i++) k.Sack(x-.6f-i%2*.6f,0,-z+.6f+i/2*.6f,i%2==0?Kit.Sand:Kit.Straw); k.Box(x*.45f,1.5f,-z+.42f,x*.8f,.06f,.36f,Kit.Plank); for(int i=0;i<4;i++) k.Tube(x*.45f-x*.3f+i*x*.2f,1.66f,-z+.42f,.1f,.24f,i%2==0?Kit.Clay:Kit.Sand); }
                 if(living) Kitchen(k,f,cloth); else Upstairs(k,f,cloth);
                 k.Box(0,.03f,f.Landing+1.05f,1.5f,.02f,1.9f,cloth); k.Box(0,.042f,f.Landing+1.05f,1.34f,.015f,1.74f,Kit.Sand);
                 k.Beam(new Vector3(0,h-.2f,f.Landing+1),new Vector3(0,2.25f,f.Landing+1),.035f,Kit.Iron); k.Tube(0,2.2f,f.Landing+1,.2f,.07f,Kit.Brass); k.Glow=true; k.Tube(0,2.1f,f.Landing+1,.14f,.16f,Kit.Lit); k.Glow=false;

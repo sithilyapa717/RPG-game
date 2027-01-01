@@ -62,7 +62,7 @@ namespace Aldermere.Town
         public bool Scaffold=>Task=="Repair" || Task=="Extend";
     }
 
-    public sealed class BuildersYard { public int Timber,Stone,Sold; }
+    public sealed class BuildersYard { public int Timber,Stone,Sold,Logs,Split; } // Logs and split billets are for the hearths, timber is for building
 
     public sealed partial class Region
     {

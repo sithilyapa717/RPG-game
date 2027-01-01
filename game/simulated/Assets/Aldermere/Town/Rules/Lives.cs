@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace Aldermere.Town
 {
     /// What a part of somebody's day is for. The deed itself is done when that part of the day is really lived.
-    public enum Aim { None, Errand, Work, Build, Study, Company, Meal, Heal, Hang, TakeIn, Mend, Dress, Toll }
+    public enum Aim { None, Errand, Work, Build, Study, Company, Meal, Heal, Hang, TakeIn, Mend, Dress, Toll, Fetch, Chop, Stack, Bundle, Sticks }
 
     public sealed partial class Citizen
     {
@@ -44,7 +44,7 @@ namespace Aldermere.Town
                 bool small=false; int adults=0; Citizen only=null; foreach(var c in home) { if(c.Death!=0) continue; if(c.Age<4) small=true; else if(Available(c)) { adults++; only=c; } }
                 if(!small) continue; if(adults==1) { if(only.Age>=18) only.DawnCare=true; } else if(adults==0) foreach(var c in home) if(c.Death==0 && c.Age>=18) c.DawnCare=true;
             }
-            DawnChores();
+            DawnChores(); DawnHearths();
         }
         internal void Breakfast(Citizen c)
         {
@@ -200,6 +200,7 @@ namespace Aldermere.Town
         public void Finish() { Prepared(true); Until(1440,true); region.Dusk(); }
         public void Dawn() { region.Daybreak(); foreach(var c in all) c.Town.Refresh(); Begin(); }
 
+        static bool Broom(Routine.Stop s)=>s.Act==Act.Sweep && s.Spot.Site!=null && !s.Spot.Indoors && s.Doing!=null && s.Doing.StartsWith("sweeping",StringComparison.Ordinal);
         static string Key(Routine.Stop s)=>s.Spot.Site==null?null:s.Spot.Site.Id;
         static void Attend(Community c,Moment m)
         {
@@ -233,14 +234,21 @@ namespace Aldermere.Town
             if(m.Kind==3) { Chat(here,who,stop,m.At); return; }
             if(m.Kind==1)
             {
+                if(stop.Aim==Aim.Chop) region.DropLog(who); else if(Broom(stop)) region.Sweep(c.Town.Plan.Area,stop.Spot.Site.Id,stop.From,Math.Min(1440,stop.To));
                 if(stop.Aim==Aim.Meal) region.Supper(who); if(stop.Spot.Site==null || who.Age<8) return; if(Public(stop.Spot.Site.Role)) who.Heard=region.Days;
                 if(here==null || here.Count==0) return; var met=Other(here,who,1200+m.Stop,x=>x.Age>=8); if(met!=null) region.Meet(who,met);
                 if(stop.Spot.Indoors || who.Prowled==region.Days || !region.Tempted(who)) return; var victim=Other(here,who,23,x=>x.Age>=18 && x.Coins>0); if(victim==null) return;
                 who.Prowled=region.Days; region.Prowl(who,victim,Other(here,who,25,x=>x!=victim && x.Age>=16)); return;
             }
             int minutes=(int)(Math.Min(1440,stop.To)-stop.From);
+            if(stop.Act==Act.Chop && stop.Aim!=Aim.Chop) region.SplitWood(who,minutes);
             switch(stop.Aim)
             {
+                case Aim.Fetch: region.FetchWood(who,false); break;
+                case Aim.Bundle: region.FetchWood(who,true); break;
+                case Aim.Chop: region.ChopWood(who); break;
+                case Aim.Stack: region.StackWood(who); break;
+                case Aim.Sticks: region.BringSticks(who); break;
                 case Aim.Errand: region.DoErrand(who); break;
                 case Aim.Work: region.Toiled(who,minutes,stop.Spot.Site?.Role=="field"); break;
                 case Aim.Build: if(region.Residents[who.Id].WorkSite!=null) who.SiteTime+=minutes; break;

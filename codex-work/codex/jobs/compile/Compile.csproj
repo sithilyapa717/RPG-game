@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Library</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><AllowUnsafeBlocks>true</AllowUnsafeBlocks><NoWarn>SYSLIB0050;CS0660;CS0661;CS0649;CS0108;CS0109;CS0414;CS0169;CS0067;CS0612;CS0618;CS8632</NoWarn><NuGetAudit>false</NuGetAudit><EnableDefaultCompileItems>false</EnableDefaultCompileItems><DefineConstants>$(DefineConstants);ENABLE_INPUT_SYSTEM;UNITY_6000_0_OR_NEWER</DefineConstants>
+<Game Condition="'$(Game)'==''">../../../../game/simulated</Game></PropertyGroup>
+<ItemGroup><Compile Include="stub/*.cs;$(Game)/Assets/Aldermere/**/*.cs" Exclude="$(Game)/Assets/Aldermere/**/Editor/**/*.cs" /></ItemGroup>
+</Project>

@@ -45,6 +45,19 @@ namespace Aldermere.Town
             foreach(var s in plan.Sites.Values)
                 if(standing!=null && (s.Role=="home" || s.Role=="lot") ? standing(s) : Shell(s)) Map.Box(s.E,s.N,s.Turn,s.Hx,s.Hz);
             Map.Widen();
+            // Firewood stands at the front wall of every home, at the end where there is room to work, and everybody walks round it.
+            foreach(var s in plan.Sites.Values)
+            {
+                if(s.Role!="home" || s.Model==null || !House.Sizes.ContainsKey(House.Kind(s.Model)) || standing!=null && !standing(s)) continue; int first=Frontage.Best(s); s.WoodSide=Roomy(s,first)?first:Roomy(s,-first)?-first:0;
+                if(s.WoodSide!=0) { var p=s.At((Frontage.Wood(s)+Frontage.Block(s))/2,s.Hz+.36f); Map.Box(p.E,p.N,s.Turn,.9f,.24f); }
+            }
+            Map.Widen();
+        }
+        bool Roomy(TownPlan.Site s,int side)
+        {
+            s.WoodSide=side; if(Math.Abs(Frontage.Wood(s)-s.DoorX)<1.35f || Math.Abs(Frontage.Block(s)-s.DoorX)<.95f) return false;
+            foreach(float x in new[]{Frontage.Wood(s),Frontage.Block(s)}) foreach(float z in new[]{.75f,1.12f,1.5f}) { var p=s.At(x,s.Hz+z); if(!Map.Clear(p.E,p.N)) return false; }
+            return true;
         }
         /// The way in and out of a building: its own floor and the doorstep in front of the door.
         public static bool Doorway(TownPlan.Site s,float e,float n,bool room)

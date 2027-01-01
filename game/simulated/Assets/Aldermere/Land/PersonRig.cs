@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Aldermere.Land
 {
-    public enum Hold { Nothing, Crate, Hammer, Broom, Spear, Bucket, Shield, Sack, Basket, Timber, Ore, Sheaf, Cloth, Bread, Tools, Parcel, Letters, Charcoal, Staff, Book, Garment, Ladle }
+    public enum Hold { Nothing, Crate, Hammer, Broom, Spear, Bucket, Shield, Sack, Basket, Timber, Ore, Sheaf, Cloth, Bread, Tools, Parcel, Letters, Charcoal, Staff, Book, Garment, Ladle, Axe, Log, Firewood }
 
     /// <summary>
     /// A placeholder body with a neck, elbows, a waist and knees. It walks, works, sits, sleeps, talks with its hands and looks at whoever it listens to.
@@ -58,7 +58,7 @@ namespace Aldermere.Land
         }
 
         // Small things that are made when somebody first needs them: an open book, a wet shirt, a ladle.
-        static readonly Mesh[] smalls = new Mesh[3]; GameObject small;
+        static readonly Mesh[] smalls = new Mesh[6]; GameObject small;
         void InHand(int kind)
         {
             var art = EstateArt.Get; if (art == null || art.paint == null || foreR == null) return; if (small == null) { small = new GameObject("In hand", typeof(MeshFilter), typeof(MeshRenderer)); small.GetComponent<MeshRenderer>().sharedMaterial = art.paint; }
@@ -66,20 +66,23 @@ namespace Aldermere.Land
             {
                 var k = new Kit(); if (kind == 0) foreach (int s in new[] { -1, 1 }) { var q = Quaternion.Euler(0, 0, s * 14); k.Box(s * .085f, .012f, 0, .17f, .014f, .24f, Kit.Brick, q); k.Box(s * .08f, .028f, 0, .15f, .02f, .215f, Kit.White, q); for (int i = 0; i < 4; i++) k.Box(s * .08f, .041f, .07f - i * .045f, .11f, .004f, .012f, Kit.Dark, q); }
                 else if (kind == 1) { k.Box(0, -.3f, 0, .46f, .56f, .05f, Kit.Cream); foreach (int s in new[] { -1, 1 }) k.Box(s * .3f, -.14f, 0, .22f, .16f, .045f, Kit.Cream, Quaternion.Euler(0, 0, s * -28)); }
+                else if (kind == 3) Yardwork.AxeShape(k, Vector3.zero, Quaternion.identity); else if (kind == 4) Yardwork.Round(k, Vector3.zero, 0);
+                else if (kind == 5) Yardwork.Bundle(k);
                 else { k.Box(0, -.12f, 0, .03f, .5f, .03f, Kit.Plank); k.Ball(0, -.38f, .02f, .11f, .07f, .11f, Kit.Oak, 7, 4); } smalls[kind] = k.Bake("In hand " + kind);
             }
-            small.GetComponent<MeshFilter>().sharedMesh = smalls[kind]; var t = small.transform; if (kind == 2) { t.SetParent(foreR, false); t.localPosition = new Vector3(.02f, -.27f, .06f); t.localRotation = Quaternion.Euler(60, 0, 0); }
+            small.GetComponent<MeshFilter>().sharedMesh = smalls[kind]; var t = small.transform; if (kind == 3) { t.SetParent(foreR, false); t.localPosition = new Vector3(0, -.27f, .05f); t.localRotation = Quaternion.Euler(52, 0, 0); } else if (kind > 3) { t.SetParent(body, false); t.localPosition = new Vector3(0, .25f, .4f); t.localRotation = Quaternion.identity; }
+            else if (kind == 2) { t.SetParent(foreR, false); t.localPosition = new Vector3(.02f, -.27f, .06f); t.localRotation = Quaternion.Euler(60, 0, 0); }
             else { t.SetParent(body, false); t.localPosition = kind == 0 ? new Vector3(0, .2f, .37f) : new Vector3(0, .62f, .46f); t.localRotation = kind == 0 ? Quaternion.Euler(-32, 0, 0) : Quaternion.identity; } small.SetActive(true);
         }
 
         // ---------- what somebody works at in front of the own door ----------
-        static readonly Mesh[] stands = new Mesh[5]; GameObject stand; int standing;
+        static readonly Mesh[] stands = new Mesh[6]; GameObject stand; int standing;
         /// 0 nothing, 1 a little bench with a vice, 2 a spinning wheel, 3 a tub with the washing, 4 a vat of dye, 5 a straw bed rolled out for the night. It is carried out together with the work and taken in again.
         public void WorkAt(int kind)
         {
             if (kind == standing) return; standing = kind; if (kind == 0) { if (stand != null) stand.SetActive(false); return; }
             var art = EstateArt.Get; if (art == null || art.paint == null) return; if (stand == null) { stand = new GameObject("Work at the door", typeof(MeshFilter), typeof(MeshRenderer)); stand.transform.SetParent(transform, false); stand.GetComponent<MeshRenderer>().sharedMaterial = art.paint; }
-            if (stands[kind - 1] == null) stands[kind - 1] = kind == 1 ? Trestle() : kind == 2 ? Wheel() : kind == 5 ? Pallet() : Tub(kind == 4); stand.GetComponent<MeshFilter>().sharedMesh = stands[kind - 1]; float size = Mathf.Max(.3f, transform.localScale.y); stand.transform.localScale = Vector3.one * (kind == 5 ? 1 / size : 1); stand.transform.localPosition = kind == 5 ? new Vector3(0, Roll / size, 0) : new Vector3(0, 0, kind == 1 ? .56f : kind == 2 ? .6f : .58f); stand.SetActive(true);
+            if (stands[kind - 1] == null) stands[kind - 1] = kind == 1 ? Trestle() : kind == 2 ? Wheel() : kind == 5 ? Pallet() : kind == 6 ? Chopping() : Tub(kind == 4); stand.GetComponent<MeshFilter>().sharedMesh = stands[kind - 1]; float size = Mathf.Max(.3f, transform.localScale.y); stand.transform.localScale = Vector3.one * (kind == 5 ? 1 / size : 1); stand.transform.localPosition = kind == 5 ? new Vector3(0, Roll / size, 0) : new Vector3(0, 0, kind == 1 ? .56f : kind == 2 ? .6f : .58f); stand.SetActive(true);
         }
         /// How far a body is let down when it lies on a bedroll on the floor and not in a bed.
         public const float Roll = .37f;
@@ -89,6 +92,8 @@ namespace Aldermere.Land
         {
             var k = new Kit(); k.Box(0, .08f, 0, .8f, .14f, 1.8f, Kit.Straw); k.Box(0, .17f, -.2f, .82f, .05f, 1.3f, Kit.Rust); k.Box(0, .2f, .65f, .5f, .1f, .32f, Kit.White); return k.Bake("Bedroll");
         }
+        /// The block at the wood store with a log on it, and what was split so far.
+        static Mesh Chopping() { var k = Yardwork.Shape(Yardwork.Block); using (k.In(new Vector3(0, .49f, 0))) k.Tube(0, 0, 0, .075f, .2f, Kit.Bark, 9); k.Tube(0, .594f, 0, .066f, .008f, Kit.Plank, 9); using (k.In(new Vector3(.52f, 0, .05f), 70)) Yardwork.Shape(Yardwork.Loose).CopyTo(k, Vector3.zero, 0); return k.Bake("Chopping block"); }
         static Mesh Tub(bool dye)
         {
             var k = new Kit(); k.Tube(0, .3f, 0, .34f, .6f, Kit.Plank, 12, .4f); foreach (float y in new[] { .14f, .46f }) k.Tube(0, y, 0, .355f + y * .1f, .04f, Kit.Iron, 12, .36f + y * .1f); k.Tube(0, .595f, 0, .35f, .02f, dye ? Kit.Navy : Kit.Ice, 12);
@@ -149,6 +154,12 @@ namespace Aldermere.Land
                 case Act.Wash: { float s = Wave(b * 5.2f), rest = Mathf.Repeat(b * .09f, 1) > .86f ? 1 : 0; Arms(-46 + s * 9 * (1 - rest), -30 - s * 12, -46 - s * 9 * (1 - rest), -30 + s * 12, 4, 4, 14, -14); Set(J.Lean, 30 - rest * 18); Set(J.Nod, 14); Set(J.Twist, s * 4); Set(J.LegL, -16); Set(J.KneeL, 22); Set(J.LegR, 4); Set(J.KneeR, 14); Set(J.Drop, -.05f); break; }
                 case Act.Hang: { float s = Mathf.Repeat(b * .16f, 1), up = s < .3f ? Mathf.SmoothStep(0, 1, s / .3f) : s < .72f ? 1 : 1 - Mathf.SmoothStep(0, 1, (s - .72f) / .28f), peg = Wave(b * 5) * 6 * up; Arms(-22 - up * 128 + peg, -40 + up * 18, -22 - up * 128 - peg, -40 + up * 18, 8, 8, 10, -10); Set(J.Lean, 16 - up * 20); Set(J.Nod, 10 - up * 32); Set(J.Twist, Wave(b * .8f) * 8); break; }
                 case Act.Cook: { float s = b * 2.6f; Arms(-20, -70, -44 + Wave(s) * 9, -46 + Mathf.Cos(s) * 9, 10, 8 + Mathf.Cos(s) * 5, 34, -10); Set(J.Lean, 13); Set(J.Nod, 18); Set(J.Twist, Wave(s * .5f) * 5); Set(J.Turn, Mathf.Repeat(b * .07f, 1) > .82f ? 34 : 0); break; }
+                case Act.Chop:
+                {
+                    // Up over the shoulder, a short pause, and down with the whole back. Every few blows the wood is set up again.
+                    float s = Mathf.Repeat(b * .42f, 1), up = s < .5f ? Mathf.SmoothStep(0, 1, s / .5f) : s < .6f ? 1 : s < .7f ? 1 - (s - .6f) / .1f : 0; if ((int)(b * .42f) % 4 == 3) { Arms(-58, -18, -30, -26, 6, 9, 18, -8); Set(J.Lean, 34); Set(J.Nod, 10); Set(J.LegL, -20); Set(J.KneeL, 30); Set(J.LegR, -8); Set(J.KneeR, 22); Set(J.Drop, -.05f); break; }
+                    Arms(Mathf.Lerp(-56, -158, up), Mathf.Lerp(-16, -72, up), Mathf.Lerp(-52, -156, up), Mathf.Lerp(-14, -74, up), Mathf.Lerp(-19, -4, up), Mathf.Lerp(-15, -3, up), Mathf.Lerp(30, 62, up), Mathf.Lerp(-26, -56, up)); Set(J.Lean, Mathf.Lerp(33, -7, up)); Set(J.Nod, Mathf.Lerp(10, 16, up)); Set(J.LegL, Mathf.Lerp(-24, -10, up)); Set(J.KneeL, Mathf.Lerp(34, 9, up)); Set(J.LegR, Mathf.Lerp(2, 8, up)); Set(J.KneeR, Mathf.Lerp(20, 6, up)); Set(J.Drop, Mathf.Lerp(-.05f, 0, up)); break;
+                }
                 case Act.Search: { float s = Mathf.PerlinNoise(b * .13f, habit), low = Mathf.SmoothStep(0, 1, s * 1.7f - .55f); Arms(-18 - low * 24, -20, -24 - low * 30, -26, 8, 8); Set(J.Lean, 9 + low * 38); Set(J.LegL, -low * 36); Set(J.KneeL, 6 + low * 58); Set(J.LegR, -low * 20); Set(J.KneeR, 5 + low * 50); Set(J.Drop, -low * .15f); Set(J.Turn, Wave(b * .8f) * 28); break; }
                 case Act.Shop: { float s = Mathf.Repeat(b * .14f, 1); if (s < .5f) { Arms(-12, -64, -44 + Wave(b * 1.4f) * 9, -38, 6, 6, 20, -4); Set(J.Lean, 13); Set(J.Nod, 15); } else { Arms(-14, -72, -10, -92, 6, 8, 26, -30); Set(J.Nod, 3); Set(J.Tilt, 9); } Set(J.Turn, Wave(b * .7f) * 14); break; }
                 case Act.Guard: Habit(4 + habit % 2); Set(J.Turn, Mathf.Clamp(Wave(b * .33f) * 46, -34, 34)); Set(J.Twist, Wave(b * .33f) * 9); Set(J.Lean, -1); break;
@@ -181,7 +192,7 @@ namespace Aldermere.Land
         void Carrying(bool walking, Act act)
         {
             if (holding == Hold.Book) { Arms(-30, -76, -30, -76, 5, 5, 24, -24); if (Mathf.Repeat(beat * .07f + habit * .001f, 1) > .95f) { Set(J.ArmR, -40); Set(J.ElbowR, -92); } }
-            else if (holding == Hold.Garment || holding == Hold.Ladle) { }
+            else if (holding == Hold.Garment || holding == Hold.Ladle || holding == Hold.Axe) { } else if (holding == Hold.Log || holding == Hold.Firewood) { if (walking || act != Act.Carry) Arms(-34, -62, -34, -62, 8, 8, 12, -12); if (walking) Set(J.Lean, -4); }
             else if (holding == Hold.Crate) { if (walking || act != Act.Carry) Arms(-34, -62, -34, -62, 7, 7, 10, -10); if (walking) Set(J.Lean, -3); }
             else if (holding == Hold.Ore || holding == Hold.Sheaf || holding == Hold.Cloth || holding == Hold.Bread || holding == Hold.Parcel) { if (walking || act != Act.Carry) { float up = holding == Hold.Bread ? -14 : 0; Arms(-34 + up, -62 + up * .4f, -34 + up, -62 + up * .4f, 9, 9, 10, -10); } if (walking) Set(J.Lean, holding == Hold.Ore ? -6 : -3); }
             else if (holding == Hold.Sack || holding == Hold.Charcoal) { if (walking || act != Act.Carry) { Set(J.ArmR, -58); Set(J.ElbowR, -112); Set(J.OutR, 12); Set(J.InR, -8); Set(J.ArmL, 22); Set(J.ElbowL, -30); Set(J.Lean, 13); Set(J.Nod, -9); } }  // over the shoulder

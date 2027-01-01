@@ -16,6 +16,7 @@ namespace Aldermere.Town
         {
             public string Id, Model, Role, Label;
             public float E, N, Turn, Hx, Hz, Wide, Deep; // Wide and Deep are the plot a home stands on
+            public int WoodSide; // at which end of its front a home keeps its firewood: -1 or 1, 0 where there is no room for any. Settled with the walking map
             public int Ends = 3; // which sides of a house stand free: 1 the left one, 2 the right one. The others touch a neighbour
             public float FaceE => (float)Math.Sin(Turn * Math.PI / 180);
             public float FaceN => (float)Math.Cos(Turn * Math.PI / 180);

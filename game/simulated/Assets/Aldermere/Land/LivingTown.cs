@@ -213,7 +213,7 @@ namespace Aldermere.Land
         static readonly Comparison<Figure> ByEast = (a,b)=>a.At.x.CompareTo(b.At.x);
         static float Mobility(Figure f)
         {
-            if(f.Citizen==null || f.Sight.Act==Act.Sit || !f.Sight.Moving && (f.Sight.Act==Act.Wash || f.Sight.Act==Act.Hang) || f.Sight.Seated || f.Sight.Lying || f.Sight.Indoors && !(f.Sight.Moving && f.Walker.Shown)) return 0;
+            if(f.Citizen==null || f.Sight.Act==Act.Sit || !f.Sight.Moving && (f.Sight.Act==Act.Wash || f.Sight.Act==Act.Hang || f.Sight.Act==Act.Chop) || f.Sight.Seated || f.Sight.Lying || f.Sight.Indoors && !(f.Sight.Moving && f.Walker.Shown)) return 0;
             return f.Sight.Moving ? 1 : .25f;
         }
         // Resolve the whole frame together. A pair shares the correction instead
@@ -253,7 +253,7 @@ namespace Aldermere.Land
             }
             foreach(var f in bodies) if(f.Citizen!=null && f.Walker.Shown) { if(Mobility(f)>0) Hem(f); Finish(f); }
         }
-        static Hold Carries(Goods g) => g switch { Goods.None => Hold.Nothing, Goods.Water => Hold.Bucket, Goods.Crate => Hold.Crate, _ => (Hold)((int)Hold.Sack + (g < Goods.Water ? (int)g - (int)Goods.Sack : (int)g - (int)Goods.Sack - 1)) };
+        static Hold Carries(Goods g) => g switch { Goods.None => Hold.Nothing, Goods.Water => Hold.Bucket, Goods.Crate => Hold.Crate, Goods.Log => Hold.Log, Goods.Firewood => Hold.Firewood, _ => (Hold)((int)Hold.Sack + (g < Goods.Water ? (int)g - (int)Goods.Sack : (int)g - (int)Goods.Sack - 1)) };
         void Finish(Figure f)
         {
             var s=f.Sight;
@@ -278,13 +278,13 @@ namespace Aldermere.Land
             }
             f.Yaw=Turn(f,Mathf.Atan2(s.FaceE,s.FaceN)*Mathf.Rad2Deg);
             f.Rig.WorkAt(Bench(s, f.Partner != null));
-            f.Rig.Take(s.Goods != Goods.None ? Carries(s.Goods) : s.Moving ? Hold.Nothing : InHand(s) is Hold h && h != Hold.Nothing ? h : s.Act == Act.Hammer ? Hold.Hammer : s.Act == Act.Train ? Hold.Staff : s.Act == Act.Sweep ? Hold.Broom : s.Act == Act.Guard ? Hold.Spear : s.Act == Act.Water ? Hold.Bucket : s.Act == Act.Carry ? Hold.Crate : Hold.Nothing);
+            f.Rig.Take(s.Goods != Goods.None ? Carries(s.Goods) : s.Moving ? Hold.Nothing : InHand(s) is Hold h && h != Hold.Nothing ? h : s.Act == Act.Hammer ? Hold.Hammer : s.Act == Act.Chop ? Hold.Axe : s.Act == Act.Train ? Hold.Staff : s.Act == Act.Sweep ? Hold.Broom : s.Act == Act.Guard ? Hold.Spear : s.Act == Act.Water ? Hold.Bucket : s.Act == Act.Carry ? Hold.Crate : Hold.Nothing);
             bool seat = !s.Moving && (s.Seated || s.Act == Act.Sit && s.Site != null && s.Site.Role == "bench"); if (f.Partner != null && s.Act != Act.Serve && s.Act != Act.Sit && s.Act != Act.Play && !s.Seated) s.Act = Act.Talk; f.Lying = s.Lying && !s.Moving; Draw(f, s.Act, moved, f.Lying, seat); if (f.Lying) f.T.rotation = Quaternion.Euler(0, Mathf.Atan2(s.FaceE, s.FaceN) * Mathf.Rad2Deg + 180, 0);
         }
         /// What stands in front of somebody at work outside.
         static int Bench(Routine.Sight s, bool company)
         {
-            if (s.Moving) return 0; if (s.Act == Act.Wash && !s.Indoors) return s.Doing == "dyeing cloth" ? 4 : 3; if (s.Indoors || company && s.Act != Act.Hammer && s.Act != Act.Weave || !Told(s, "on the doorstep") && !Told(s, "spinning wool") && !Told(s, "forging") && !Told(s, "mending a broken") && !Told(s, "making nails") && !Told(s, "working metal")) return 0; return s.Act == Act.Hammer ? 1 : s.Act == Act.Weave ? 2 : 0;
+            if (s.Moving) return 0; if (s.Act == Act.Wash && !s.Indoors) return s.Doing == "dyeing cloth" ? 4 : 3; if (s.Act == Act.Chop) return s.Site != null && s.Site.Role == "home" && s.Site.WoodSide != 0 ? 0 : 6; if (s.Indoors || company && s.Act != Act.Hammer && s.Act != Act.Weave || !Told(s, "on the doorstep") && !Told(s, "spinning wool") && !Told(s, "forging") && !Told(s, "mending a broken") && !Told(s, "making nails") && !Told(s, "working metal")) return 0; return s.Act == Act.Hammer ? 1 : s.Act == Act.Weave ? 2 : 0;
         }
         static bool Told(Routine.Sight s, string what) => s.Doing != null && s.Doing.IndexOf(what, StringComparison.Ordinal) >= 0;
         /// The small thing that goes with a deed: whoever reads has a book, whoever cooks a ladle.

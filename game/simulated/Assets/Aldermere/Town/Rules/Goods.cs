@@ -3,7 +3,7 @@ using System;
 namespace Aldermere.Town
 {
     /// What somebody is seen carrying. It follows from the errand they are on, so the picture never has to guess.
-    public enum Goods { None, Crate, Sack, Basket, Timber, Ore, Sheaf, Water, Cloth, Bread, Tools, Parcel, Letters, Charcoal }
+    public enum Goods { None, Crate, Sack, Basket, Timber, Ore, Sheaf, Water, Cloth, Bread, Tools, Parcel, Letters, Charcoal, Log, Firewood }
 
     public static class Cargo
     {
@@ -15,6 +15,7 @@ namespace Aldermere.Town
             if(Has(doing,"sheaves") || Has(doing,"hay") || Has(doing,"for the farmers")) return Goods.Sheaf;
             if(Has(doing,"charcoal")) return Goods.Charcoal;
             if(Has(doing,"flour") || Has(doing,"sacks") || Has(doing,"grain")) return Goods.Sack;
+            if(Has(doing,"chopping")) return Goods.Log; if(Has(doing,"firewood")) return Goods.Firewood;
             if(Has(doing,"timber") || Has(doing,"beams") || Has(doing,"repairing")) return Goods.Timber;
             if(Has(doing,"ore") && !Has(doing,"store") && !Has(doing,"before")) return Goods.Ore;
             if(Has(doing,"water")) return Goods.Water;

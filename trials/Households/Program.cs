@@ -12,6 +12,7 @@ static class Program
     }
     static void Main(string[] args)
     {
+        if(args.FirstOrDefault()=="hearths"){if(args.Length>3) HearthChecks.Days(int.Parse(args[1]),int.Parse(args[2]),int.Parse(args[3])); else if(args.Length>2) HearthChecks.Ways(args[1],int.Parse(args[2])); else HearthChecks.Days(int.Parse(args[1]));return;}
         if(args.FirstOrDefault()=="wall"){WallChecks.Go();return;}
         if(args.FirstOrDefault()=="purpose"){PurposeChecks.Go(args.Length>1?int.Parse(args[1]):1);return;}
         if(args.FirstOrDefault()=="talks"){TalkChecks.Go(args.Length>1?int.Parse(args[1]):1,args.Length>2?int.Parse(args[2]):0,args.Length>3?int.Parse(args[3]):0);return;}

@@ -5,7 +5,7 @@ using System.Linq;
 namespace Aldermere.Town
 {
     /// What has to be done today besides the day's work. It is settled at dawn, so a day planned again after loading is the same day.
-    [Flags] public enum Chore { None=0, Wash=1, TakeIn=2, Mend=4, Dress=8 }
+    [Flags] public enum Chore { None=0, Wash=1, TakeIn=2, Mend=4, Dress=8, Fetch=16, Chop=32, Stack=64, Bundle=128, Step=256 }
     /// What a smith or a weaver is needed for today.
     public enum Craftwork { None, Spin, Weave, Dye, Sew, Forge, Mend, Nails }
 

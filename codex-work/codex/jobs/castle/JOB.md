@@ -1,0 +1,8 @@
+# Job: the lord's castle
+
+One model **Castle** — Size(46, 37), 26,000 triangles. It must equal out/04_castle_garden.png seen from its garden, and be the thing you see above all roofs from everywhere in the city. Plan as in your art direction: a ramped approach from the front gate, lower court (+3 m) with stable for 6, smith, guardroom and well; upper court (+6 m) with the great hall, chapel of the Dawn and the keep; the garden with four beds, gravel crossing and shaded arcade; curtain wall 9 m with round corner towers and a wall walk on the inside that the player can reach by stairs.
+
+People walk everywhere on the ground floors and courts, so think the levels through first: `p.Floor` and `p.Ramp` for every terrace, court, room and walkable stair, railings or parapets at every edge. Slopes for people at most 1:4, better 1:6; use long ramps along the walls. The terraces are masonry you build: closed walls down to y = -1, no gap under them.
+
+Places: gate guard 4, lower court work 3 (groom, smith, washerwoman), visit 3; guardroom sit 4; great hall: lord's chair on a dais (work 1), clerk's table (work 1), petitioners in line (visit 6), long tables (sit 16), kitchen (work 3); chapel pray 8, priest work 1; garden sit 4, visit 3, gardener work 1; upper court guard 2; keep ground floor: records (work 2), treasury door guard 1.
+Real rooms: gatehouse passage, guardroom, stable, kitchen, great hall with an open timber roof, chapel, keep ground floor. The keep's upper floors and the corner stair tower may be closed inside, except that a real stair to the keep's roof would delight the player if you have triangles left.

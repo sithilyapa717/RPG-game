@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><NoWarn>SYSLIB0050;CS0660;CS0661</NoWarn>
+<Game Condition="'$(Game)'==''">C:/sithil/Projects/RPG game/game/simulated</Game>
+<L>$(Game)/Assets/Aldermere/Land</L><C>$(L)/Editor/City</C>
+</PropertyGroup>
+<ItemGroup>
+<Compile Include="$(Game)/Assets/Aldermere/Town/Rules/*.cs;../castle2/core/UnityStub.cs;../castle2/core/Draw.cs;../castle2/core/Swatches.cs;$(L)/TownKit.cs;$(L)/Editor/Place.cs;$(L)/Editor/*Models.cs" />
+<Compile Include="$(L)/Fronts.cs" Condition="'$(Original)'=='true' Or !Exists('../fixes/Assets/Aldermere/Land/Fronts.cs')" />
+<Compile Include="../fixes/Assets/Aldermere/Land/Fronts.cs" Condition="'$(Original)'!='true' And Exists('../fixes/Assets/Aldermere/Land/Fronts.cs')" />
+<Compile Include="$(C)/*.cs" Condition="'$(Original)'=='true'" />
+<Compile Include="$(C)/*.cs" Exclude="$(C)/Castle.cs;$(C)/Noble*.cs;$(C)/Guild*.cs;$(C)/TrainingGround.cs" Condition="'$(Original)'!='true'" />
+<Compile Include="../castle2/models/*.cs;../noble2/models/*.cs;../guilds2/models/*.cs" Condition="'$(Original)'!='true'" />
+</ItemGroup>
+</Project>

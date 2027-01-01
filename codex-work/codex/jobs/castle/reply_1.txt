@@ -1,0 +1,13 @@
+Built [Castle.cs](models/Castle.cs) with both courts, all requested rooms, six stable stalls, the four-bed garden, a continuous wall walk and a climbable keep roof.
+
+[Garden view](pictures/Garden.png) · [Six-view sheet](pictures/Castle.png) · [Great hall](pictures/Hall.png) · [Chapel](pictures/Chapel.png) · [Distant model](pictures/Far.png)
+
+**All workshop checks passed.**
+- 25,844 triangles near, 3,206 distant.
+- 92 × 74 m plot, 43.4 m high, 0.1 m maximum projection.
+- 63 reachable places, 38 lamps, 329 colliders.
+- 6,124 additional route samples passed clearance checks.
+
+The garden is close to the concept, though its planting remains more angular. I reduced the chapel to 92% scale for roof clearance.
+I’d extend `Place.Height` to support stacked surfaces. Currently, the gate bridge and keep staircase rely on physical colliders above the ground map.
+The live follow camera remains untested. [Review notes](REVIEW.md)

@@ -1,387 +1,895 @@
-id,model,role,label,east,north,turn,half_width,half_depth
-place:forge,Smithy,place,Three Nails smithy,-122.741,-8.808,115.283,4.4,3.7
-place:yard,Storehouse,place,Storage house,-104.657,-17.35,295.283,4.4,3.7
-place:shop,FoodShop,place,Food shop,-114.2,9.276,115.283,4.4,3.7
-place:inn,Tavern,tavern,Tavern,-105.708,29.596,115.283,4.4,3.7
-place:loom,WeaverShop,place,Weaver's workshop,-97.97,43.636,115.283,4.4,3.7
-place:office,LetterOffice,place,Letter office,-79.886,35.095,295.283,4.4,3.7
-home:C01-0305,SmallHome,home,Runa and Isabel's house,-143.488,-1.22,115.283,3.3,3
-home:C01-0038,SmallHome,home,Tenn's house,-138.363,9.63,115.283,3.3,3
-home:C01-0001,SmallHome,home,Cadel's house,-133.238,20.481,115.283,3.3,3
-home:C01-0007,SmallHome,home,Bryn and Antony's house,-126.405,34.948,115.283,3.3,3
-home:C01-0003,SmallHome,home,Denna and Martin's house,-121.279,45.799,115.283,3.3,3
-home:C01-0010,SmallHome,home,Emmet's house,-116.154,56.649,115.283,3.3,3
-home:F120-0001,SmallHome,home,Afon's lodging,-82.302,-16.849,295.283,3.3,3
-home:T01-0003,SmallHome,home,Frida's lodging,-87.427,-27.7,295.283,3.3,3
-home:T01-0006,SmallHome,home,Jarl's lodging,-65.218,19.319,295.283,3.3,3
-gate:south,Gatehouse,gate,South Gate,-124.854,-34.353,205.283,3.4,1.2
-gate:west,Gatehouse,gate,West Gate,-306.188,153.045,295.283,3.4,1.2
-gate:north,Gatehouse,gate,North Gate,-15.092,198.029,25.283,3.4,1.2
-gate:bridge,BridgePost,gate,Bridge watch,13.902,1.855,115.283,3.4,1.2
-inn:gate,Inn,tavern,Gate Inn,-144.673,-48.216,115.283,5,5
-stable,Stable,store,Gate stables,-122.093,-57.775,295.283,6.5,4
-lodge,Guardhouse,store,Watch lodge,-117.633,-47.163,295.283,3,3.2
-court,CourtHall,court,Court hall,-107.826,74.281,205.283,10,7.5
-lantern,LanternHouse,alms,Lantern House,-78.022,91.723,115.283,7,6.5
-guild,GuildHall,office,Adventurers' guild,-48.031,90.829,205.283,7,5.5
-temple,Temple,temple,Temple of the Dawn,-62.67,145.298,115.283,8,15
-school,School,school,Temple school,-95.55,135.392,205.283,7,5
-mill,Mill,store,Old Ford mill,-5.805,122.863,205.283,5,6
-granary,Barn,store,Granary,-29.566,125.239,115.283,7.5,5
-manor,Manor,manor,West manor,-248.512,214.277,115.283,17,11
-clinic,Clinic,clinic,Remedy Row clinic,-137.954,91.276,115.283,5,4.5
-apothecary,ShopHouse,clinic,Apothecary,-132.376,101.913,115.283,4,4
-registry,ShopHouse,office,Town registry,-125.672,82.157,295.283,4,4.2
-bakery,Bakery,cook,Bakehouse,-137.63,56.84,295.283,4.5,4.5
-kitchen,Bakery,cook,Cook house,-151.193,63.246,115.283,4.5,4.5
-smithy2,OpenForge,smith,Anvil Lane forge,-179.439,56.128,205.283,5,4
-smithy3,OpenForge,smith,Farrier,-183.566,110.609,115.283,5,4
-smithy4,OpenForge,smith,Wharf forge,32.883,-86.738,115.283,5,4
-smithy5,OpenForge,smith,Nailmakers,-209.985,171.749,205.283,5,4
-smithy6,OpenForge,smith,Bridge forge,89.151,-42.536,25.283,5,4
-weave5,WeavingShed,weaver,Fullers' shed,-247.972,70.25,25.283,6,4
-weave6,WeavingShed,weaver,East bank looms,66.165,-74.81,205.283,6,4
-weave1,WeavingShed,weaver,Weaver Lane sheds,-174.731,35.656,25.283,6,4
-weave2,WeavingShed,weaver,Weaver Lane sheds,-188.295,42.062,25.283,6,4
-weave3,WeavingShed,weaver,Weaver Lane sheds,-202.762,48.896,25.283,6,4
-weave4,WeavingShed,weaver,Dyers' yard,-226.672,77.884,205.283,6,4
-carpenter,Workshop,store,Carpenter's yard,-193.907,62.961,205.283,5,4
-wharf,Warehouse,store,Lower wharf,15.506,-29.869,295.283,8,6
-iron,Warehouse,store,Iron and salt store,-4.14,-71.463,295.283,8,6
-freight,Warehouse,store,Freight store,-13.109,-90.451,295.283,8,6
-tannery,Workshop,store,Tannery,-36.649,-137.947,295.283,5,4
-customs,ShopHouse,office,Toll house,29.927,5.345,205.283,4,4
-well:reserve,Well,well,Reserve well,-85.685,74.329,115.283,1.4,1.4
-well:east,Well,well,East well,67.046,-54.214,295.283,1.4,1.4
-well:west,Well,well,West well,-188.738,141.806,115.283,1.4,1.4
-well:quarter,Well,well,Market well,-103.709,-1.761,115.283,1.4,1.4
-green:cross,Cross,green,Market Cross,-60.417,64.606,295.283,8,8
-green:temple,Statue,green,Temple close,-83.592,160.71,115.283,8,8
-green:east,Statue,green,East green,43.764,-33.263,25.283,8,8
-green:west,Statue,green,Weaver green,-212.047,143.968,115.283,8,8
-pasture,Pasture,pasture,Pasture,131.506,23.722,295.283,14,12
-stall:0,StallA,stall,Market stall,-86.91,-0.849,295.283,1.9,1.3
-stall:1,StallB,stall,Market stall,-88.832,-4.918,295.283,1.9,1.3
-stall:2,StallC,stall,Market stall,-79.895,13.533,295.283,1.9,1.3
-stall:3,StallD,stall,Market stall,-70.892,52.965,25.283,1.9,1.3
-stall:4,StallA,stall,Market stall,-62.302,48.908,25.283,1.9,1.3
-stall:5,StallB,stall,Market stall,-53.083,56.719,295.283,1.9,1.3
-stall:6,StallC,stall,Market stall,-49.666,63.952,295.283,1.9,1.3
-stall:7,StallD,stall,Market stall,-50.394,76.461,205.283,1.9,1.3
-stall:8,StallA,stall,Market stall,-58.531,80.305,205.283,1.9,1.3
-stall:9,StallB,stall,Market stall,29.523,-16.583,205.283,1.9,1.3
-stall:10,StallC,stall,Market stall,38.566,-20.854,205.283,1.9,1.3
-bench:0,Bench,bench,Bench,-63.945,72.356,115.283,0.9,0.3
-bench:1,Bench,bench,Bench,-68.429,62.861,115.283,0.9,0.3
-bench:2,Bench,bench,Bench,-56.136,121.199,115.283,0.9,0.3
-bench:3,Bench,bench,Bench,-85.178,59.713,115.283,0.9,0.3
-bench:4,Bench,bench,Bench,-90.625,155.185,205.283,0.9,0.3
-bench:5,Bench,bench,Bench,-123.685,113.291,115.283,0.9,0.3
-bench:6,Bench,bench,Bench,-209.661,137.312,295.283,0.9,0.3
-bench:7,Bench,bench,Bench,42.496,-26.581,205.283,0.9,0.3
-bench:8,Bench,bench,Bench,61.221,-33.767,115.283,0.9,0.3
-bench:9,Bench,bench,Bench,-212.174,77.672,295.283,0.9,0.3
-bench:10,Bench,bench,Bench,-34.57,68.987,115.283,0.9,0.3
-bench:11,Bench,bench,Bench,-40.976,55.424,115.283,0.9,0.3
-bench:12,Bench,bench,Bench,-88.263,169.552,115.283,0.9,0.3
-house:0,HouseA1,home,House,-96.71,61.289,205.283,3.6,3.7
-house:1,HouseB2,home,House,-162.075,3.799,295.283,3.4,4
-house:2,HouseC3,home,House,-158.884,13.13,295.283,4.6,3.4
-house:3,HouseD1,home,House,-153.8,19.797,295.283,2.8,4.4
-house:4,HouseE2,home,House,-152.129,27.081,295.283,3.2,3.3
-house:5,HouseA3,home,House,-175.598,10.407,115.283,3.6,3.7
-house:6,HouseB1,home,House,-173.216,17.909,115.283,3.4,4
-house:7,HouseC2,home,House,-147.694,36.82,295.283,4.6,3.4
-house:8,HouseD3,home,House,-142.183,44.391,295.283,2.8,4.4
-house:9,HouseE1,home,House,-159.63,44.448,115.283,3.2,3.3
-house:10,HouseA2,home,House,-156.08,51.73,115.283,3.6,3.7
-house:11,HouseB3,home,House,-121.416,89.88,295.283,3.4,4
-house:12,HouseC1,home,House,-118.652,98.306,295.283,4.6,3.4
-house:13,HouseD2,home,House,-113.354,105.426,295.283,2.8,4.4
-house:14,HouseE3,home,House,-111.47,113.162,295.283,3.2,3.3
-house:15,HouseA1,home,House,-108.314,120.076,295.283,3.6,3.7
-house:16,HouseB2,home,House,-129.824,109.776,115.283,3.4,4
-house:17,HouseC3,home,House,-123.619,120.338,115.283,4.6,3.4
-house:18,HouseD1,home,House,-121.699,128.5,115.283,2.8,4.4
-house:19,HouseE2,home,House,-95.966,145.985,295.283,3.2,3.3
-house:20,HouseA3,home,House,-82.817,174.058,295.283,3.6,3.7
-house:21,HouseB1,home,House,-78.536,180.662,295.283,3.4,4
-house:22,HouseC2,home,House,-113.198,142.401,115.283,4.6,3.4
-house:23,HouseD3,home,House,-110.851,151.467,115.283,2.8,4.4
-house:24,HouseE1,home,House,-106.5,156.932,115.283,3.2,3.3
-house:25,HouseA2,home,House,-102.95,164.213,115.283,3.6,3.7
-house:26,HouseB3,home,House,-100.141,172.619,115.283,3.4,4
-house:27,HouseC1,home,House,-95.388,180.106,115.283,4.6,3.4
-house:28,HouseD2,home,House,-93.255,188.72,115.283,2.8,4.4
-house:29,HouseE3,home,House,-221.793,31.785,295.283,3.2,3.3
-house:30,HouseA1,home,House,-218.638,38.699,295.283,3.6,3.7
-house:31,HouseB2,home,House,-235.406,38.436,115.283,3.4,4
-house:32,HouseC3,home,House,-230.226,46.827,115.283,4.6,3.4
-house:33,HouseD1,home,House,-228.306,54.989,115.283,2.8,4.4
-house:34,HouseE2,home,House,-223.742,60.907,115.283,3.2,3.3
-house:35,HouseA3,home,House,-205.483,66.549,295.283,3.6,3.7
-house:36,HouseB1,home,House,-201.202,73.153,295.283,3.4,4
-house:37,HouseC2,home,House,-198.225,82.032,295.283,4.6,3.4
-house:38,HouseD3,home,House,-192.714,89.604,295.283,2.8,4.4
-house:39,HouseE1,home,House,-212.937,83.783,115.283,3.2,3.3
-house:40,HouseA2,home,House,-209.387,91.064,115.283,3.6,3.7
-house:41,HouseB3,home,House,-179.506,119.087,295.283,3.4,4
-house:42,HouseC1,home,House,-176.743,127.514,295.283,4.6,3.4
-house:43,HouseD2,home,House,-171.444,134.633,295.283,2.8,4.4
-house:44,HouseE3,home,House,-169.56,142.369,295.283,3.2,3.3
-house:45,HouseA1,home,House,-166.404,149.284,295.283,3.6,3.7
-house:46,HouseB2,home,House,-200.897,111.496,115.283,3.4,4
-house:47,HouseC3,home,House,-195.717,119.887,115.283,4.6,3.4
-house:48,HouseD1,home,House,-193.798,128.049,115.283,2.8,4.4
-house:49,HouseE2,home,House,-189.233,133.967,115.283,3.2,3.3
-house:50,HouseA3,home,House,-183.42,146.04,115.283,3.6,3.7
-house:51,HouseB1,home,House,-181.038,153.542,115.283,3.4,4
-house:52,HouseC2,home,House,-159.403,164.225,295.283,4.6,3.4
-house:53,HouseD3,home,House,-153.891,171.796,295.283,2.8,4.4
-house:54,HouseE1,home,House,-152.434,178.628,295.283,3.2,3.3
-house:55,HouseA2,home,House,-149.065,185.995,295.283,3.6,3.7
-house:56,HouseB3,home,House,-144.357,193.504,295.283,3.4,4
-house:57,HouseC1,home,House,-141.593,201.93,295.283,4.6,3.4
-house:58,HouseD2,home,House,-136.295,209.05,295.283,2.8,4.4
-house:59,HouseE3,home,House,-172.705,168.96,115.283,3.2,3.3
-house:60,HouseA1,home,House,-169.368,175.789,115.283,3.6,3.7
-house:61,HouseB2,home,House,-166.773,183.742,115.283,3.4,4
-house:62,HouseC3,home,House,-161.593,192.134,115.283,4.6,3.4
-house:63,HouseD1,home,House,-159.673,200.296,115.283,2.8,4.4
-house:64,HouseE2,home,House,-155.109,206.213,115.283,3.2,3.3
-house:65,HouseA3,home,House,-151.345,213.947,115.283,3.6,3.7
-house:66,HouseB1,home,House,-277.814,58.466,295.283,3.4,4
-house:67,HouseC2,home,House,-274.836,67.345,295.283,4.6,3.4
-house:68,HouseD3,home,House,-269.325,74.917,295.283,2.8,4.4
-house:69,HouseE1,home,House,-267.867,81.748,295.283,3.2,3.3
-house:70,HouseA2,home,House,-292.703,62.181,115.283,3.6,3.7
-house:71,HouseB3,home,House,-289.894,70.587,115.283,3.4,4
-house:72,HouseC1,home,House,-285.141,78.074,115.283,4.6,3.4
-house:73,HouseD2,home,House,-283.008,86.688,115.283,2.8,4.4
-house:74,HouseE3,home,House,-262.529,93.051,295.283,3.2,3.3
-house:75,HouseA1,home,House,-259.373,99.966,295.283,3.6,3.7
-house:76,HouseB2,home,House,-254.879,107.022,295.283,3.4,4
-house:77,HouseC3,home,House,-251.688,116.353,295.283,4.6,3.4
-house:78,HouseD1,home,House,-278.353,96.544,115.283,2.8,4.4
-house:79,HouseE2,home,House,-273.788,102.461,115.283,3.2,3.3
-house:80,HouseA3,home,House,-270.025,110.195,115.283,3.6,3.7
-house:81,HouseB1,home,House,-267.643,117.696,115.283,3.4,4
-house:82,HouseC2,home,House,-243.787,133.081,295.283,4.6,3.4
-house:83,HouseD3,home,House,-238.275,140.653,295.283,2.8,4.4
-house:84,HouseE1,home,House,-236.818,147.485,295.283,3.2,3.3
-house:85,HouseA2,home,House,-233.449,154.851,295.283,3.6,3.7
-house:86,HouseB3,home,House,-228.741,162.36,295.283,3.4,4
-house:87,HouseC1,home,House,-225.977,170.787,295.283,4.6,3.4
-house:88,HouseD2,home,House,-220.679,177.906,295.283,2.8,4.4
-house:89,HouseE3,home,House,-257.089,137.816,115.283,3.2,3.3
-house:90,HouseA1,home,House,-253.753,144.645,115.283,3.6,3.7
-house:91,HouseB2,home,House,-251.157,152.599,115.283,3.4,4
-house:92,HouseC3,home,House,-245.977,160.99,115.283,4.6,3.4
-house:93,HouseD1,home,House,-244.058,169.152,115.283,2.8,4.4
-house:94,HouseE2,home,House,-239.493,175.069,115.283,3.2,3.3
-house:95,HouseA3,home,House,-235.73,182.803,115.283,3.6,3.7
-house:96,HouseB1,home,House,-215.886,189.577,295.283,3.4,4
-house:97,HouseC2,home,House,-212.908,198.456,295.283,4.6,3.4
-house:98,HouseD3,home,House,-207.397,206.027,295.283,2.8,4.4
-house:99,HouseE1,home,House,-205.939,212.859,295.283,3.2,3.3
-house:100,HouseA2,home,House,-202.57,220.226,295.283,3.6,3.7
-house:101,HouseB3,home,House,-197.863,227.734,295.283,3.4,4
-house:102,HouseC1,home,House,-195.099,236.161,295.283,4.6,3.4
-house:103,HouseD2,home,House,-218.304,223.676,115.283,2.8,4.4
-house:104,HouseE3,home,House,-213.526,230.045,115.283,3.2,3.3
-house:105,HouseA1,home,House,-210.19,236.875,115.283,3.6,3.7
-house:106,HouseB2,home,House,-207.594,244.828,115.283,3.4,4
-house:107,HouseC3,home,House,-212.968,28.224,205.283,4.6,3.4
-house:108,HouseD1,home,House,-204.806,26.305,205.283,2.8,4.4
-house:109,HouseE2,home,House,-198.889,21.74,205.283,3.2,3.3
-house:110,HouseA3,home,House,-191.155,17.977,205.283,3.6,3.7
-house:111,HouseB1,home,House,-183.654,15.595,205.283,3.4,4
-house:112,HouseC2,home,House,-269.21,54.789,205.283,4.6,3.4
-house:113,HouseD3,home,House,-260.144,52.443,205.283,2.8,4.4
-house:114,HouseE1,home,House,-254.678,48.092,205.283,3.2,3.3
-house:115,HouseA2,home,House,-247.397,44.542,205.283,3.6,3.7
-house:116,HouseB3,home,House,-171.313,51.791,205.283,3.4,4
-house:117,HouseC1,home,House,-253.704,89.491,205.283,4.6,3.4
-house:118,HouseD2,home,House,-245.09,87.358,205.283,2.8,4.4
-house:119,HouseE3,home,House,-238.72,82.58,205.283,3.2,3.3
-house:120,HouseA1,home,House,-217.424,72.41,205.283,3.6,3.7
-house:121,HouseB2,home,House,-259.025,75.415,25.283,3.4,4
-house:122,HouseC3,home,House,-236.673,66.074,25.283,4.6,3.4
-house:123,HouseD1,home,House,-48.66,112.912,205.283,2.8,4.4
-house:124,HouseE2,home,House,-42.742,108.348,205.283,3.2,3.3
-house:125,HouseA3,home,House,-35.009,104.584,205.283,3.6,3.7
-house:126,HouseB1,home,House,-85.648,129.664,205.283,3.4,4
-house:127,HouseC2,home,House,-77.709,124.698,205.283,4.6,3.4
-house:128,HouseD3,home,House,-68.642,122.351,205.283,2.8,4.4
-house:129,HouseE1,home,House,-63.177,118,205.283,3.2,3.3
-house:130,HouseA2,home,House,-99.129,119.387,25.283,3.6,3.7
-house:131,HouseB3,home,House,-91.62,114.68,25.283,3.4,4
-house:132,HouseC1,home,House,-83.193,111.916,25.283,4.6,3.4
-house:133,HouseD2,home,House,-76.074,106.618,25.283,2.8,4.4
-house:134,HouseE3,home,House,-68.338,104.733,25.283,3.2,3.3
-house:135,HouseA1,home,House,-152.646,160.149,205.283,3.6,3.7
-house:136,HouseB2,home,House,-144.693,157.553,205.283,3.4,4
-house:137,HouseC3,home,House,-136.301,152.373,205.283,4.6,3.4
-house:138,HouseD1,home,House,-128.14,150.454,205.283,2.8,4.4
-house:139,HouseE2,home,House,-122.222,145.889,205.283,3.2,3.3
-house:140,HouseA3,home,House,-157.902,147.148,25.283,3.6,3.7
-house:141,HouseB1,home,House,-151.298,142.868,25.283,3.4,4
-house:142,HouseC2,home,House,-142.419,139.89,25.283,4.6,3.4
-house:143,HouseD3,home,House,-134.847,134.379,25.283,2.8,4.4
-house:144,HouseE1,home,House,-208.484,186.633,205.283,3.2,3.3
-house:145,HouseA2,home,House,-201.202,183.084,205.283,3.6,3.7
-house:146,HouseB3,home,House,-192.797,180.275,205.283,3.4,4
-house:147,HouseC1,home,House,-185.31,175.522,205.283,4.6,3.4
-house:148,HouseD2,home,House,-202.573,166.368,25.283,2.8,4.4
-house:149,HouseE3,home,House,-194.837,164.483,25.283,3.2,3.3
-house:150,HouseA1,home,House,-187.922,161.328,25.283,3.6,3.7
-house:151,HouseB2,home,House,-75.971,196.98,205.283,3.4,4
-house:152,HouseC3,home,House,-67.58,191.8,205.283,4.6,3.4
-house:153,HouseD1,home,House,-59.418,189.88,205.283,2.8,4.4
-house:154,HouseE2,home,House,-53.501,185.316,205.283,3.2,3.3
-house:155,HouseA3,home,House,-45.767,181.552,205.283,3.6,3.7
-house:156,HouseB1,home,House,-38.266,179.17,205.283,3.4,4
-house:157,HouseC2,home,House,-69.719,177.437,25.283,4.6,3.4
-house:158,HouseD3,home,House,-62.147,171.926,25.283,2.8,4.4
-house:159,HouseE1,home,House,-55.315,170.468,25.283,3.2,3.3
-house:160,HouseA2,home,House,-47.949,167.099,25.283,3.6,3.7
-house:161,HouseB3,home,House,-40.44,162.392,25.283,3.4,4
-house:162,HouseC1,home,House,-134.13,223.234,205.283,4.6,3.4
-house:163,HouseD2,home,House,-125.516,221.1,205.283,2.8,4.4
-house:164,HouseE3,home,House,-119.146,216.322,205.283,3.2,3.3
-house:165,HouseA1,home,House,-112.317,212.986,205.283,3.6,3.7
-house:166,HouseB2,home,House,-104.364,210.39,205.283,3.4,4
-house:167,HouseC3,home,House,-95.972,205.21,205.283,4.6,3.4
-house:168,HouseD1,home,House,-87.81,203.291,205.283,2.8,4.4
-house:169,HouseE2,home,House,-128.376,204.977,25.283,3.2,3.3
-house:170,HouseA3,home,House,-120.557,201.395,25.283,3.6,3.7
-house:171,HouseB1,home,House,-113.952,197.114,25.283,3.4,4
-house:172,HouseC2,home,House,-105.073,194.137,25.283,4.6,3.4
-house:173,HouseD3,home,House,-191.975,252.491,205.283,2.8,4.4
-house:174,HouseE1,home,House,-186.51,248.14,205.283,3.2,3.3
-house:175,HouseA2,home,House,-179.228,244.591,205.283,3.6,3.7
-house:176,HouseB3,home,House,-170.823,241.782,205.283,3.4,4
-house:177,HouseC1,home,House,-163.336,237.029,205.283,4.6,3.4
-house:178,HouseD2,home,House,-154.722,234.895,205.283,2.8,4.4
-house:179,HouseE3,home,House,-148.352,230.117,205.283,3.2,3.3
-house:180,HouseA1,home,House,-187.83,233.17,25.283,3.6,3.7
-house:181,HouseB2,home,House,-180.773,228.676,25.283,3.4,4
-house:182,HouseC3,home,House,-171.442,225.485,25.283,4.6,3.4
-house:183,HouseD1,home,House,-164.775,220.401,25.283,2.8,4.4
-house:184,HouseE2,home,House,-28.794,110.718,115.283,3.2,3.3
-house:185,HouseA3,home,House,-126.593,59.368,25.283,3.6,3.7
-house:186,HouseB1,home,House,-178.266,102.631,205.283,3.4,4
-house:187,HouseC2,home,House,-170.326,97.664,205.283,4.6,3.4
-house:188,HouseD3,home,House,-161.26,95.317,205.283,2.8,4.4
-house:189,HouseE1,home,House,-155.795,90.967,205.283,3.2,3.3
-house:190,HouseA2,home,House,-183.92,86.445,25.283,3.6,3.7
-house:191,HouseB3,home,House,-176.411,81.738,25.283,3.4,4
-house:192,HouseC1,home,House,-167.985,78.974,25.283,4.6,3.4
-house:193,HouseD2,home,House,-160.865,73.676,25.283,2.8,4.4
-house:194,HouseE3,home,House,-237.264,129.447,205.283,3.2,3.3
-house:195,HouseA1,home,House,-230.435,126.111,205.283,3.6,3.7
-house:196,HouseB2,home,House,-222.482,123.516,205.283,3.4,4
-house:197,HouseC3,home,House,-214.09,118.336,205.283,4.6,3.4
-house:198,HouseD1,home,House,-245.228,113.523,25.283,2.8,4.4
-house:199,HouseE2,home,House,-237.944,111.852,25.283,3.2,3.3
-house:200,HouseA3,home,House,-230.125,108.27,25.283,3.6,3.7
-house:201,HouseB1,home,House,-223.521,103.989,25.283,3.4,4
-house:202,HouseC2,home,House,-42.949,121.607,295.283,4.6,3.4
-house:203,HouseD3,home,House,-32.654,139.305,295.283,2.8,4.4
-house:204,HouseE1,home,House,-31.197,146.137,295.283,3.2,3.3
-house:205,HouseA2,home,House,-27.828,153.504,295.283,3.6,3.7
-house:206,HouseB3,home,House,-57.588,128.078,115.283,3.4,4
-house:207,HouseC1,home,House,-44.976,152.203,115.283,4.6,3.4
-house:208,HouseD2,home,House,-294.45,158.228,205.283,2.8,4.4
-house:209,HouseE3,home,House,-288.081,153.45,205.283,3.2,3.3
-house:210,HouseA1,home,House,-281.252,150.114,205.283,3.6,3.7
-house:211,HouseB2,home,House,-273.298,147.518,205.283,3.4,4
-house:212,HouseC3,home,House,-264.907,142.338,205.283,4.6,3.4
-house:213,HouseD1,home,House,-302.736,140.686,25.283,2.8,4.4
-house:214,HouseE2,home,House,-295.452,139.015,25.283,3.2,3.3
-house:215,HouseA3,home,House,-287.633,135.433,25.283,3.6,3.7
-house:216,HouseB1,home,House,-281.029,131.152,25.283,3.4,4
-house:217,HouseC2,home,House,-272.15,128.175,25.283,4.6,3.4
-house:218,HouseD3,home,House,-20.525,164.984,295.283,2.8,4.4
-house:219,HouseE1,home,House,-19.068,171.816,295.283,3.2,3.3
-house:220,HouseA2,home,House,-15.699,179.183,295.283,3.6,3.7
-house:221,HouseB3,home,House,-10.991,186.692,295.283,3.4,4
-house:222,HouseC1,home,House,-29.345,185.297,115.283,4.6,3.4
-house:223,HouseD2,home,House,-27.211,193.911,115.283,2.8,4.4
-house:224,HouseE3,home,House,18.989,8.41,205.283,3.2,3.3
-house:225,HouseA1,home,House,36.849,-0.137,205.283,3.6,3.7
-house:226,HouseB2,home,House,44.803,-2.732,205.283,3.4,4
-house:227,HouseC3,home,House,53.194,-7.912,205.283,4.6,3.4
-house:228,HouseD1,home,House,61.356,-9.832,205.283,2.8,4.4
-house:229,HouseE2,home,House,67.274,-14.396,205.283,3.2,3.3
-house:230,HouseA3,home,House,22.059,-10.846,25.283,3.6,3.7
-house:231,HouseB1,home,House,76.902,-17.894,205.283,3.4,4
-house:232,HouseC2,home,House,84.842,-22.86,205.283,4.6,3.4
-house:233,HouseD3,home,House,93.908,-25.207,205.283,2.8,4.4
-house:234,HouseE1,home,House,99.373,-29.558,205.283,3.2,3.3
-house:235,HouseA2,home,House,106.654,-33.108,205.283,3.6,3.7
-house:236,HouseB3,home,House,115.06,-35.917,205.283,3.4,4
-house:237,HouseC1,home,House,122.547,-40.67,205.283,4.6,3.4
-house:238,HouseD2,home,House,71.245,-35.958,25.283,2.8,4.4
-house:239,HouseE3,home,House,78.981,-37.843,25.283,3.2,3.3
-house:240,HouseA1,home,House,98.193,-46.807,25.283,3.6,3.7
-house:241,HouseB2,home,House,105.25,-51.301,25.283,3.4,4
-house:242,HouseC3,home,House,5.905,-46.568,295.283,4.6,3.4
-house:243,HouseD1,home,House,20.898,-18.923,295.283,2.8,4.4
-house:244,HouseE2,home,House,-20.183,-102.151,295.283,3.2,3.3
-house:245,HouseA3,home,House,-0.2,-59.61,295.283,3.6,3.7
-house:246,HouseB1,home,House,-32.418,-129.108,295.283,3.4,4
-house:247,HouseC2,home,House,-29.441,-120.229,295.283,4.6,3.4
-house:248,HouseD3,home,House,12.935,-48.894,205.283,2.8,4.4
-house:249,HouseE1,home,House,18.4,-53.245,205.283,3.2,3.3
-house:250,HouseA2,home,House,25.682,-56.794,205.283,3.6,3.7
-house:251,HouseB3,home,House,34.087,-59.603,205.283,3.4,4
-house:252,HouseC1,home,House,41.574,-64.356,205.283,4.6,3.4
-house:253,HouseD2,home,House,9.121,-66.335,25.283,2.8,4.4
-house:254,HouseE3,home,House,16.857,-68.22,25.283,3.2,3.3
-house:255,HouseA1,home,House,23.771,-71.375,25.283,3.6,3.7
-house:256,HouseB2,home,House,55.879,-69.896,205.283,3.4,4
-house:257,HouseC3,home,House,76.567,-80.885,205.283,4.6,3.4
-house:258,HouseD1,home,House,84.729,-82.805,205.283,2.8,4.4
-house:259,HouseE2,home,House,90.647,-87.369,205.283,3.2,3.3
-house:260,HouseA3,home,House,49.632,-83.59,25.283,3.6,3.7
-house:261,HouseB1,home,House,56.236,-87.871,25.283,3.4,4
-house:262,HouseC2,home,House,65.115,-90.848,25.283,4.6,3.4
-house:263,HouseD3,home,House,72.686,-96.36,25.283,2.8,4.4
-house:264,HouseE1,home,House,79.518,-97.817,25.283,3.2,3.3
-house:265,HouseA2,home,House,86.885,-101.186,25.283,3.6,3.7
-house:266,HouseB3,home,House,94.394,-105.894,25.283,3.4,4
-house:267,HouseC1,home,House,-11.81,-105.497,205.283,4.6,3.4
-house:268,HouseD2,home,House,-3.196,-107.631,205.283,2.8,4.4
-house:269,HouseE3,home,House,3.173,-112.409,205.283,3.2,3.3
-house:270,HouseA1,home,House,10.003,-115.745,205.283,3.6,3.7
-house:271,HouseB2,home,House,17.956,-118.34,205.283,3.4,4
-house:272,HouseC3,home,House,-18.47,-117.724,25.283,4.6,3.4
-house:273,HouseD1,home,House,-11.803,-122.809,25.283,2.8,4.4
-house:274,HouseE2,home,House,-4.519,-124.48,25.283,3.2,3.3
-house:275,HouseA3,home,House,3.3,-128.062,25.283,3.6,3.7
-house:276,HouseB1,home,House,9.904,-132.343,25.283,3.4,4
-house:277,HouseC2,home,House,60.188,-61.591,295.283,4.6,3.4
-house:278,HouseD3,home,House,68.092,-48.956,295.283,2.8,4.4
-house:279,HouseE1,home,House,46.203,-58.303,115.283,3.2,3.3
-house:280,HouseA2,home,House,49.753,-51.022,115.283,3.6,3.7
-house:281,HouseB3,home,House,29.578,-128.973,295.283,3.4,4
-house:282,HouseC1,home,House,32.342,-120.546,295.283,4.6,3.4
-house:283,HouseD2,home,House,37.64,-113.427,295.283,2.8,4.4
-house:284,HouseE3,home,House,39.525,-105.69,295.283,3.2,3.3
-house:285,HouseA1,home,House,42.68,-98.776,295.283,3.6,3.7
-house:286,HouseB2,home,House,20.487,-110.523,115.283,3.4,4
-house:287,HouseC3,home,House,25.668,-102.131,115.283,4.6,3.4
-house:288,HouseD1,home,House,27.587,-93.969,115.283,2.8,4.4
-house:289,HouseE2,home,House,36.594,-78.648,115.283,3.2,3.3
-house:290,HouseA3,home,House,108.592,-99.716,295.283,3.6,3.7
-house:291,HouseB1,home,House,112.873,-93.112,295.283,3.4,4
-house:292,HouseC2,home,House,115.85,-84.233,295.283,4.6,3.4
-house:293,HouseD3,home,House,121.362,-76.661,295.283,2.8,4.4
-house:294,HouseE1,home,House,122.819,-69.83,295.283,3.2,3.3
-house:295,HouseA2,home,House,126.188,-62.463,295.283,3.6,3.7
-house:296,HouseB3,home,House,99.682,-83.342,115.283,3.4,4
-house:297,HouseC1,home,House,104.435,-75.855,115.283,4.6,3.4
-house:298,HouseD2,home,House,106.568,-67.241,115.283,2.8,4.4
-house:299,HouseE3,home,House,111.346,-60.871,115.283,3.2,3.3
-house:300,HouseA1,home,House,114.683,-54.042,115.283,3.6,3.7
+id,model,role,label,east,north,turn,half_width,half_depth,ends
+place:forge,Smithy,place,Three Nails smithy,-122.741,-8.808,115.283,4.4,3.7,3
+place:yard,Storehouse,place,Storage house,-104.657,-17.35,295.283,4.4,3.7,3
+place:shop,FoodShop,place,Food shop,-114.2,9.276,115.283,4.4,3.7,3
+place:inn,Tavern,tavern,Tavern,-105.708,29.596,115.283,4.4,3.7,3
+place:loom,WeaverShop,place,Weaver's workshop,-97.97,43.636,115.283,4.4,3.7,3
+place:office,LetterOffice,place,Letter office,-79.886,35.095,295.283,4.4,3.7,3
+home:C01-0305,SmallHome,home,Runa and Isabel's house,-143.488,-1.22,115.283,3.3,3,3
+home:C01-0038,SmallHome,home,Tenn's house,-138.363,9.63,115.283,3.3,3,3
+home:C01-0001,SmallHome,home,Cadel's house,-133.238,20.481,115.283,3.3,3,3
+home:C01-0007,SmallHome,home,Bryn and Antony's house,-126.405,34.948,115.283,3.3,3,3
+home:C01-0003,SmallHome,home,Denna and Martin's house,-121.279,45.799,115.283,3.3,3,3
+home:C01-0010,SmallHome,home,Emmet's house,-116.154,56.649,115.283,3.3,3,3
+home:F120-0001,SmallHome,home,Afon's lodging,-82.302,-16.849,295.283,3.3,3,3
+home:T01-0003,SmallHome,home,Frida's lodging,-87.427,-27.7,295.283,3.3,3,3
+home:T01-0006,SmallHome,home,Jarl's lodging,-65.218,19.319,295.283,3.3,3,3
+gate:south,GateSouth,gate,South Gate,-367.847,-50.079,205.283,12,7,3
+gate:west,GateWest,gate,West Gate,-522.545,266.296,295.283,8,6.5,3
+gate:north,GateEast,gate,North Gate,-187.361,360.132,25.283,11,6,3
+gate:bridge,GuardPost,gate,Bridge watch,17.984,9.327,205.283,3,2.5,3
+manor,Castle,manor,Aldermere Castle,-371.15,357.36,205.283,46,37,3
+noble:1,NobleHouseA,noble,House Amsel,-475.699,271.818,205.283,14,15,3
+noble:2,NobleHouseB,noble,House Corvane,-445.383,256.393,205.283,14,15,3
+noble:3,NobleHouseC,noble,House Merrow,-416.348,238.255,205.283,14,15,3
+noble:4,NobleHouseA,noble,House Tarn,-388.218,220.544,205.283,14,15,3
+noble:5,NobleHouseB,noble,House Ashdown,-448.919,314.466,25.283,14,15,3
+noble:6,NobleHouseC,noble,House Lyle,-417.322,301.753,25.283,14,15,3
+green:garden,PublicGarden,green,Castle garden,-373.493,282.157,25.283,16,13,3
+hall,TownHall,hall,Town hall,-264.791,182.153,205.283,13,7.5,3
+market,MarketHall,stall,Market hall,-276.536,157.287,205.283,14,6,3
+court,CourtHall,court,Court hall,-286.265,202.249,205.283,10,7.5,3
+registry,CityShopHouse,office,Town registry,-224.052,160.698,295.283,4.25,5.25,3
+bakery,BakeHouse,cook,Bakehouse,-332.801,152.896,25.283,5,5.5,3
+kitchen,BakeHouse,cook,Cook house,-241.099,112.9,25.283,5,5.5,3
+market:shop1,CityShopHouse,stall,Lamp and ribbon shop,-341.416,158.071,25.283,4.25,5.25,3
+market:shop2,CityShopHouse,stall,Potion and pen shop,-231.63,109.533,25.283,4.25,5.25,3
+temple,DawnTemple,temple,Temple of the Dawn,-147.664,205.351,205.283,9.5,17.5,3
+school,Academy,school,Aldermere Academy,-236.359,300.883,115.283,19,15,3
+clinic,CityClinic,clinic,Remedy Row clinic,-129.179,178.925,205.283,8,6,3
+lantern,LanternHouse,alms,Lantern House,-178.484,203.319,205.283,7,6.5,3
+apothecary,CityShopHouse,clinic,Apothecary,-114.235,170.76,205.283,4.25,5.25,3
+baths,Bathhouse,baths,Bathhouse,-86.208,117.708,205.283,12,8,3
+guild,CityGuildHall,office,Adventurers' guild,-247.353,-17.412,25.283,16,10.5,3
+training,TrainingGround,training,Guild training ground,-214.915,-37.71,25.283,21,14,3
+inn:gate,CoachingInn,tavern,The Lifted Horseshoe,-334.01,-22.93,295.283,17,15,3
+stable,LiveryStable,store,Gate stables,-375.706,-18.719,115.283,8,5,3
+lodge,WatchHouse,store,Watch house,-325.555,9.02,295.283,6,5,3
+inn:market,Tavern2,tavern,The Red Shuttle,-207.479,99.785,25.283,6,6.5,3
+inn:river,Tavern2,tavern,The Dry Anchor,-45.444,95.136,295.283,6,6.5,3
+smithy2,ForgeHouse,smith,Anvil Lane forge,-430.032,160.114,18.783,6,5.5,3
+smithy3,ForgeHouse,smith,Farrier,-398.072,-8.707,25.283,6,5.5,3
+smithy4,ForgeHouse,smith,Wharf forge,26.426,-98.066,115.283,6,5.5,3
+smithy5,ForgeHouse,smith,Nailmakers,-37.831,114.765,295.283,6,5.5,3
+smithy6,ForgeHouse,smith,Bridge forge,91.437,-44.721,25.283,6,5.5,3
+weave1,LoomHall,weaver,Weaver Lane looms,-151.165,101.94,295.283,7,5.5,3
+weave2,LoomHall,weaver,Red Shuttle looms,-113.288,88.473,295.283,7,5.5,3
+weave3,LoomHall,weaver,Cloak hall,-66.839,151.691,205.283,7,5.5,3
+weave4,LoomHall,weaver,Dyers' yard,-11.552,179.768,295.283,7,5.5,3
+weave5,LoomHall,weaver,Fullers' hall,-441.854,118.696,25.283,7,5.5,3
+weave6,LoomHall,weaver,East bank looms,67.019,-73.002,205.283,7,5.5,3
+carpenter,CarpenterHall,store,Carpenter's yard,-458.612,101.948,205.283,7,6,3
+granary,CityGranary,store,Granary,-25.495,143.223,295.283,13,6,3
+mill,WaterMill,store,Old Ford mill,-20.853,95.686,295.283,6,5.5,3
+wharf,RiverStore,store,Lower wharf,16.863,-30.51,295.283,9,7,3
+iron,RiverStore,store,Iron and salt store,-2.783,-72.104,295.283,9,7,3
+freight,RiverStore,store,Freight store,-12.179,-91.996,295.283,9,7,3
+tannery,TanYard,store,Tannery,-35.744,-138.375,295.283,7,5,3
+customs,CityShopHouse,office,Toll house,30.618,4.466,205.283,4.25,5.25,3
+pasture,Pasture,pasture,Pasture,131.506,23.722,295.283,14,12,3
+green:cross,Fountain,green,Market Cross,-60.894,65.938,295.283,8,8,3
+green:temple,CityStatue,green,Temple square,-150.33,164.584,205.283,1.5,1.5,3
+green:guild,Fountain,green,Guild square,-230.496,8.91,25.283,7,7,3
+green:east,CityStatue,green,East green,43.764,-33.263,25.283,8,8,3
+green:west,CityStatue,green,Castle place,-356.586,306.244,205.283,1.5,1.5,3
+well:reserve,WellHouse,well,Reserve well,-62.198,84.249,295.283,1.4,1.4,3
+well:east,WellHouse,well,East well,67.046,-54.214,295.283,1.4,1.4,3
+well:west,WellHouse,well,Craft well,-416.636,111.208,25.283,1.4,1.4,3
+well:quarter,WellHouse,well,Market well,-103.709,-1.761,115.283,1.4,1.4,3
+well:market,WellHouse,well,Town hall well,-245.176,165.146,295.283,1.4,1.4,3
+well:south,WellHouse,well,South lanes well,-395.329,48.612,25.283,1.4,1.4,3
+well:north,WellHouse,well,Temple well,-174.567,188.198,205.283,1.4,1.4,3
+stall:0,StallA,stall,Market stall,-86.91,-0.849,295.283,1.9,1.3,3
+stall:1,StallB,stall,Market stall,-88.832,-4.918,295.283,1.9,1.3,3
+stall:2,StallC,stall,Market stall,-79.895,13.533,295.283,1.9,1.3,3
+stall:3,StallD,stall,Market stall,-54.364,54.006,295.283,1.9,1.3,3
+stall:4,StallA,stall,Market stall,-47.531,68.473,295.283,1.9,1.3,3
+stall:5,StallB,stall,Market stall,-305.271,162.012,205.283,1.9,1.3,3
+stall:6,StallC,stall,Market stall,-299.846,159.449,205.283,1.9,1.3,3
+stall:7,StallD,stall,Market stall,-260.06,140.657,205.283,1.9,1.3,3
+stall:8,StallA,stall,Market stall,-254.635,138.095,205.283,1.9,1.3,3
+stall:9,StallB,stall,Market stall,-298.224,176.931,25.283,1.9,1.3,3
+stall:10,StallC,stall,Market stall,-292.799,174.369,25.283,1.9,1.3,3
+stall:11,StallD,stall,Market stall,-253.013,155.577,25.283,1.9,1.3,3
+stall:12,StallA,stall,Market stall,-238.834,21.696,115.283,1.9,1.3,3
+stall:13,StallB,stall,Market stall,-241.397,16.271,115.283,1.9,1.3,3
+stall:14,StallC,stall,Market stall,-214.42,10.165,295.283,1.9,1.3,3
+stall:15,StallD,stall,Market stall,34.949,-19.146,205.283,1.9,1.3,3
+stall:16,StallA,stall,Market stall,42.182,-22.563,205.283,1.9,1.3,3
+bench:0,StoneBench,bench,Bench,-70.238,63.716,295.283,0.9,0.3,3
+bench:1,StoneBench,bench,Bench,-54.137,63.852,115.283,0.9,0.3,3
+bench:2,StoneBench,bench,Bench,-172.458,173.93,115.283,0.9,0.3,3
+bench:3,StoneBench,bench,Bench,-156.082,161.772,25.283,0.9,0.3,3
+bench:4,StoneBench,bench,Bench,-165.625,188.398,115.283,0.9,0.3,3
+bench:5,StoneBench,bench,Bench,-147.113,180.76,205.283,0.9,0.3,3
+bench:6,StoneBench,bench,Bench,-242.186,7.575,115.283,0.9,0.3,3
+bench:7,StoneBench,bench,Bench,-224.102,-0.967,295.283,0.9,0.3,3
+bench:8,StoneBench,bench,Bench,-216.329,15.49,295.283,0.9,0.3,3
+bench:9,StoneBench,bench,Bench,-381.867,306.573,25.283,0.9,0.3,3
+bench:10,StoneBench,bench,Bench,-363.783,298.031,25.283,0.9,0.3,3
+bench:11,StoneBench,bench,Bench,-277.2,176.954,205.283,0.9,0.3,3
+bench:12,StoneBench,bench,Bench,-260.924,169.267,205.283,0.9,0.3,3
+bench:13,StoneBench,bench,Bench,42.496,-26.581,205.283,0.9,0.3,3
+bench:14,StoneBench,bench,Bench,61.221,-33.767,115.283,0.9,0.3,3
+bench:15,StoneBench,bench,Bench,-34.57,68.987,115.283,0.9,0.3,3
+bench:16,StoneBench,bench,Bench,-40.976,55.424,115.283,0.9,0.3,3
+bench:17,StoneBench,bench,Bench,-0.855,141.537,115.283,0.9,0.3,3
+house:0,RowD8,home,House,-514.972,251.864,21.047,4.25,5.75,1
+house:1,RowH8,home,House,-506.86,249.278,21.047,4.25,5.25,0
+house:2,RowC8,home,House,-499.394,246.405,21.047,3.75,5.25,0
+house:3,RowD8,home,House,-492.107,243.066,21.047,4.25,5.75,2
+house:4,RowD8,home,House,-506.785,271.75,201.047,4.25,5.75,2
+house:5,RowC8,home,House,-499.498,268.411,201.047,3.75,5.25,1
+house:6,RowC8,home,House,-472.139,234.846,31.993,3.75,5.25,1
+house:7,RowH8,home,House,-465.354,230.608,31.993,4.25,5.25,0
+house:8,RowD8,home,House,-458.41,225.68,31.993,4.25,5.75,0
+house:9,RowC8,home,House,-451.36,221.866,31.993,3.75,5.25,0
+house:10,RowG8,home,House,-444.443,217.839,31.993,4.25,5,2
+house:11,RowH8,home,House,-428.037,207.296,31.993,4.25,5.25,3
+house:12,RowG8,home,House,-419.955,203.037,30.477,4.25,5,1
+house:13,RowH8,home,House,-412.756,198.51,30.477,4.25,5.25,0
+house:14,RowD8,home,House,-405.684,193.768,30.477,4.25,5.75,0
+house:15,RowC8,home,House,-398.536,190.142,30.477,3.75,5.25,2
+house:16,RowH8,home,House,-380.869,179.744,30.477,4.25,5.25,3
+house:17,RowB3,home,House,-373.133,176.261,27.773,3.5,5,1
+house:18,RowC3,home,House,-366.835,172.662,27.773,3.75,5.25,0
+house:19,RowE3,home,House,-359.756,168.934,27.773,4.25,5.25,0
+house:20,RowB3,home,House,-352.783,165.544,27.773,3.5,5,2
+house:21,RowC5,home,House,-323.922,150.063,27.773,3.75,5.25,1
+house:22,RowH5,home,House,-316.843,146.335,27.773,4.25,5.25,2
+house:23,RowA8,home,House,-367.365,195.262,207.773,3.25,4.5,2
+house:24,RowG8,home,House,-360.496,192.21,207.773,4.25,5,0
+house:25,RowH8,home,House,-352.858,188.47,207.773,4.25,5.25,0
+house:26,RowD8,home,House,-345.105,184.952,207.773,4.25,5.75,0
+house:27,RowC5,home,House,-338.259,180.782,207.773,3.75,5.25,0
+house:28,RowH5,home,House,-331.181,177.054,207.773,4.25,5.25,1
+house:29,RowB5,home,House,-321.786,171.824,207.773,3.5,5,3
+house:30,RowG5,home,House,-308.018,143.33,23.851,4.25,5,1
+house:31,RowD5,home,House,-300.547,139.207,23.851,4.25,5.75,2
+house:32,RowD5,home,House,-221.657,109.405,16.441,4.25,5.75,3
+house:33,RowC5,home,House,-235.375,135.348,196.441,3.75,5.25,2
+house:34,RowG5,home,House,-227.773,132.844,196.441,4.25,5,0
+house:35,RowD5,home,House,-219.408,131.158,196.441,4.25,5.75,0
+house:36,RowB5,home,House,-212.187,128.245,196.441,3.5,5,0
+house:37,RowA3,home,House,-205.855,125.855,196.441,3.25,4.5,1
+house:38,RowE3,home,House,-191.735,122.47,196.441,4.25,5.25,3
+house:39,RowA3,home,House,-196.064,101.015,27.946,3.25,4.5,1
+house:40,RowE3,home,House,-189.79,96.838,27.946,4.25,5.25,0
+house:41,RowB3,home,House,-182.827,93.427,27.946,3.5,5,0
+house:42,RowE3,home,House,-176.098,89.574,27.946,4.25,5.25,0
+house:43,RowC3,home,House,-169.031,85.825,27.946,3.75,5.25,2
+house:44,RowB3,home,House,-183.613,116.484,207.946,3.5,5,2
+house:45,RowE3,home,House,-176.65,113.073,207.946,4.25,5.25,0
+house:46,RowA3,home,House,-170.376,108.896,207.946,3.25,4.5,1
+house:47,RowB3,home,House,-162.649,81.73,34.745,3.5,5,1
+house:48,RowC3,home,House,-156.834,77.393,34.745,3.75,5.25,0
+house:49,RowE3,home,House,-150.261,72.833,34.745,4.25,5.25,0
+house:50,RowA3,home,House,-143.671,69.175,34.745,3.25,4.5,2
+house:51,RowB3,home,House,-131.836,60.358,34.745,3.5,5,3
+house:52,RowA3,home,House,-144.757,93.051,214.745,3.25,4.5,2
+house:53,RowB3,home,House,-138.925,89.615,214.745,3.5,5,1
+house:54,RowC2,home,House,-353.897,-42.632,292.681,3.75,5.25,3
+house:55,RowC2,home,House,-372.157,-34.459,112.68,3.75,5.25,3
+house:56,RowA2,home,House,-362.018,-12.143,112.68,3.25,4.5,3
+house:57,RowA2,home,House,-338.753,2.475,282.479,3.25,4.5,3
+house:58,RowC2,home,House,-333.591,22.328,282.479,3.75,5.25,3
+house:59,RowE2,home,House,-358.52,2.241,102.479,4.25,5.25,2
+house:60,RowC2,home,House,-356.792,10.052,102.479,3.75,5.25,0
+house:61,RowF2,home,House,-355.443,18.459,102.479,4.75,5.75,0
+house:62,RowA2,home,House,-352.494,26,102.479,3.25,4.5,1
+house:63,RowC2,home,House,-349.121,44.713,102.479,3.75,5.25,3
+house:64,RowC2,home,House,-329.349,37.294,291.197,3.75,5.25,1
+house:65,RowE2,home,House,-326.457,44.752,291.197,4.25,5.25,0
+house:66,RowB2,home,House,-323.887,52.068,291.197,3.5,5,0
+house:67,RowF2,home,House,-320.205,59.489,291.197,4.75,5.75,2
+house:68,RowC2,home,House,-344.742,52.916,111.197,3.75,5.25,2
+house:69,RowF2,home,House,-342.135,61.022,111.197,4.75,5.75,0
+house:70,RowB2,home,House,-338.452,68.443,111.197,3.5,5,1
+house:71,RowC3,home,House,-332.81,83.684,111.197,3.75,5.25,3
+house:72,RowA3,home,House,-313.055,76.412,303.814,3.25,4.5,1
+house:73,RowB3,home,House,-308.884,81.742,303.814,3.5,5,0
+house:74,RowC3,home,House,-304.641,87.627,303.814,3.75,5.25,0
+house:75,RowH5,home,House,-300.189,94.273,303.814,4.25,5.25,2
+house:76,RowB3,home,House,-326.476,90.517,123.814,3.5,5,2
+house:77,RowE3,home,House,-322.371,97.095,123.814,4.25,5.25,0
+house:78,RowG5,home,House,-317.433,104.018,123.814,4.25,5,1
+house:79,RowB5,home,House,-290.709,110.084,299.468,3.5,5,1
+house:80,RowD5,home,House,-286.244,116.463,299.468,4.25,5.75,0
+house:81,RowC5,home,House,-282.744,123.674,299.468,3.75,5.25,0
+house:82,RowG5,home,House,-279.026,130.762,299.468,4.25,5,2
+house:83,RowC5,home,House,-309.011,117.841,119.468,3.75,5.25,2
+house:84,RowG5,home,House,-304.858,124.683,119.468,4.25,5,1
+house:85,RowB7,home,House,-200.173,353.619,112.992,3.5,5,1
+house:86,RowH7,home,House,-203.43,346.582,112.992,4.25,5.25,0
+house:87,RowG7,home,House,-206.52,338.66,112.992,4.25,5,0
+house:88,RowB7,home,House,-209.548,331.525,112.992,3.5,5,2
+house:89,RowC7,home,House,-183.205,345.604,292.992,3.75,5.25,2
+house:90,RowH7,home,House,-186.33,338.24,292.992,4.25,5.25,0
+house:91,RowG7,home,House,-189.881,330.513,292.992,4.25,5,0
+house:92,RowH7,home,House,-192.971,322.59,292.992,4.25,5.25,1
+house:93,RowG7,home,House,-199.648,303.606,281.834,4.25,5,2
+house:94,RowH7,home,House,-201.147,295.235,281.834,4.25,5.25,0
+house:95,RowC7,home,House,-202.787,287.405,281.834,3.75,5.25,0
+house:96,RowG7,home,House,-204.673,279.627,281.834,4.25,5,0
+house:97,RowB7,home,House,-206.262,272.041,281.834,3.5,5,1
+house:98,RowB7,home,House,-226.762,259.81,96.104,3.5,5,1
+house:99,RowH7,home,House,-227.834,252.131,96.104,4.25,5.25,0
+house:100,RowG7,home,House,-228.489,243.652,96.104,4.25,5,0
+house:101,RowH7,home,House,-229.642,235.227,96.104,4.25,5.25,0
+house:102,RowC7,home,House,-230.493,227.272,96.104,3.75,5.25,0
+house:103,RowG7,home,House,-231.095,219.291,96.104,4.25,5,2
+house:104,RowH7,home,House,-208.198,257.071,276.104,4.25,5.25,2
+house:105,RowC7,home,House,-209.048,249.116,276.104,3.75,5.25,0
+house:106,RowB7,home,House,-210.068,241.934,276.104,3.5,5,0
+house:107,RowG7,home,House,-210.892,234.228,276.104,4.25,5,0
+house:108,RowC7,home,House,-211.494,226.246,276.104,3.75,5.25,1
+house:109,RowC7,home,House,-233.203,211.289,101.959,3.75,5.25,1
+house:110,RowH5,home,House,-234.861,203.463,101.959,4.25,5.25,0
+house:111,RowD5,home,House,-237.111,195.251,101.959,4.25,5.75,0
+house:112,RowC5,home,House,-238.28,187.321,101.959,3.75,5.25,0
+house:113,RowB5,home,House,-239.538,180.176,101.959,3.5,5,2
+house:114,RowB7,home,House,-215.948,202.268,281.959,3.5,5,2
+house:115,RowG7,home,House,-217.554,194.686,281.959,4.25,5,0
+house:116,RowH5,home,House,-219.071,186.319,281.959,4.25,5.25,1
+house:117,RowD5,home,House,-242.898,172.866,107.153,4.25,5.75,3
+house:118,RowC5,home,House,-231.343,144.183,287.153,3.75,5.25,3
+house:119,RowA4,home,House,-59.194,89.243,291.047,3.25,4.5,3
+house:120,RowE4,home,House,-83.912,73.039,111.047,4.25,5.25,2
+house:121,RowF4,home,House,-81.147,81.618,111.047,4.75,5.75,0
+house:122,RowB4,home,House,-77.484,89.048,111.047,3.5,5,1
+house:123,RowA4,home,House,-51.816,108.457,290.994,3.25,4.5,3
+house:124,RowB4,home,House,-65.09,121.316,110.994,3.5,5,2
+house:125,RowA4,home,House,-62.205,127.439,110.994,3.25,4.5,1
+house:126,RowE4,home,House,-29.375,164.165,291.383,4.25,5.25,3
+house:127,RowE4,home,House,-51.788,156.295,111.383,4.25,5.25,2
+house:128,RowA4,home,House,-48.355,163.005,111.383,3.25,4.5,0
+house:129,RowF4,home,House,-46.602,170.91,111.383,4.75,5.75,1
+house:130,RowA4,home,House,-20.476,193.622,286.957,3.25,4.5,3
+house:131,RowF4,home,House,-11.697,218.127,286.957,4.75,5.75,3
+house:132,RowB4,home,House,-40.018,187.819,106.957,3.5,5,2
+house:133,RowF4,home,House,-38.329,195.929,106.957,4.75,5.75,0
+house:134,RowE4,home,House,-35.226,204.392,106.957,4.25,5.25,0
+house:135,RowA4,home,House,-32.321,211.347,106.957,3.25,4.5,1
+house:136,RowA4,home,House,-61.464,45.028,112.557,3.25,4.5,3
+house:137,RowB4,home,House,-48.213,78.235,112.557,3.5,5,2
+house:138,RowA4,home,House,-45.161,84.277,112.557,3.25,4.5,1
+house:139,RowA4,home,House,-37.087,101.784,114.137,3.25,4.5,3
+house:140,RowA4,home,House,-12.852,156.11,113.981,3.25,4.5,3
+house:141,RowA4,home,House,7.726,169.118,279.338,3.25,4.5,1
+house:142,RowE4,home,House,9.683,176.397,279.338,4.25,5.25,0
+house:143,RowF4,home,House,11.636,185.196,279.338,4.75,5.75,0
+house:144,RowA4,home,House,11.701,193.293,279.338,3.25,4.5,2
+house:145,RowA4,home,House,2.811,200.248,226.208,3.25,4.5,1
+house:146,RowF4,home,House,-1.823,206.888,226.208,4.75,5.75,2
+house:147,RowE4,home,House,-22.599,227.836,226.208,4.25,5.25,3
+house:148,RowH5,home,House,-287.381,216.678,288.494,4.25,5.25,1
+house:149,RowC5,home,House,-284.843,224.265,288.494,3.75,5.25,0
+house:150,RowD5,home,House,-281.831,231.693,288.494,4.25,5.75,2
+house:151,RowC5,home,House,-316.188,187.298,108.494,3.75,5.25,2
+house:152,RowD5,home,House,-314.124,195.044,108.494,4.25,5.75,0
+house:153,RowB5,home,House,-310.955,202.156,108.494,3.5,5,0
+house:154,RowC5,home,House,-308.892,209.11,108.494,3.75,5.25,0
+house:155,RowH5,home,House,-306.354,216.697,108.494,4.25,5.25,0
+house:156,RowD5,home,House,-304.132,224.917,108.494,4.25,5.75,1
+house:157,RowH7,home,House,-281.519,242.002,280.539,4.25,5.25,1
+house:158,RowG7,home,House,-280.21,250.405,280.539,4.25,5,0
+house:159,RowB7,home,House,-278.792,258.024,280.539,3.5,5,2
+house:160,RowD8,home,House,-301.902,233.589,100.539,4.25,5.75,2
+house:161,RowH8,home,House,-299.855,241.854,100.539,4.25,5.25,0
+house:162,RowD8,home,House,-298.792,250.302,100.539,4.25,5.75,0
+house:163,RowG8,home,House,-296.5,258.521,100.539,4.25,5,1
+house:164,RowD8,home,House,-285.518,275.176,200.884,4.25,5.75,1
+house:165,RowH8,home,House,-293.637,277.739,200.884,4.25,5.25,0
+house:166,RowG8,home,House,-301.668,280.536,200.884,4.25,5,2
+house:167,RowD8,home,House,-305.838,262.594,20.884,4.25,5.75,3
+house:168,RowA8,home,House,-318.297,287.765,207.073,3.25,4.5,1
+house:169,RowD8,home,House,-324.406,292.291,207.073,4.25,5.75,0
+house:170,RowA8,home,House,-331.653,294.592,207.073,3.25,4.5,2
+house:171,RowG8,home,House,-324.698,271.945,27.073,4.25,5,2
+house:172,RowH8,home,House,-332.381,275.591,27.073,4.25,5.25,0
+house:173,RowC8,home,House,-339.504,279.232,27.073,3.75,5.25,1
+house:174,RowH8,home,House,-358.948,203.524,310.352,4.25,5.25,1
+house:175,RowD8,home,House,-353.064,209.678,310.352,4.25,5.75,0
+house:176,RowC8,home,House,-348.265,216.098,310.352,3.75,5.25,0
+house:177,RowH8,home,House,-343.085,222.195,310.352,4.25,5.25,0
+house:178,RowD8,home,House,-337.2,228.349,310.352,4.25,5.75,0
+house:179,RowG8,home,House,-361.468,227.972,130.352,4.25,5,2
+house:180,RowH8,home,House,-356.155,234.612,130.352,4.25,5.25,0
+house:181,RowD8,home,House,-351.033,241.413,130.352,4.25,5.75,0
+house:182,RowH8,home,House,-332.185,235.103,310.08,4.25,5.25,0
+house:183,RowD8,home,House,-326.33,241.285,310.08,4.25,5.75,0
+house:184,RowG8,home,House,-321.431,248.272,310.08,4.25,5,0
+house:185,RowC8,home,House,-316.089,254.232,310.08,3.75,5.25,2
+house:186,RowD8,home,House,-345.697,247.779,130.08,4.25,5.75,0
+house:187,RowH8,home,House,-339.841,253.961,130.08,4.25,5.25,0
+house:188,RowC8,home,House,-334.691,260.082,130.08,3.75,5.25,1
+house:189,RowE4,home,House,21.587,-11.728,25.283,4.25,5.25,1
+house:190,RowB4,home,House,28.701,-14.812,25.283,3.5,5,2
+house:191,RowA4,home,House,71.638,-34.54,25.283,3.25,4.5,1
+house:192,RowF4,home,House,38.982,0.515,205.283,4.75,5.75,2
+house:193,RowA4,home,House,45.682,-4.032,205.283,3.25,4.5,0
+house:194,RowB4,home,House,51.999,-6.463,205.283,3.5,5,0
+house:195,RowE4,home,House,59.113,-9.547,205.283,4.25,5.25,0
+house:196,RowA4,home,House,65.574,-13.428,205.283,3.25,4.5,1
+house:197,RowF4,home,House,78.338,-39.087,25.283,4.75,5.75,2
+house:198,RowE4,home,House,101.609,-49.526,25.283,4.25,5.25,1
+house:199,RowB4,home,House,108.724,-52.61,25.283,3.5,5,0
+house:200,RowA4,home,House,115.041,-55.041,25.283,3.25,4.5,2
+house:201,RowF4,home,House,126.713,-61.937,25.283,4.75,5.75,3
+house:202,RowA4,home,House,84.111,-22.183,205.283,3.25,4.5,2
+house:203,RowB4,home,House,90.428,-24.614,205.283,3.5,5,0
+house:204,RowF4,home,House,98.208,-27.459,205.283,4.75,5.75,0
+house:205,RowA4,home,House,104.908,-32.006,205.283,3.25,4.5,0
+house:206,RowB4,home,House,111.224,-34.437,205.283,3.5,5,0
+house:207,RowE4,home,House,118.339,-37.521,205.283,4.25,5.25,0
+house:208,RowF4,home,House,126.69,-40.913,205.283,4.75,5.75,1
+house:209,RowH8,home,House,-495.116,231.629,128.19,4.25,5.25,1
+house:210,RowC8,home,House,-500.062,225.341,128.19,3.75,5.25,0
+house:211,RowB3,home,House,-504.348,219.488,128.19,3.5,5,0
+house:212,RowE3,home,House,-509.336,213.552,128.19,4.25,5.25,0
+house:213,RowA3,home,House,-513.384,207.193,128.19,3.25,4.5,2
+house:214,RowC8,home,House,-476.724,226.704,308.19,3.75,5.25,2
+house:215,RowD8,home,House,-481.278,220.107,308.19,4.25,5.75,0
+house:216,RowG8,home,House,-487.123,213.89,308.19,4.25,5,1
+house:217,RowB3,home,House,-495.994,194.481,30.477,3.5,5,1
+house:218,RowE3,home,House,-489.441,190.335,30.477,4.25,5.25,0
+house:219,RowC3,home,House,-482.547,186.277,30.477,3.75,5.25,0
+house:220,RowA3,home,House,-476.134,183.373,30.477,3.25,4.5,0
+house:221,RowB3,home,House,-470.57,179.519,30.477,3.5,5,0
+house:222,RowC3,home,House,-464.448,175.626,30.477,3.75,5.25,2
+house:223,RowE3,home,House,-450.659,167.511,30.477,4.25,5.25,3
+house:224,RowA3,home,House,-482.239,205.531,210.477,3.25,4.5,2
+house:225,RowE3,home,House,-475.395,202.373,210.477,4.25,5.25,0
+house:226,RowB3,home,House,-468.842,198.227,210.477,3.5,5,0
+house:227,RowA3,home,House,-463.278,194.373,210.477,3.25,4.5,0
+house:228,RowE3,home,House,-456.434,191.215,210.477,4.25,5.25,1
+house:229,RowE3,home,House,-439.905,165.836,18.701,4.25,5.25,3
+house:230,RowB3,home,House,-419.697,159.259,18.701,3.5,5,3
+house:231,RowA3,home,House,-442.586,184.427,198.701,3.25,4.5,2
+house:232,RowE3,home,House,-435.241,182.732,198.701,4.25,5.25,0
+house:233,RowB3,home,House,-427.98,180.011,198.701,3.5,5,0
+house:234,RowA3,home,House,-421.747,177.373,198.701,3.25,4.5,0
+house:235,RowE3,home,House,-414.403,175.678,198.701,4.25,5.25,0
+house:236,RowB3,home,House,-407.142,172.957,198.701,3.5,5,1
+house:237,RowA3,home,House,-401.068,151.05,33.136,3.25,4.5,1
+house:238,RowB3,home,House,-395.689,146.942,33.136,3.5,5,0
+house:239,RowC3,home,House,-389.755,142.769,33.136,3.75,5.25,0
+house:240,RowE3,home,House,-383.056,138.396,33.136,4.25,5.25,0
+house:241,RowB3,home,House,-376.429,134.369,33.136,3.5,5,2
+house:242,RowA3,home,House,-367.992,129.458,33.136,3.25,4.5,3
+house:243,RowA3,home,House,-353.338,119.892,33.136,3.25,4.5,3
+house:244,RowB3,home,House,-393.514,165.823,213.136,3.5,5,2
+house:245,RowE3,home,House,-386.888,161.796,213.136,4.25,5.25,0
+house:246,RowB3,home,House,-380.535,157.351,213.136,3.5,5,0
+house:247,RowA3,home,House,-375.156,153.242,213.136,3.25,4.5,0
+house:248,RowE3,home,House,-368.465,149.77,213.136,4.25,5.25,1
+house:249,RowB3,home,House,-359.6,143.685,213.136,3.5,5,2
+house:250,RowA3,home,House,-354.221,139.576,213.136,3.25,4.5,1
+house:251,RowB3,home,House,-345.621,117.223,24.295,3.5,5,1
+house:252,RowE3,home,House,-338.66,113.806,24.295,4.25,5.25,0
+house:253,RowC3,home,House,-331.368,110.515,24.295,3.75,5.25,2
+house:254,RowE3,home,House,-346.954,136.751,204.295,4.25,5.25,2
+house:255,RowC5,home,House,-339.663,133.459,204.295,3.75,5.25,0
+house:256,RowD5,home,House,-332.165,130.623,204.295,4.25,5.75,0
+house:257,RowH5,home,House,-324.624,126.671,204.295,4.25,5.25,0
+house:258,RowC5,home,House,-317.332,123.379,204.295,3.75,5.25,1
+house:259,RowE3,home,House,-513.587,196.242,100.607,4.25,5.25,1
+house:260,RowB3,home,House,-514.768,188.578,100.607,3.5,5,0
+house:261,RowA3,home,House,-515.519,181.852,100.607,3.25,4.5,0
+house:262,RowC3,home,House,-517.544,175.109,100.607,3.75,5.25,0
+house:263,RowE3,home,House,-519.017,167.246,100.607,4.25,5.25,0
+house:264,RowB3,home,House,-520.198,159.582,100.607,3.5,5,2
+house:265,RowA3,home,House,-498.964,183.33,280.607,3.25,4.5,2
+house:266,RowB3,home,House,-499.715,176.603,280.607,3.5,5,0
+house:267,RowC3,home,House,-500.803,169.431,280.607,3.75,5.25,1
+house:268,RowA3,home,House,-490.92,142.905,33.58,3.25,4.5,1
+house:269,RowB3,home,House,-485.573,138.755,33.58,3.5,5,0
+house:270,RowC3,home,House,-479.671,134.537,33.58,3.75,5.25,2
+house:271,RowA3,home,House,-467.593,127.418,33.58,3.25,4.5,3
+house:272,RowE3,home,House,-492.069,163.773,213.58,4.25,5.25,2
+house:273,RowA3,home,House,-486.236,159,213.58,3.25,4.5,0
+house:274,RowC3,home,House,-479.989,155.753,213.58,3.75,5.25,0
+house:275,RowB3,home,House,-474.087,151.535,213.58,3.5,5,1
+house:276,RowA3,home,House,-458.457,126.496,17.897,3.25,4.5,1
+house:277,RowB3,home,House,-452.187,123.946,17.897,3.5,5,2
+house:278,RowE3,home,House,-429.663,116.41,17.897,4.25,5.25,3
+house:279,RowE3,home,House,-459.971,144.587,197.897,4.25,5.25,2
+house:280,RowB3,home,House,-452.673,141.967,197.897,3.5,5,0
+house:281,RowE3,home,House,-445.221,139.824,197.897,4.25,5.25,0
+house:282,RowA3,home,House,-438.314,136.805,197.897,3.25,4.5,0
+house:283,RowB3,home,House,-431.737,135.207,197.897,3.5,5,0
+house:284,RowC3,home,House,-424.761,133.217,197.897,3.75,5.25,1
+house:285,RowE3,home,House,-408.584,127.992,197.897,4.25,5.25,3
+house:286,RowB3,home,House,-411.558,106.945,34.745,3.5,5,1
+house:287,RowA3,home,House,-405.727,103.509,34.745,3.25,4.5,0
+house:288,RowC3,home,House,-400.403,98.903,34.745,3.75,5.25,0
+house:289,RowB3,home,House,-394.303,94.977,34.745,3.5,5,0
+house:290,RowE3,home,House,-388.077,90.354,34.745,4.25,5.25,2
+house:291,RowA3,home,House,-370.805,79.287,34.745,3.25,4.5,3
+house:292,RowA3,home,House,-401.538,120.076,214.745,3.25,4.5,2
+house:293,RowB3,home,House,-395.707,116.639,214.745,3.5,5,0
+house:294,RowE3,home,House,-389.196,112.428,214.745,4.25,5.25,0
+house:295,RowB3,home,House,-382.971,107.806,214.745,3.5,5,0
+house:296,RowA3,home,House,-377.709,103.548,214.745,3.25,4.5,1
+house:297,RowC2,home,House,-361.797,77.355,19.572,3.75,5.25,1
+house:298,RowA2,home,House,-354.95,75.716,19.572,3.25,4.5,0
+house:299,RowC2,home,House,-348.605,72.665,19.572,3.75,5.25,2
+house:300,RowC3,home,House,-363.472,96.523,199.572,3.75,5.25,2
+house:301,RowE3,home,House,-355.934,93.843,199.572,4.25,5.25,0
+house:302,RowB3,home,House,-348.716,91.012,199.572,3.5,5,0
+house:303,RowC3,home,House,-341.801,88.818,199.572,3.75,5.25,1
+house:304,RowH5,home,House,-289.763,92.506,22.103,4.25,5.25,1
+house:305,RowG5,home,House,-281.794,89.539,22.103,4.25,5,0
+house:306,RowD5,home,House,-274.201,85.646,22.103,4.25,5.75,0
+house:307,RowA3,home,House,-266.781,83.982,22.103,3.25,4.5,2
+house:308,RowB3,home,House,-251.451,77.216,22.103,3.5,5,1
+house:309,RowC5,home,House,-279.472,107.215,202.103,3.75,5.25,2
+house:310,RowG5,home,House,-272.154,103.973,202.103,4.25,5,0
+house:311,RowD5,home,House,-263.997,101.47,202.103,4.25,5.75,0
+house:312,RowB5,home,House,-257.098,97.859,202.103,3.5,5,0
+house:313,RowC5,home,House,-250.287,95.362,202.103,3.75,5.25,0
+house:314,RowH5,home,House,-242.875,92.352,202.103,4.25,5.25,1
+house:315,RowC3,home,House,-244.439,74.437,20.709,3.75,5.25,1
+house:316,RowA3,home,House,-237.626,72.663,20.709,3.25,4.5,0
+house:317,RowB3,home,House,-231.489,69.808,20.709,3.5,5,0
+house:318,RowC3,home,House,-224.796,67.011,20.709,3.75,5.25,0
+house:319,RowF6,home,House,-217.022,63.537,20.709,4.75,5.75,2
+house:320,RowE3,home,House,-234.509,89.391,200.709,4.25,5.25,2
+house:321,RowB3,home,House,-227.348,86.417,200.709,3.5,5,0
+house:322,RowA3,home,House,-221.211,83.562,200.709,3.25,4.5,0
+house:323,RowC3,home,House,-214.398,81.789,200.709,3.75,5.25,0
+house:324,RowB3,home,House,-207.705,78.991,200.709,3.5,5,0
+house:325,RowE3,home,House,-200.367,76.484,200.709,4.25,5.25,1
+house:326,RowA6,home,House,-195.858,53.535,31.623,3.25,4.5,1
+house:327,RowB6,home,House,-190.372,49.57,31.623,3.5,5,0
+house:328,RowE6,home,House,-183.904,45.294,31.623,4.25,5.25,0
+house:329,RowB3,home,House,-177.174,41.443,31.623,3.5,5,0
+house:330,RowA3,home,House,-171.164,38.33,31.623,3.25,4.5,0
+house:331,RowE3,home,House,-165.171,33.759,31.623,4.25,5.25,2
+house:332,RowB3,home,House,-149.925,24.665,31.623,3.5,5,3
+house:333,RowB3,home,House,-192.529,70.863,211.623,3.5,5,2
+house:334,RowC3,home,House,-186.224,67.274,211.623,3.75,5.25,0
+house:335,RowA3,home,House,-180.657,62.965,211.623,3.25,4.5,0
+house:336,RowE3,home,House,-173.877,59.671,211.623,4.25,5.25,0
+house:337,RowB3,home,House,-167.409,55.395,211.623,3.5,5,0
+house:338,RowA3,home,House,-161.923,51.43,211.623,3.25,4.5,1
+house:339,RowC3,home,House,-142.371,40.271,211.623,3.75,5.25,3
+house:340,RowE3,home,House,-149.54,61.319,116.647,4.25,5.25,3
+house:341,RowC3,home,House,-134.796,51.682,296.647,3.75,5.25,3
+house:342,RowC3,home,House,-167.947,24.681,116.715,3.75,5.25,1
+house:343,RowB3,home,House,-170.983,18.093,116.715,3.5,5,0
+house:344,RowC6,home,House,-174.466,11.729,116.715,3.75,5.25,2
+house:345,RowF6,home,House,-182.105,-2.338,116.715,4.75,5.75,3
+house:346,RowC3,home,House,-152.765,15.921,296.715,3.75,5.25,2
+house:347,RowB3,home,House,-156.247,9.557,296.715,3.5,5,0
+house:348,RowE3,home,House,-159.508,2.522,296.715,4.25,5.25,1
+house:349,RowB3,home,House,-165.014,-7.861,296.715,3.5,5,3
+house:350,RowB6,home,House,-185.097,-10.874,115.283,3.5,5,1
+house:351,RowE6,home,House,-188.633,-17.775,115.283,4.25,5.25,2
+house:352,RowB3,home,House,-168.017,-14.518,295.283,3.5,5,2
+house:353,RowE3,home,House,-171.101,-21.632,295.283,4.25,5.25,0
+house:354,RowB3,home,House,-174.637,-28.533,295.283,3.5,5,1
+house:355,RowA3,home,House,-310.877,58.751,23.162,3.25,4.5,1
+house:356,RowB3,home,House,-304.868,55.636,23.162,3.5,5,0
+house:357,RowE3,home,House,-297.841,52.358,23.162,4.25,5.25,0
+house:358,RowB3,home,House,-290.617,49.54,23.162,3.5,5,2
+house:359,RowA3,home,House,-274.101,43.018,23.162,3.25,4.5,1
+house:360,RowB3,home,House,-302.778,73.233,203.162,3.5,5,2
+house:361,RowE3,home,House,-295.554,70.414,203.162,4.25,5.25,0
+house:362,RowB3,home,House,-288.527,67.136,203.162,3.5,5,0
+house:363,RowA3,home,House,-282.518,64.021,203.162,3.25,4.5,1
+house:364,RowE3,home,House,-263.375,56.648,203.162,4.25,5.25,2
+house:365,RowE6,home,House,-267.327,39.457,22.557,4.25,5.25,0
+house:366,RowB6,home,House,-260.074,36.715,22.557,3.5,5,0
+house:367,RowF6,home,House,-252.743,32.857,22.557,4.75,5.75,2
+house:368,RowF6,home,House,-254.881,53.778,202.557,4.75,5.75,0
+house:369,RowC6,home,House,-247.223,50.056,202.557,3.75,5.25,0
+house:370,RowG6,home,House,-239.931,46.756,202.557,4.25,5,0
+house:371,RowB6,home,House,-232.774,43.783,202.557,3.5,5,0
+house:372,RowC6,home,House,-225.983,41.233,202.557,3.75,5.25,1
+house:373,RowF6,home,House,-195.761,27.155,268.187,4.75,5.75,1
+house:374,RowE6,home,House,-196.545,36.135,268.187,4.25,5.25,2
+house:375,RowA6,home,House,-213.271,35.105,88.187,3.25,4.5,3
+house:376,RowA6,home,House,-213.682,48.099,88.187,3.25,4.5,3
+house:377,RowE6,home,House,-199.686,7.822,30.994,4.25,5.25,1
+house:378,RowB6,home,House,-192.914,4.045,30.994,3.5,5,2
+house:379,RowC6,home,House,-186.817,20.506,210.994,3.75,5.25,3
+house:380,RowG6,home,House,-258.132,17.893,189.338,4.25,5,1
+house:381,RowC6,home,House,-265.986,19.437,189.338,3.75,5.25,0
+house:382,RowB6,home,House,-273.18,20.367,189.338,3.5,5,0
+house:383,RowE6,home,House,-280.787,21.871,189.338,4.25,5.25,2
+house:384,RowG6,home,House,-263.358,1.523,9.338,4.25,5,2
+house:385,RowC6,home,House,-271.292,2.575,9.338,3.75,5.25,0
+house:386,RowE6,home,House,-279.186,3.873,9.338,4.25,5.25,1
+house:387,RowA2,home,House,-301.76,8.345,9.338,3.25,4.5,3
+house:388,RowA2,home,House,-298.129,25.106,202.946,3.25,4.5,1
+house:389,RowF2,home,House,-305.009,29.376,202.946,4.75,5.75,0
+house:390,RowE2,home,House,-313.492,32.424,202.946,4.25,5.25,0
+house:391,RowA2,home,House,-320.691,34.658,202.946,3.25,4.5,2
+house:392,RowF2,home,House,-310.84,11.755,22.946,4.75,5.75,3
+house:393,RowG5,home,House,-212.311,160.487,31.355,4.25,5,1
+house:394,RowD5,home,House,-205.442,155.424,31.355,4.25,5.75,0
+house:395,RowA3,home,House,-198.387,152.588,31.355,3.25,4.5,2
+house:396,RowC5,home,House,-211.447,180.161,211.356,3.75,5.25,2
+house:397,RowG5,home,House,-204.746,175.785,211.356,4.25,5,0
+house:398,RowB3,home,House,-198.128,171.752,211.356,3.5,5,0
+house:399,RowE3,home,House,-191.38,167.933,211.356,4.25,5.25,1
+house:400,RowA3,home,House,-184.739,144.457,30.477,3.25,4.5,1
+house:401,RowE3,home,House,-178.655,140.007,30.477,4.25,5.25,0
+house:402,RowB3,home,House,-171.849,136.291,30.477,3.5,5,0
+house:403,RowA3,home,House,-165.778,133.299,30.477,3.25,4.5,0
+house:404,RowA3,home,House,-160.177,130.002,30.477,3.25,4.5,2
+house:405,RowB3,home,House,-173.138,156.775,210.477,3.5,5,2
+house:406,RowC3,home,House,-166.763,153.313,210.477,3.75,5.25,0
+house:407,RowA3,home,House,-161.111,149.117,210.477,3.25,4.5,0
+house:408,RowE3,home,House,-154.266,145.959,210.477,4.25,5.25,0
+house:409,RowB3,home,House,-147.714,141.813,210.477,3.5,5,0
+house:410,RowC3,home,House,-141.339,138.351,210.477,3.75,5.25,0
+house:411,RowB3,home,House,-146.814,121.448,30.994,3.5,5,1
+house:412,RowA3,home,House,-140.77,118.401,30.994,3.25,4.5,0
+house:413,RowE3,home,House,-134.727,113.896,30.994,4.25,5.25,0
+house:414,RowB3,home,House,-127.955,110.12,30.994,3.5,5,2
+house:415,RowB3,home,House,-135.06,134.219,210.994,3.5,5,0
+house:416,RowA3,home,House,-129.531,130.314,210.994,3.25,4.5,0
+house:417,RowE3,home,House,-122.716,127.095,210.994,4.25,5.25,1
+house:418,RowB3,home,House,-187.994,131.073,286.037,3.5,5,3
+house:419,RowB3,home,House,-204.609,134.808,106.037,3.5,5,2
+house:420,RowA3,home,House,-202.263,141.157,106.037,3.25,4.5,1
+house:421,RowA3,home,House,-164.832,117.644,106.957,3.25,4.5,3
+house:422,RowC3,home,House,-122.477,77.494,292.62,3.75,5.25,3
+house:423,RowE3,home,House,-112.669,101.033,292.62,4.25,5.25,3
+house:424,RowB3,home,House,-133.111,96.821,112.62,3.5,5,3
+house:425,RowA3,home,House,-102.07,100.22,17.897,3.25,4.5,1
+house:426,RowB3,home,House,-95.8,97.67,17.897,3.5,5,0
+house:427,RowF4,home,House,-88.18,94.421,17.897,4.75,5.75,2
+house:428,RowA3,home,House,-106.193,118.365,197.897,3.25,4.5,3
+house:429,RowF4,home,House,-70.599,108.184,197.897,4.75,5.75,3
+house:430,RowA7,home,House,-205.774,195.893,39.319,3.25,4.5,1
+house:431,RowC7,home,House,-200.833,190.877,39.319,3.75,5.25,0
+house:432,RowB7,home,House,-195.066,186.476,39.319,3.5,5,2
+house:433,RowB7,home,House,-205.956,217.37,219.319,3.5,5,2
+house:434,RowH7,home,House,-199.802,212.653,219.319,4.25,5.25,0
+house:435,RowC7,home,House,-193.613,207.584,219.319,3.75,5.25,1
+house:436,RowG7,home,House,-132.538,157.703,20.089,4.25,5,1
+house:437,RowH7,home,House,-124.641,154.549,20.089,4.25,5.25,0
+house:438,RowB7,home,House,-117.277,152.122,20.089,3.5,5,0
+house:439,RowC7,home,House,-110.554,149.397,20.089,3.75,5.25,2
+house:440,RowE3,home,House,-93.179,143.042,20.089,4.25,5.25,1
+house:441,RowG7,home,House,-106.037,166.112,200.089,4.25,5,3
+house:442,RowB3,home,House,-87.958,159.501,200.089,3.5,5,3
+house:443,RowE3,home,House,-85.314,139.301,22.992,4.25,5.25,0
+house:444,RowA3,home,House,-78.116,137.062,22.992,3.25,4.5,0
+house:445,RowF4,home,House,-71.24,132.786,22.992,4.75,5.75,2
+house:446,RowB4,home,House,-47.243,123.419,22.992,3.5,5,3
+house:447,RowB3,home,House,-81.107,156.255,202.992,3.5,5,3
+house:448,RowA4,home,House,-57.598,145.737,202.992,3.25,4.5,3
+house:449,RowB4,home,House,-41.063,139.263,202.992,3.5,5,3
+house:450,RowE3,home,House,-116.199,134.572,116.556,4.25,5.25,3
+house:451,RowA7,home,House,-199.042,254.91,14.663,3.25,4.5,1
+house:452,RowG7,home,House,-191.912,252.528,14.663,4.25,5,0
+house:453,RowH7,home,House,-183.753,250.134,14.663,4.25,5.25,0
+house:454,RowC7,home,House,-176.013,248.109,14.663,3.75,5.25,0
+house:455,RowB7,home,House,-168.936,246.516,14.663,3.5,5,2
+house:456,RowH7,home,House,-196.736,271.621,194.663,4.25,5.25,0
+house:457,RowB7,home,House,-189.302,269.417,194.663,3.5,5,0
+house:458,RowG7,home,House,-181.805,267.455,194.663,4.25,5,0
+house:459,RowH7,home,House,-173.518,265.545,194.663,4.25,5.25,1
+house:460,RowC7,home,House,-159.49,261.875,194.663,3.75,5.25,3
+house:461,RowH7,home,House,-161.379,243.128,20.313,4.25,5.25,1
+house:462,RowB7,home,House,-154.025,240.672,20.313,3.5,5,0
+house:463,RowG7,home,House,-146.757,237.982,20.313,4.25,5,0
+house:464,RowC7,home,House,-139.341,234.97,20.313,3.75,5.25,0
+house:465,RowH7,home,House,-131.838,232.193,20.313,4.25,5.25,2
+house:466,RowH7,home,House,-151.084,257.978,200.313,4.25,5.25,2
+house:467,RowB7,home,House,-143.903,255.053,200.313,3.5,5,0
+house:468,RowG7,home,House,-136.635,252.362,200.313,4.25,5,0
+house:469,RowH7,home,House,-128.577,249.646,200.313,4.25,5.25,1
+house:470,RowA7,home,House,-115.239,243.909,200.313,3.25,4.5,3
+house:471,RowH7,home,House,-123.905,226.461,38.632,4.25,5.25,1
+house:472,RowG7,home,House,-117.109,221.35,38.632,4.25,5,0
+house:473,RowC7,home,House,-111.016,216.16,38.632,3.75,5.25,0
+house:474,RowH7,home,House,-104.767,211.166,38.632,4.25,5.25,0
+house:475,RowB7,home,House,-98.556,206.523,38.632,3.5,5,0
+house:476,RowG7,home,House,-92.502,201.684,38.632,4.25,5,2
+house:477,RowH7,home,House,-108.293,236.386,218.632,4.25,5.25,2
+house:478,RowG7,home,House,-101.809,230.884,218.632,4.25,5,0
+house:479,RowC7,home,House,-95.403,226.085,218.632,3.75,5.25,0
+house:480,RowB7,home,House,-89.896,221.363,218.632,3.5,5,0
+house:481,RowA7,home,House,-84.935,216.759,218.632,3.25,4.5,1
+house:482,RowA3,home,House,-75.287,190.17,30.882,3.25,4.5,1
+house:483,RowE3,home,House,-69.235,185.676,30.882,4.25,5.25,0
+house:484,RowB3,home,House,-62.455,181.913,30.882,3.5,5,0
+house:485,RowC3,home,House,-56.362,177.977,30.882,3.75,5.25,2
+house:486,RowB3,home,House,-70.036,206.255,210.882,3.5,5,2
+house:487,RowA3,home,House,-64.5,202.361,210.882,3.25,4.5,0
+house:488,RowE3,home,House,-57.678,199.155,210.882,4.25,5.25,0
+house:489,RowB3,home,House,-51.155,194.963,210.882,3.5,5,1
+house:490,RowA4,home,House,0.527,149.732,25.283,3.25,4.5,3
+house:491,RowA4,home,House,-26.095,180.002,205.283,3.25,4.5,3
+house:492,RowG7,home,House,-268.796,257.433,357.983,4.25,5,1
+house:493,RowC7,home,House,-260.793,257.464,357.983,3.75,5.25,0
+house:494,RowH7,home,House,-252.798,257.746,357.983,4.25,5.25,0
+house:495,RowG7,home,House,-244.312,258.295,357.983,4.25,5,0
+house:496,RowA7,home,House,-236.834,259.058,357.983,3.25,4.5,2
+house:497,RowH8,home,House,-275.4,274.461,177.983,4.25,5.25,2
+house:498,RowB7,home,House,-267.646,274.484,177.983,3.5,5,0
+house:499,RowC7,home,House,-260.409,274.989,177.983,3.75,5.25,0
+house:500,RowH7,home,House,-252.414,275.27,177.983,4.25,5.25,1
+house:501,RowG8,home,House,-446.29,207.807,123.754,4.25,5,1
+house:502,RowD8,home,House,-451.636,201.156,123.754,4.25,5.75,2
+house:503,RowD8,home,House,-431.948,198.222,303.754,4.25,5.75,1
+house:504,RowB3,home,House,-468.447,167.003,110.089,3.5,5,3
+house:505,RowB3,home,House,-453.981,158.519,290.089,3.5,5,3
+house:506,RowB3,home,House,-484.755,126.794,115.283,3.5,5,3
+house:507,RowA1,home,House,-495.514,102.845,115.283,3.25,4.5,3
+house:508,RowB3,home,House,-470.049,119.295,295.283,3.5,5,2
+house:509,RowE3,home,House,-473.133,112.18,295.283,4.25,5.25,0
+house:510,RowA1,home,House,-477.014,105.719,295.283,3.25,4.5,1
+house:511,RowA3,home,House,-417.668,149.673,107.34,3.25,4.5,1
+house:512,RowB3,home,House,-420.157,143.379,107.34,3.5,5,2
+house:513,RowA3,home,House,-404.213,140.758,287.34,3.25,4.5,3
+house:514,RowB3,home,House,-434.295,104.774,112.62,3.5,5,1
+house:515,RowE3,home,House,-437.506,97.716,112.62,4.25,5.25,0
+house:516,RowA1,home,House,-439.698,90.505,112.62,3.25,4.5,2
+house:517,RowB1,home,House,-444.872,79.389,112.62,3.5,5,3
+house:518,RowB3,home,House,-418.487,99.812,292.62,3.5,5,2
+house:519,RowC3,home,House,-421.045,93.024,292.62,3.75,5.25,0
+house:520,RowA1,home,House,-424.429,86.851,292.62,3.25,4.5,1
+house:521,RowB1,home,House,-430.795,70.274,292.62,3.5,5,3
+house:522,RowA1,home,House,-446.731,71.87,109.843,3.25,4.5,1
+house:523,RowB1,home,House,-449.493,65.691,109.843,3.5,5,2
+house:524,RowF1,home,House,-459.448,40.313,109.843,4.75,5.75,3
+house:525,RowB1,home,House,-432.954,62.912,289.843,3.5,5,2
+house:526,RowA1,home,House,-435.716,56.732,289.843,3.25,4.5,0
+house:527,RowF1,home,House,-437.255,48.783,289.843,4.75,5.75,1
+house:528,RowE6,home,House,-204.33,-6.951,217.812,4.25,5.25,2
+house:529,RowG6,home,House,-197.768,-12.359,217.812,4.25,5,1
+house:530,RowB3,home,House,-272.319,73.374,123.609,3.5,5,3
+house:531,RowB3,home,House,-255.256,69.238,303.609,3.5,5,3
+house:532,RowA2,home,House,-291.619,40.147,118.009,3.25,4.5,1
+house:533,RowA2,home,House,-294.672,34.408,118.009,3.25,4.5,2
+house:534,RowE6,home,House,-276.803,33.399,298.009,4.25,5.25,3
+house:535,RowA1,home,House,-137.642,-45.295,204.241,3.25,4.5,1
+house:536,RowB1,home,House,-143.591,-42.068,204.241,3.5,5,0
+house:537,RowA1,home,House,-149.951,-39.752,204.241,3.25,4.5,0
+house:538,RowB1,home,House,-155.901,-36.525,204.241,3.5,5,0
+house:539,RowA1,home,House,-162.261,-34.209,204.241,3.25,4.5,2
+house:540,RowA1,home,House,-136.255,-62.918,24.241,3.25,4.5,2
+house:541,RowB1,home,House,-142.615,-60.603,24.241,3.5,5,0
+house:542,RowF1,home,House,-150.446,-57.899,24.241,4.75,5.75,0
+house:543,RowA1,home,House,-157.227,-53.475,24.241,3.25,4.5,0
+house:544,RowB1,home,House,-163.587,-51.159,24.241,3.5,5,0
+house:545,RowF1,home,House,-171.418,-48.456,24.241,4.75,5.75,1
+house:546,RowB3,home,House,-82.751,167.601,290.798,3.5,5,1
+house:547,RowE3,home,House,-79.765,174.757,290.798,4.25,5.25,2
+house:548,RowC3,home,House,-98.676,172.848,110.798,3.75,5.25,2
+house:549,RowA3,home,House,-95.489,179.125,110.798,3.25,4.5,0
+house:550,RowE3,home,House,-93.527,186.403,110.798,4.25,5.25,1
+house:551,RowH8,home,House,-300.847,290.609,274.727,4.25,5.25,1
+house:552,RowD8,home,House,-299.648,299.039,274.727,4.25,5.75,0
+house:553,RowG8,home,House,-299.695,307.572,274.727,4.25,5,0
+house:554,RowH8,home,House,-298.746,316.022,274.727,4.25,5.25,2
+house:555,RowG8,home,House,-316.675,302.453,94.727,4.25,5,2
+house:556,RowH8,home,House,-316.223,310.945,94.727,4.25,5.25,0
+house:557,RowD8,home,House,-316.021,319.457,94.727,4.25,5.75,0
+house:558,RowG8,home,House,-314.573,327.867,94.727,4.25,5,0
+house:559,RowH8,home,House,-314.122,336.358,94.727,4.25,5.25,1
+house:560,RowH8,home,House,-293.549,326.217,316.654,4.25,5.25,1
+house:561,RowD8,home,House,-287.025,331.688,316.654,4.25,5.75,0
+house:562,RowG8,home,House,-281.358,338.068,316.654,4.25,5,0
+house:563,RowH8,home,House,-275.005,343.72,316.654,4.25,5.25,0
+house:564,RowC8,home,House,-269.187,349.212,316.654,3.75,5.25,2
+house:565,RowA8,home,House,-258.794,360.053,316.654,3.25,4.5,3
+house:566,RowH8,home,House,-301.582,342.012,136.654,4.25,5.25,2
+house:567,RowD8,home,House,-295.744,348.21,136.654,4.25,5.75,0
+house:568,RowG8,home,House,-289.048,353.499,136.654,4.25,5,0
+house:569,RowH8,home,House,-283.038,359.515,136.654,4.25,5.25,0
+house:570,RowD8,home,House,-277.2,365.713,136.654,4.25,5.75,0
+house:571,RowG8,home,House,-270.504,371.002,136.654,4.25,5,1
+house:572,RowH8,home,House,-261.47,342.661,35.588,4.25,5.25,1
+house:573,RowD8,home,House,-254.849,337.308,35.588,4.25,5.75,0
+house:574,RowG8,home,House,-247.5,332.971,35.588,4.25,5,2
+house:575,RowH8,home,House,-250.358,355.613,215.588,4.25,5.25,2
+house:576,RowD8,home,House,-243.154,351.073,215.588,4.25,5.75,0
+house:577,RowG7,home,House,-236.678,345.516,215.588,4.25,5,0
+house:578,RowH7,home,House,-229.62,340.773,215.588,4.25,5.25,0
+house:579,RowC7,home,House,-223.114,336.117,215.588,3.75,5.25,1
+house:580,RowA4,home,House,8.717,-41.316,295.283,3.25,4.5,2
+house:581,RowB4,home,House,6.286,-47.633,295.283,3.5,5,1
+house:582,RowA4,home,House,0.389,-58.948,295.283,3.25,4.5,3
+house:583,RowA4,home,House,-20.325,-102.803,295.283,3.25,4.5,3
+house:584,RowF4,home,House,-24.747,-115.091,295.283,4.75,5.75,2
+house:585,RowE3,home,House,-513.456,149.695,69.68,4.25,5.25,1
+house:586,RowB3,home,House,-510.53,142.514,69.68,3.5,5,0
+house:587,RowC3,home,House,-508.247,135.629,69.68,3.75,5.25,0
+house:588,RowE3,home,House,-505.468,128.126,69.68,4.25,5.25,0
+house:589,RowF1,home,House,-502.812,119.513,69.68,4.75,5.75,0
+house:590,RowA1,home,House,-498.862,112.445,69.68,3.25,4.5,2
+house:591,RowB1,home,House,-491.951,92.344,69.68,3.5,5,3
+house:592,RowA1,home,House,-463.509,85.22,21.197,3.25,4.5,1
+house:593,RowF1,home,House,-456.503,81.162,21.197,4.75,5.75,2
+house:594,RowA1,home,House,-449.192,95.863,201.197,3.25,4.5,3
+house:595,RowB1,home,House,-421.813,63.224,35.102,3.5,5,1
+house:596,RowF1,home,House,-415.495,57.866,35.102,4.75,5.75,0
+house:597,RowA1,home,House,-408.231,54.289,35.102,3.25,4.5,0
+house:598,RowB1,home,House,-402.996,49.998,35.102,3.5,5,2
+house:599,RowA1,home,House,-418.774,80.156,215.102,3.25,4.5,2
+house:600,RowB1,home,House,-412.964,76.683,215.102,3.5,5,0
+house:601,RowA1,home,House,-407.73,72.393,215.102,3.25,4.5,0
+house:602,RowB1,home,House,-401.92,68.92,215.102,3.5,5,0
+house:603,RowA1,home,House,-396.685,64.63,215.102,3.25,4.5,1
+house:604,RowA1,home,House,-388.119,42.664,18.824,3.25,4.5,1
+house:605,RowC2,home,House,-381.736,39.695,18.824,3.75,5.25,0
+house:606,RowF2,home,House,-373.852,36.479,18.824,4.75,5.75,0
+house:607,RowA2,home,House,-365.876,35.081,18.824,3.25,4.5,0
+house:608,RowA2,home,House,-359.724,32.984,18.824,3.25,4.5,2
+house:609,RowA1,home,House,-382.301,56.634,198.824,3.25,4.5,2
+house:610,RowF1,home,House,-374.325,55.235,198.824,4.75,5.75,0
+house:611,RowC2,home,House,-366.441,52.02,198.824,3.75,5.25,0
+house:612,RowB2,home,House,-359.66,49.444,198.824,3.5,5,1
+house:613,RowA1,home,House,-485.598,85.973,57.63,3.25,4.5,1
+house:614,RowB1,home,House,-482.407,80.005,57.63,3.5,5,0
+house:615,RowA1,home,House,-478.371,74.571,57.63,3.25,4.5,0
+house:616,RowF1,home,House,-475.143,67.145,57.63,4.75,5.75,0
+house:617,RowB1,home,House,-470.093,60.578,57.63,3.5,5,0
+house:618,RowA1,home,House,-466.057,55.145,57.63,3.25,4.5,2
+house:619,RowF1,home,House,-450.784,28.715,57.63,4.75,5.75,3
+house:620,RowA1,home,House,-438.863,26.137,34.921,3.25,4.5,1
+house:621,RowB1,home,House,-433.614,21.863,34.921,3.5,5,0
+house:622,RowF1,home,House,-427.279,16.525,34.921,4.75,5.75,0
+house:623,RowA1,home,House,-420.004,12.971,34.921,3.25,4.5,0
+house:624,RowB1,home,House,-414.756,8.697,34.921,3.5,5,0
+house:625,RowF1,home,House,-408.42,3.359,34.921,4.75,5.75,2
+house:626,RowB1,home,House,-430.958,39.643,214.921,3.5,5,2
+house:627,RowF1,home,House,-423.764,35.536,214.921,4.75,5.75,0
+house:628,RowA1,home,House,-417.92,29.931,214.921,3.25,4.5,0
+house:629,RowB1,home,House,-412.099,26.477,214.921,3.5,5,1
+house:630,RowA2,home,House,-385.175,-4.142,21.338,3.25,4.5,3
+house:631,RowB1,home,House,-396.498,17.03,201.338,3.5,5,2
+house:632,RowF2,home,House,-388.54,14.726,201.338,4.75,5.75,0
+house:633,RowA2,home,House,-381.544,10.651,201.338,3.25,4.5,0
+house:634,RowC2,home,House,-374.751,8.802,201.338,3.75,5.25,0
+house:635,RowB2,home,House,-368.089,5.932,201.338,3.5,5,1
+house:636,RowB3,home,House,-369.269,121.072,112.68,3.5,5,1
+house:637,RowE3,home,House,-372.488,114.018,112.68,4.25,5.25,2
+house:638,RowB3,home,House,-355.764,111.635,292.681,3.5,5,2
+house:639,RowC3,home,House,-358.329,104.849,292.681,3.75,5.25,1
+house:640,RowC3,home,House,-387.679,79.559,115.283,3.75,5.25,1
+house:641,RowB3,home,House,-390.55,72.897,115.283,3.5,5,2
+house:642,RowB3,home,House,-373.429,71.446,295.283,3.5,5,3
+house:643,RowA1,home,House,-403.279,40.708,108.494,3.25,4.5,1
+house:644,RowB1,home,House,-405.895,34.465,108.494,3.5,5,2
+house:645,RowC2,home,House,-389.199,32.835,288.494,3.75,5.25,2
+house:646,RowA2,home,House,-392.131,26.434,288.494,3.25,4.5,1
+house:647,RowA2,home,House,-300.756,-0.361,79.745,3.25,4.5,1
+house:648,RowC2,home,House,-300.248,-7.383,79.745,3.75,5.25,0
+house:649,RowF2,home,House,-299.227,-15.836,79.745,4.75,5.75,0
+house:650,RowB1,home,House,-297.02,-23.821,79.745,3.5,5,2
+house:651,RowE6,home,House,-283.379,-7.38,259.745,4.25,5.25,2
+house:652,RowB6,home,House,-282.246,-15.05,259.745,3.5,5,0
+house:653,RowA6,home,House,-281.536,-21.782,259.745,3.25,4.5,1
+house:654,RowF1,home,House,-295.074,-32.939,75.182,4.75,5.75,1
+house:655,RowA1,home,House,-291.819,-40.353,75.182,3.25,4.5,0
+house:656,RowB1,home,House,-290.576,-47.007,75.182,3.5,5,2
+house:657,RowA1,home,House,-279.395,-28.274,255.182,3.25,4.5,2
+house:658,RowB1,home,House,-277.186,-34.672,255.182,3.5,5,1
+house:659,RowA1,home,House,-279.68,-51.765,19.791,3.25,4.5,1
+house:660,RowB1,home,House,-273.498,-54.521,19.791,3.5,5,0
+house:661,RowF1,home,House,-265.989,-58.02,19.791,4.75,5.75,0
+house:662,RowA1,home,House,-258.038,-59.553,19.791,3.25,4.5,0
+house:663,RowB1,home,House,-251.856,-62.309,19.791,3.5,5,2
+house:664,RowF1,home,House,-241.524,-66.823,19.791,4.75,5.75,1
+house:665,RowA1,home,House,-233.574,-68.356,19.791,3.25,4.5,2
+house:666,RowA1,home,House,-269.392,-39.419,199.791,3.25,4.5,2
+house:667,RowB1,home,House,-262.871,-41.234,199.791,3.5,5,0
+house:668,RowF1,home,House,-254.855,-43.322,199.791,4.75,5.75,0
+house:669,RowC6,home,House,-247.026,-46.67,199.791,3.75,5.25,1
+house:670,RowB1,home,House,-225.101,-69.554,8.355,3.5,5,1
+house:671,RowA1,home,House,-218.35,-70.04,8.355,3.25,4.5,0
+house:672,RowB1,home,House,-211.745,-71.516,8.355,3.5,5,0
+house:673,RowA1,home,House,-204.994,-72.002,8.355,3.25,4.5,0
+house:674,RowF1,home,House,-197.26,-74.401,8.355,4.75,5.75,0
+house:675,RowB1,home,House,-188.989,-74.858,8.355,3.5,5,2
+house:676,RowA1,home,House,-179.27,-75.78,8.355,3.25,4.5,3
+house:677,RowA1,home,House,-194.884,-58.224,188.356,3.25,4.5,3
+house:678,RowA1,home,House,-180.044,-60.404,188.356,3.25,4.5,3
+house:679,RowH7,home,House,-189.745,299.752,18.03,4.25,5.25,1
+house:680,RowB7,home,House,-182.298,297.591,18.03,3.5,5,0
+house:681,RowG7,home,House,-174.929,295.192,18.03,4.25,5,0
+house:682,RowH7,home,House,-166.924,292.324,18.03,4.25,5.25,2
+house:683,RowG7,home,House,-185.16,315.454,198.03,4.25,5,2
+house:684,RowH7,home,House,-177,313.061,198.03,4.25,5.25,0
+house:685,RowC7,home,House,-169.393,310.585,198.03,3.75,5.25,0
+house:686,RowG7,home,House,-161.863,307.871,198.03,4.25,5,0
+house:687,RowH7,home,House,-153.703,305.478,198.03,4.25,5.25,1
+house:688,RowC7,home,House,-143.243,302.073,198.03,3.75,5.25,3
+house:689,RowC7,home,House,-150.98,286.363,24.222,3.75,5.25,1
+house:690,RowB7,home,House,-144.265,283.616,24.222,3.5,5,0
+house:691,RowH7,home,House,-137.3,280.209,24.222,4.25,5.25,0
+house:692,RowC7,home,House,-130.004,276.926,24.222,3.75,5.25,0
+house:693,RowG7,home,House,-122.606,273.872,24.222,4.25,5,0
+house:694,RowB7,home,House,-115.538,270.693,24.222,3.5,5,2
+house:695,RowH7,home,House,-135.049,297.399,204.222,4.25,5.25,2
+house:696,RowG7,home,House,-127.4,293.683,204.222,4.25,5,0
+house:697,RowB7,home,House,-120.333,290.504,204.222,3.5,5,0
+house:698,RowH7,home,House,-113.162,287.552,204.222,4.25,5.25,0
+house:699,RowC7,home,House,-105.867,284.27,204.222,3.75,5.25,1
+house:700,RowG7,home,House,-95.938,279.529,204.222,4.25,5,3
+house:701,RowH7,home,House,-103.096,262.456,39.606,4.25,5.25,1
+house:702,RowG7,home,House,-96.388,257.23,39.606,4.25,5,0
+house:703,RowH7,home,House,-89.999,251.619,39.606,4.25,5.25,0
+house:704,RowG7,home,House,-83.29,246.393,39.606,4.25,5,0
+house:705,RowB7,home,House,-77.319,241.452,39.606,3.5,5,2
+house:706,RowG7,home,House,-88.436,271.547,219.606,4.25,5,2
+house:707,RowH7,home,House,-81.727,266.321,219.606,4.25,5.25,0
+house:708,RowC7,home,House,-75.564,261.221,219.606,3.75,5.25,0
+house:709,RowG7,home,House,-69.56,255.928,219.606,4.25,5,0
+house:710,RowH7,home,House,-62.851,250.702,219.606,4.25,5.25,1
+house:711,RowA3,home,House,-62.614,231.654,32.807,3.25,4.5,1
+house:712,RowB3,home,House,-57.212,227.577,32.807,3.5,5,0
+house:713,RowC3,home,House,-51.253,223.438,32.807,3.75,5.25,0
+house:714,RowE3,home,House,-44.529,219.104,32.807,4.25,5.25,2
+house:715,RowE3,home,House,-55.287,245.789,212.807,4.25,5.25,2
+house:716,RowB3,home,House,-48.909,241.38,212.807,3.5,5,0
+house:717,RowA3,home,House,-43.506,237.302,212.807,3.25,4.5,0
+house:718,RowE3,home,House,-36.796,233.869,212.807,4.25,5.25,1
+house:719,RowG7,home,House,-155.189,270.727,290.089,4.25,5,3
+house:720,RowH7,home,House,-171.06,274.934,110.089,4.25,5.25,2
+house:721,RowC7,home,House,-168.312,282.447,110.089,3.75,5.25,1
+house:722,RowB3,home,House,-66.833,214.951,284.744,3.5,5,3
+house:723,RowA7,home,House,-79.693,227.383,104.744,3.25,4.5,3
+house:724,RowG7,home,House,-109.532,251.351,300.855,4.25,5,3
+house:725,RowH7,home,House,-124.081,258.878,120.855,4.25,5.25,3
+house:726,RowA4,home,House,-29.475,-121.706,295.283,3.25,4.5,0
+house:727,RowB4,home,House,-31.905,-128.023,295.283,3.5,5,1
+house:728,RowF4,home,House,-41.157,-149.366,295.283,4.75,5.75,2
+house:729,RowE4,home,House,-45.453,-157.29,295.283,4.25,5.25,1
+house:730,RowE4,home,House,12.411,-67.447,25.283,4.25,5.25,1
+house:731,RowF4,home,House,20.335,-71.743,25.283,4.75,5.75,0
+house:732,RowA4,home,House,28.103,-74.029,25.283,3.25,4.5,0
+house:733,RowE4,home,House,34.564,-77.911,25.283,4.25,5.25,2
+house:734,RowF4,home,House,49.27,-85.41,25.283,4.75,5.75,1
+house:735,RowB4,home,House,14.195,-50.207,205.283,3.5,5,0
+house:736,RowA4,home,House,20.084,-53.542,205.283,3.25,4.5,0
+house:737,RowF4,home,House,27.852,-55.829,205.283,4.75,5.75,0
+house:738,RowE4,home,House,35.776,-60.125,205.283,4.25,5.25,0
+house:739,RowA4,home,House,42.238,-64.006,205.283,3.25,4.5,1
+house:740,RowB4,home,House,55.336,-69.64,205.283,3.5,5,3
+house:741,RowF4,home,House,57.86,-89.467,25.283,4.75,5.75,0
+house:742,RowB4,home,House,65.64,-92.312,25.283,3.5,5,0
+house:743,RowA4,home,House,71.957,-94.743,25.283,3.25,4.5,0
+house:744,RowE4,home,House,78.418,-98.624,25.283,4.25,5.25,0
+house:745,RowF4,home,House,86.343,-102.92,25.283,4.75,5.75,0
+house:746,RowA4,home,House,94.11,-105.207,25.283,3.25,4.5,0
+house:747,RowE4,home,House,100.571,-109.088,25.283,4.25,5.25,2
+house:748,RowE4,home,House,76.918,-79.557,205.283,4.25,5.25,2
+house:749,RowF4,home,House,85.269,-82.949,205.283,4.75,5.75,0
+house:750,RowA4,home,House,91.969,-87.496,205.283,3.25,4.5,0
+house:751,RowB4,home,House,98.286,-89.927,205.283,3.5,5,1
+house:752,RowF4,home,House,111.039,-95.121,205.283,4.75,5.75,3
+house:753,RowF4,home,House,-15.236,-121.297,25.283,4.75,5.75,1
+house:754,RowA4,home,House,-7.469,-123.584,25.283,3.25,4.5,0
+house:755,RowB4,home,House,-1.579,-126.919,25.283,3.5,5,0
+house:756,RowF4,home,House,5.56,-131.121,25.283,4.75,5.75,0
+house:757,RowE4,home,House,13.912,-134.512,25.283,4.25,5.25,2
+house:758,RowA4,home,House,23.726,-138.319,25.283,3.25,4.5,3
+house:759,RowA4,home,House,-7.349,-106.941,205.283,3.25,4.5,2
+house:760,RowE4,home,House,-0.247,-109.466,205.283,4.25,5.25,0
+house:761,RowF4,home,House,8.104,-112.857,205.283,4.75,5.75,0
+house:762,RowA4,home,House,14.804,-117.404,205.283,3.25,4.5,1
+house:763,RowE4,home,House,30.496,-123.987,205.283,4.25,5.25,3
+house:764,RowE4,home,House,48.684,-50.241,115.283,4.25,5.25,3
+house:765,RowB4,home,House,69.34,-44.791,295.283,3.5,5,3
+house:766,RowE4,home,House,62.626,-59.591,295.283,4.25,5.25,3
+house:767,RowF4,home,House,30.721,-87.1,115.283,4.75,5.75,3
+house:768,RowB4,home,House,21.897,-107.539,115.283,3.5,5,3
+house:769,RowE4,home,House,45.756,-95.307,295.283,4.25,5.25,2
+house:770,RowA4,home,House,41.875,-101.768,295.283,3.25,4.5,0
+house:771,RowF4,home,House,39.588,-109.536,295.283,4.75,5.75,0
+house:772,RowA4,home,House,35.042,-116.236,295.283,3.25,4.5,1
+house:773,RowB4,home,House,109.676,-62.184,115.283,3.5,5,1
+house:774,RowE4,home,House,106.14,-69.084,115.283,4.25,5.25,0
+house:775,RowF4,home,House,101.844,-77.009,115.283,4.75,5.75,2
+house:776,RowF4,home,House,123.31,-72.771,295.283,4.75,5.75,2
+house:777,RowB4,home,House,119.109,-79.91,295.283,3.5,5,0
+house:778,RowA4,home,House,115.774,-85.8,295.283,3.25,4.5,1

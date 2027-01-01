@@ -9,7 +9,12 @@ namespace Aldermere.Town
         /// Trials wait for every plan, so they never depend on how fast the computer is. The game goes on and lets everybody catch up a moment later.
         [Rebuilt] public bool Waits;
         /// Lets everybody of the estate live their whole day, wherever the player is.
-        public void Wake(System.Collections.Generic.IEnumerable<TownPlan> plans) { Town.EstateRegion.Everyday?.Close(); new Lives(Town.EstateRegion,plans); }
+        public void Wake(System.Collections.Generic.IEnumerable<TownPlan> plans) { Town.EstateRegion.Everyday?.Close(); new Lives(Town.EstateRegion,plans); Town.EstateRegion.Rumour=Rumour; }
+        /// What somebody here would tell a neighbour about the traveller: what happened, or the version that grew on the way.
+        string Rumour(string area,int roll)
+        {
+            if(You==null) return null; int seen=0; for(int i=You.Deeds.Count-1;i>=0 && seen<4;i--) { var d=You.Deeds[i]; if(!d.Heard.Contains(area)) continue; if(roll%4==seen++ || i==0) return d.Wrong!=null && !d.Put.Contains(area) && roll%100<45?d.Wrong:d.Text; } return null;
+        }
         public double Second => remainder/1000000d;
 
         public LandSession(string folder,int seed)

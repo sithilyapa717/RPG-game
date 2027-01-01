@@ -24,10 +24,11 @@ namespace Aldermere.Land
             Dress(area, Sites, shown, r);
         }
         // Every house shows as many storeys as it really has, also from far away.
-        static void Tall(GameObject g, House h)
+        static void Tall(GameObject g, House h, TownPlan plan)
         {
-            if (g == null) return; if (!HouseMaker.Known(g.name) && g.GetComponent<MeshFilter>() == null) { foreach (Transform t in g.transform) if (HouseMaker.Known(t.name)) { HouseMaker.Cloak(t.gameObject, h.Style, h.Storeys, Routine.StairSide(h.Site)); return; } return; }
-            HouseMaker.Cloak(g, h.Style, h.Storeys, Routine.StairSide(h.Site));
+            TownPlan.Site site = null; if (plan == null || !plan.Sites.TryGetValue(h.Site, out site)) return;
+            if (g == null) return; if (!HouseMaker.Known(g.name) && g.GetComponent<MeshFilter>() == null) { foreach (Transform t in g.transform) if (HouseMaker.Known(t.name)) { HouseMaker.Cloak(t.gameObject, site, h.Style, h.Storeys, Routine.StairSide(h.Site)); return; } return; }
+            HouseMaker.Cloak(g, site, h.Style, h.Storeys, Routine.StairSide(h.Site));
         }
         public static string Look(House h) => h.Stage == 5 ? (h.Task == "Clear" ? h.Style.Substring(0, h.Style.IndexOf('>')) : h.Style) + (h.Scaffold ? "+" : "") : h.Stage == 4 ? "ShellHouse" : h.Stage == 3 ? "FrameHouse" : h.Stage == 2 ? "Footings" : h.Stage == 1 ? "Rubble" : "Lot";
         /// <summary>Makes every plot of one place look the way the rules say it does now.</summary>
@@ -36,10 +37,10 @@ namespace Aldermere.Land
             var art = EstateArt.Get; if (art == null) return; var plan = area == LandSession.City ? LivingTown.Current?.CityPlan : EstatePlans.Get(area); if (plan != null) EstatePlans.Remember(plan);
             foreach (var h in r.Street(area))
             {
-                if (!sites.TryGetValue(h.Site, out var b) || b == null) continue; string was = EstatePlans.Original(area, h.Site), look = Look(h); string now = shown.TryGetValue(h.Site, out var x) ? x.look : was; var town = LivingTown.Current; bool inside = town != null && town.IsOpen(area, h.Site); if (look == now) { if (!inside && h.Stage == 5) Tall(b.gameObject.activeSelf ? b.gameObject : x.model, h); continue; } if (inside) town.Shut(h.Site);
-                if (x.model != null) Destroy(x.model); shown.Remove(h.Site); string style = look.TrimEnd('+'); bool same = style == was; if (b.gameObject.activeSelf != same) b.gameObject.SetActive(same); if (same && h.Stage == 5) Tall(b.gameObject, h); if (look == was) continue;
+                if (!sites.TryGetValue(h.Site, out var b) || b == null) continue; string was = EstatePlans.Original(area, h.Site), look = Look(h); string now = shown.TryGetValue(h.Site, out var x) ? x.look : was; var town = LivingTown.Current; bool inside = town != null && town.IsOpen(area, h.Site); if (look == now) { if (!inside && h.Stage == 5) Tall(b.gameObject.activeSelf ? b.gameObject : x.model, h, plan); continue; } if (inside) town.Shut(h.Site);
+                if (x.model != null) Destroy(x.model); shown.Remove(h.Site); string style = look.TrimEnd('+'); bool same = style == was; if (b.gameObject.activeSelf != same) b.gameObject.SetActive(same); if (same && h.Stage == 5) Tall(b.gameObject, h, plan); if (look == was) continue;
                 var holder = new GameObject(h.Site + " " + look); holder.transform.SetParent(b.transform.parent, false); holder.transform.SetPositionAndRotation(b.transform.position, b.transform.rotation);
-                bool stage = h.Stage != 5; if (!same) { var made = art.Find(style); if (made != null) { var g = Instantiate(made, holder.transform); g.name = style; if (!stage) Tall(g, h); if (stage && style != "Lot") g.transform.localScale = new Vector3(h.Hx / 3.3f, 1, h.Hz / 3.3f); } }
+                bool stage = h.Stage != 5; if (!same) { var made = art.Find(style); if (made != null) { var g = Instantiate(made, holder.transform); g.name = style; if (!stage) Tall(g, h, plan); if (stage && style != "Lot") g.transform.localScale = new Vector3(h.Hx / 3.3f, 1, h.Hz / 3.3f); } }
                 if (h.Scaffold || h.Stage == 4) { var made = art.Find("Scaffold"); if (made != null) { var g = Instantiate(made, holder.transform); g.transform.localPosition = new Vector3(0, 0, h.Hz + .15f); g.transform.localScale = new Vector3(h.Hx / 3.4f, 1, 1); } }
                 shown[h.Site] = (look, holder);
             }

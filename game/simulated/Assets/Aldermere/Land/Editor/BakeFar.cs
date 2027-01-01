@@ -61,7 +61,7 @@ namespace Aldermere.Town.Editing
         {
             var b = f.GetComponent<TownBuilding>(); if (b == null || string.IsNullOrEmpty(b.site)) return f.sharedMesh; string area = streets != null ? streets.Area : LandSession.City; var place = f.GetComponentInParent<Settlement>(); if (place != null) area = place.area;
             if (start == null) { var trip = Object.FindAnyObjectByType<Carriage>(); start = new LandSession(System.IO.Path.Combine(Application.streamingAssetsPath, "Town"), trip != null ? trip.estateSeed : 1459).Town.EstateRegion; }
-            var h = start.HouseAt(area, b.site); return h != null && h.Stage == 5 && HouseMaker.Known(h.Style) ? HouseMaker.Plain(h.Style, h.Storeys, Routine.StairSide(h.Site)) : f.sharedMesh;
+            var h = start.HouseAt(area, b.site); return h != null && h.Stage == 5 && HouseMaker.Known(h.Style) && streets != null && streets.Sites.TryGetValue(b.site, out var site) ? HouseMaker.Plain(site, h.Style, h.Storeys, Routine.StairSide(h.Site)) : f.sharedMesh;
         }
         static void Face(Kit k, Vector3 centre, int colour, params Vector3[] p) { if (Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), (p[0] + p[1] + p[2]) / 3 - centre) < 0) System.Array.Reverse(p); k.Tri(p[0], p[1], p[2], colour); if (p.Length > 3) k.Tri(p[0], p[2], p[3], colour); }
         static void Block(Kit k, float x0, float x1, float y0, float y1, float z0, float z1, int colour, bool lid)
@@ -78,13 +78,22 @@ namespace Aldermere.Town.Editing
             else { Face(k, c, s.Roof, A(x0, z0), A(x0, z1), b, a); Face(k, c, s.Roof, A(x1, z0), A(x1, z1), b, a); Face(k, c, s.Wall, A(x0, z0), A(x1, z0), a); Face(k, c, s.Wall, A(x0, z1), A(x1, z1), b); }
             if (s.HasTower) Block(k, s.Tower.min.x, s.Tower.max.x, s.Eaves, s.Tower.max.y, s.Tower.min.z, s.Tower.max.z, s.Spire, true);
         }
+        // A castle or an academy is many buildings in one model. One box would be wrong, so its own large outside surfaces are kept.
+        static bool Many(Mesh m, Simple s) => s.HasTower || !s.Roofed && m.bounds.size.y > 4 || Mathf.Max(m.bounds.size.x, m.bounds.size.z) > 15 && m.bounds.size.y > 4;
+        static void Great(Kit k, Mesh m)
+        {
+            bool deep = m.bounds.min.y < -2.5f; /* a bridge: its road lies at zero */ var v = m.vertices; var uv = m.uv; var t = m.GetTriangles(0); for (int i = 0; i < t.Length; i += 3)
+            {
+                Vector3 p = v[t[i]], q = v[t[i + 1]], r = v[t[i + 2]], n = Vector3.Cross(q - p, r - p); if (n.magnitude < (m.bounds.size.x > 24 ? 3.2f : 1.6f) || n.y < -.3f * n.magnitude) continue; if (!deep) { if (Mathf.Max(p.y, q.y, r.y) < .6f) continue; if (p.y < .6f) p.y = -Root; if (q.y < .6f) q.y = -Root; if (r.y < .6f) r.y = -Root; } k.Tri(p, q, r, uv.Length > 0 ? Colour(uv[t[i]]) : Kit.Stone);
+            }
+        }
         static int Field(Crop c) => c == Crop.Wheat ? Kit.Gold : c == Crop.Rye ? Kit.Sand : c == Crop.Barley || c == Crop.Hay ? Kit.Straw : c == Crop.Fallow ? Kit.Brown : Kit.Green;
         static string Bake(string name, Vector3 centre, IEnumerable<GameObject> roots, TownPlan streets)
         {
-            var map = LandWorld.Current != null ? LandWorld.Current.Map : null; if (map == null) return "The land is not open."; var k = new Kit(); int buildings = 0, fields = 0; Vector3 On(Vector3 at, float up) { at.y = map.Ground(at) + up; return at - centre; }
+            var map = LandWorld.Current != null ? LandWorld.Current.Map : null; if (map == null) return "The land is not open."; var k = new Kit(); int buildings = 0, fields = 0, missing = 0; Vector3 On(Vector3 at, float up) { at.y = map.Ground(at) + up; return at - centre; }
             foreach (var root in roots)
             {
-                foreach (var f in root.GetComponentsInChildren<MeshFilter>()) { if (f.sharedMesh == null || f.name == "Far" || f.name.StartsWith("Door ") || f.name == "Lock" || f.name == "Streets" || f.GetComponent<Draped>() != null || !AssetDatabase.Contains(f.sharedMesh)) continue; var s = Look(Tall(f, streets)); if (!s.Any) continue; using (k.In(Matrix4x4.Translate(-centre) * f.transform.localToWorldMatrix)) Draw(k, s); buildings++; }
+                foreach (var f in root.GetComponentsInChildren<MeshFilter>()) { if (f.sharedMesh == null && f.GetComponent<TownBuilding>() == null || f.name == "Far" || f.name.StartsWith("Door ") || f.name == "Lock" || f.name == "Streets" || f.GetComponent<Draped>() != null || f.sharedMesh != null && !AssetDatabase.Contains(f.sharedMesh) && f.GetComponent<TownBuilding>() == null) continue; var form = Tall(f, streets); if (form == null) { missing++; continue; } var s = Look(form); if (!s.Any) continue; using (k.In(Matrix4x4.Translate(-centre) * f.transform.localToWorldMatrix)) { if (Many(form, s) && form == f.sharedMesh) Great(k, form); else Draw(k, s); } buildings++; }
                 foreach (var f in root.GetComponentsInChildren<DrapedField>()) { var t = f.transform; Vector3 P(float x, float z) => On(t.TransformPoint(new Vector3(x * f.half.x, 0, z * f.half.y)), 1.1f); for (int i = 0; i < 2; i++) k.Quad(P(-1, i - 1), P(-1, i), P(1, i), P(1, i - 1), Field(f.crop)); fields++; }
             }
             if (streets != null) foreach (var l in streets.Links)
@@ -92,8 +101,8 @@ namespace Aldermere.Town.Editing
                 var a = centre + new Vector3(l.A.E, 0, l.A.N); var b = centre + new Vector3(l.B.E, 0, l.B.N); if (streets.NearWater((l.A.E + l.B.E) / 2, (l.A.N + l.B.N) / 2, 0)) continue; var side = new Vector3(b.z - a.z, 0, a.x - b.x).normalized * Mathf.Max(1.2f, l.Width / 2); int n = Mathf.Max(1, Mathf.CeilToInt(l.Length / 40));
                 for (int i = 0; i < n; i++) { Vector3 p = Vector3.Lerp(a, b, (float)i / n), q = Vector3.Lerp(a, b, (i + 1f) / n); k.Quad(On(p - side, .6f), On(q - side, .6f), On(q + side, .6f), On(p + side, .6f), Kit.Straw); }
             }
-            Directory.CreateDirectory(Folder); string path = Folder + name + ".asset"; var old = AssetDatabase.LoadAssetAtPath<Mesh>(path); if (k.Vertices == 0) { if (old != null) old.Clear(); return name + " empty"; } var mesh = k.Bake(name); if (old != null) { EditorUtility.CopySerialized(mesh, old); Object.DestroyImmediate(mesh); EditorUtility.SetDirty(old); } else AssetDatabase.CreateAsset(mesh, path);
-            return name + " " + buildings + " buildings " + fields + " fields " + k.Vertices;
+            Directory.CreateDirectory(Folder); string path = Folder + name + ".asset"; var old = AssetDatabase.LoadAssetAtPath<Mesh>(path); if (k.Vertices == 0) { if (old != null) old.Clear(); return name + " empty"; } var mesh = k.Bake(name); if (old != null) { EditorUtility.CopySerialized(mesh, old); BuildTown.Redraw(old); Object.DestroyImmediate(mesh); EditorUtility.SetDirty(old); } else AssetDatabase.CreateAsset(mesh, path);
+            return name + " " + buildings + " buildings " + fields + " fields " + k.Vertices + (missing > 0 ? " MISSING " + missing : "");
         }
         public static string City() { var town = Object.FindAnyObjectByType<LivingTown>(); return town == null ? "no town" : Bake(FarPlaces.Town, Vector3.zero, new[] { town.contents.gameObject }, town.CityPlan ?? TownPlan.Load("Assets/StreamingAssets/Town", false)); }
         static string One(UnityEngine.SceneManagement.Scene scene)

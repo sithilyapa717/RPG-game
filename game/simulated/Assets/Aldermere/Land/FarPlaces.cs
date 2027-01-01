@@ -24,7 +24,7 @@ namespace Aldermere.Land
             foreach (var line in list.text.Split('\n')) { var f = line.Trim().Split(','); if (f.Length == 4) Add(f[0], new Vector3(float.Parse(f[1], plain), 0, float.Parse(f[2], plain))); }
             foreach (var p in world.Map.Paths)
             {
-                if (p.River) continue; int from = 0, key = Tile(p.Points[0]); for (int i = 1; i < p.Points.Length; i++) { int k = Tile(p.Points[i]); if (k == key && i < p.Points.Length - 1) continue; if (key >= 0) (runs[key] ??= new List<(LandPath, int, int)>()).Add((p, from, i)); from = i; key = k; }
+                if (p.River) continue; int from = 0, key = Tile(p.Points[0]); for (int i = 1; i < p.Drawn; i++) { int k = Tile(p.Points[i]); if (k == key && i < p.Drawn - 1) continue; if (key >= 0) (runs[key] ??= new List<(LandPath, int, int)>()).Add((p, from, i)); from = i; key = k; }
             }
         }
         static int Tile(Vector3 at) { int x = Mathf.FloorToInt((at.x + LandMap.Width / 2) / LandMap.Piece), z = Mathf.FloorToInt((at.z + LandMap.Height / 2) / LandMap.Piece); return x < 0 || z < 0 || x >= LandMap.Across || z >= LandMap.Down ? -1 : LandTile.Key(x, z); }
@@ -63,7 +63,7 @@ namespace Aldermere.Land
             wait -= Time.unscaledDeltaTime; if (wait > 0 && Application.isPlaying && !now) return; wait = .2f;
             foreach (var p in all)
             {
-                bool own = p.Name == Town ? new Vector2(eye.x, eye.z).magnitude < 2900 : SceneManager.GetSceneByName(p.Name).isLoaded; if (p.Skin.enabled == own) p.Skin.enabled = !own; if (own) continue;
+                bool own = p.Name == Town ? LivingTown.Current != null ? LivingTown.Current.CityDrawn : new Vector2(eye.x, eye.z).magnitude < 2900 : SceneManager.GetSceneByName(p.Name).isLoaded; if (p.Skin.enabled == own) p.Skin.enabled = !own; if (own) continue;
                 int tile = Tile(p.At), level = tile < 0 ? -1 : LandTile.Open.ContainsKey(tile) ? -1 : world.Detail(tile); if (level == p.Level) continue; p.Level = level;
                 float lift = 0; if (level >= 0) { for (int i = 0; i < 9; i++) { var at = p.At + new Vector3(i % 3 - 1, 0, i / 3 - 1) * 90; lift += (world.Surface(at) - world.Map.Ground(at)) / 9; } } p.Body.transform.localPosition = p.At + Vector3.up * lift;
             }

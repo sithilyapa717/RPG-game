@@ -45,13 +45,13 @@ static class NetworkChecks
     {
         var plan=TownPlan.Load(System.IO.Path.Combine(Root,"Town")); var region=s.Town.EstateRegion;
         var town=new Routine(plan,region); var again=new Routine(TownPlan.Load(System.IO.Path.Combine(Root,"Town")),region);
-        int day=s.Town.Now/1440, outside=0, walking=0; double longest=0;
+        int abroad=0, day=s.Town.Now/1440, outside=0, walking=0; double longest=0;
         Check(town.People.Count>800 && town.People.Select(c=>c.Id).Distinct().Count()==town.People.Count,"town residents");
         Check(town.People.GroupBy(c=>c.Home).All(g=>g.Select(town.Home).Distinct().Count()==1),"one address per household");
         foreach(var c in town.People)
         {
             var home=town.Home(c); var night=town.See(c,day,0); var late=town.See(c,day,1439);
-            Check(night.Indoors && night.Site==home && late.Indoors && late.Site==home,"home at night "+c.Id);
+            if(!(night.Indoors && night.Site==home && late.Indoors && late.Site==home)) { abroad++; if(abroad<9) Console.WriteLine($"  away at night {c.Id} {c.Job} {c.Age}: 06:00 {night.Site?.Id} {night.Doing} {night.Indoors}, 05:59 {late.Site?.Id} {late.Doing} {late.Indoors}"); }
             var last=night;
             for(int m=2;m<1440;m+=2)
             {
@@ -66,6 +66,7 @@ static class NetworkChecks
                 {
                     TownPlan.Sample(stop.Way,d,out var e,out var n,out _,out _);
                     if(OnStreet(plan,e,n) || plan.Sites.Values.Any(p=>TownPlan.Gap(e,n,p.E,p.N)<Math.Sqrt(p.Hx*p.Hx+p.Hz*p.Hz)+12)) continue;
+                    if(plan.Walls!=null && plan.Walls.Towers.Any(w=>TownPlan.Gap(e,n,w.Door.E,w.Door.N)<22)) continue; // guards on the way to a tower of the wall
                     // Shortcuts may leave a street, but only on dry land and
                     // within half a shortcut of the original street network.
                     Check(Math.Abs((e+29)*.904f-n*.427f)>28 && OnStreet(plan,e,n,20),
@@ -73,7 +74,7 @@ static class NetworkChecks
                 }
         }
         Console.WriteLine(FormattableString.Invariant($"Walkable town: {town.People.Count} residents, {outside} outdoors and {walking} walking at 11:00, longest two-minute step {longest:0} m."));
-        Check(outside>150 && walking>30,"visible town"); Check(longest<2*World.MetresPerMinute*1.5,"nobody jumps");
+        Check(abroad==0,"home at night "+abroad); Check(outside>150 && walking>30,"visible town"); Check(longest<2*World.MetresPerMinute*1.5,"nobody jumps");
     }
     static bool OnStreet(TownPlan plan,float e,float n,float margin=1)
     {

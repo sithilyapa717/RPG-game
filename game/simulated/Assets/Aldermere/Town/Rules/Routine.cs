@@ -4,15 +4,15 @@ using System.Linq;
 
 namespace Aldermere.Town
 {
-    public enum Act { Rest, Idle, Hammer, Weave, Serve, Carry, Sweep, Guard, Sit, Talk, Play, Study, Shop, Water, Search }
+    public enum Act { Rest, Idle, Hammer, Weave, Serve, Carry, Sweep, Guard, Sit, Talk, Play, Study, Shop, Water, Search, Pray, Train, Wash, Hang, Cook }
 
     // Where the wider town's residents are at every minute. The estate rules decide each person's work, hunger, health, schooling and arrests once a day.
     // This only turns those facts into a day on foot. It never changes them, and the twelve detailed residents do not use it.
     public sealed partial class Routine
     {
-        public sealed class Stop { public TownPlan.Spot Spot; public float From, To, Speed=World.MetresPerMinute; public Act Act; public string Doing; public List<float[]> Way; public float Length; public bool Load; public Aim Aim; internal float[] Legs; internal string Walk; }
+        public sealed class Stop { public TownPlan.Spot Spot; public float From, To, Speed=World.MetresPerMinute; public Act Act; public string Doing; public List<float[]> Way; public float Length; public bool Load; public Goods Goods; public Aim Aim; internal float[] Legs; internal string Walk; }
         public sealed class Day { public int Number; public List<Stop> Stops; public string Mood; }
-        public struct Sight { public float E, N, FaceE, FaceN; public bool Moving, Indoors, Load; public Act Act; public string Doing; public TownPlan.Site Site; }
+        public struct Sight { public int Piece; public float E, N, FaceE, FaceN, Rise; public bool Moving, Indoors, Load, Seated, Lying, Behind; public Goods Goods; public Act Act; public string Doing; public TownPlan.Site Site; }
         const float Pace = World.MetresPerMinute;
 
         public readonly TownPlan Plan;
@@ -47,6 +47,17 @@ namespace Aldermere.Town
             return roles["home"];
         }
         int Posts(string role)=>roles.TryGetValue(role,out var own)?own.Count:0;
+        // A place of work for everybody who has one: two at an ordinary stall or yard, as many as there are counters and benches where the rooms are really there.
+        readonly Dictionary<string,TownPlan.Site[]> desks=new Dictionary<string,TownPlan.Site[]>();
+        TownPlan.Site[] Desks(string role)=>desks.TryGetValue(role,out var all)?all:Array.Empty<TownPlan.Site>();
+        void Count()
+        {
+            desks.Clear(); foreach(var r in roles)
+            {
+                var all=new List<TownPlan.Site>(); int Room(TownPlan.Site s)=>Math.Max(2,TownPlan.Places(s,r.Key=="gate"?"guard":"work")); int most=r.Value.Max(Room);
+                for(int i=0;i<most;i+=2) foreach(var s in r.Value) for(int k=i;k<Math.Min(i+2,Room(s));k++) all.Add(s); desks[r.Key]=all.ToArray();
+            }
+        }
 
         public Routine(TownPlan plan, Region region)
         {
@@ -54,10 +65,11 @@ namespace Aldermere.Town
             foreach (var g in plan.Sites.Values.GroupBy(s => s.Role)) roles[g.Key] = g.OrderBy(s => s.Id, StringComparer.Ordinal).ToList();
             // The map groups the watch lodge with store buildings, but carts
             // unloading there used to block the only entrance for patrols.
-            if(roles.TryGetValue("store",out var stores)) stores.RemoveAll(s=>s.Model=="Guardhouse");
-            free=roles["home"].Where(s=>!s.Id.StartsWith("home:",StringComparison.Ordinal)).ToList();
+            if(roles.TryGetValue("store",out var stores)) stores.RemoveAll(s=>s.Model=="Guardhouse" || s.Model=="WatchHouse");
+            Count(); free=roles["home"].Where(s=>!s.Id.StartsWith("home:",StringComparison.Ordinal)).ToList();
             if(free.Count==0) throw new InvalidOperationException("The town needs residential buildings");
             while(Common(stride,free.Count)!=1) stride++;
+            if(roles.TryGetValue("gate",out var gates)) outside=plan.Nodes.Values.Where(x=>gates.Any(g=>TownPlan.Places(g,"visit")>0 && (x.E-g.E)*g.FaceE+(x.N-g.N)*g.FaceN>14 && TownPlan.Gap(x.E,x.N,g.E,g.N)<160)).OrderBy(x=>x.Id,StringComparer.Ordinal).ToList();
             Refresh();
         }
         readonly Dictionary<string,int> rank=new Dictionary<string,int>();
@@ -102,7 +114,7 @@ namespace Aldermere.Town
             posts.Clear(); bool Has(params string[] jobs)=>jobs.Any(workers.ContainsKey);
             var open=new List<(TownPlan.Site,int)>(); bool small=People.Count<120;
             void Need(string role,int each,params string[] trades) { if(Has(trades) || !roles.TryGetValue(role,out var list)) return; foreach(var s in list) for(int i=0;i<(small?1:each);i++) open.Add((s,i)); }
-            Need("temple",3); Need("clinic",2,"healer"); Need("court",3); Need("alms",3); Need("manor",4); Need("hall",2); Need("school",2); Need("tavern",3,"innkeeper"); Need("cook",2,"cook","trader");
+            Need("temple",3); Need("clinic",2,"healer"); Need("court",3); Need("alms",3); foreach(var great in new[]{"manor","noble","training","baths"}) if(roles.TryGetValue(great,out var courts)) foreach(var s in courts) { int n=Math.Min(14,TownPlan.Places(s,"guard")+TownPlan.Places(s,"work")); for(int i=0;i<(n>0?n:great=="manor"?4:1);i++) open.Add((s,i)); } Need("hall",2); Need("school",2); Need("tavern",3,"innkeeper"); Need("cook",2,"cook","trader");
             Need("stall",1,"cook","trader"); Need("lodge",2,"guard","watch","warden"); Need("gate",2,"guard","watch","warden"); Need("mill",2,"miller"); Need("barn",2,"farmer"); Need("pasture",2,"herder");
             Need("weaver",2,"weaver"); Need("smith",2,"smith","farrier"); Need("mine",2,"miner"); Need("carpenter",2,"woodworker"); Need("field",3,"farmer","labourer"); Need("burial",1);
             var hands=People.Where(c=>c.Age>=18 && c.Age<70 && c.Job!="retired" && c.Job!="guard" && c.Job!="healer").GroupBy(c=>c.Job).Select(g=>new Queue<Citizen>(g.OrderBy(c=>Hash(c.Id,911)).ThenBy(c=>c.Id,StringComparer.Ordinal))).ToList();
@@ -130,15 +142,8 @@ namespace Aldermere.Town
         {
             var now=new System.Text.StringBuilder(); var up=new Dictionary<string,bool>();
             foreach(var h in region.Street(Plan.Area)) { up[h.Site]=h.Stage>1; if(Plan.Sites.TryGetValue(h.Site,out var s)) now.Append(h.Site).Append(h.Stage>1?'+':'-').Append((int)(s.Hx*10)).Append(';'); }
-            string text=now.ToString(); if(text==built) return; built=text;
+            string text=now.ToString(); if(text==built) return; built=text; rings.Clear();
             streets.Build(s=>up.TryGetValue(s.Id,out bool stands)?stands:s.Role!="lot");
-        }
-        // The city's families were given their doors by this rule before houses could change hands.
-        internal static int CityHouse(string home,int houses)
-        {
-            int step=97; while(Common(step,houses)!=1) step++;
-            int id=int.TryParse(home.Substring(home.IndexOf('-')+1),out var n) && n>=0?n:(int)(Hash(home,47)%(uint)houses);
-            return (int)((long)id*step%houses);
         }
         public TownPlan.Site Home(Citizen c) => homes[c.Home];
         public int Households => homes.Count;
@@ -176,8 +181,8 @@ namespace Aldermere.Town
             if(Cores>1) System.Threading.Tasks.Parallel.For(0,count,new System.Threading.Tasks.ParallelOptions{MaxDegreeOfParallelism=Cores},i=>made[i]=Make(queue[first+i],day)); else for(int i=0;i<count;i++) made[i]=Make(queue[first+i],day);
             for(int i=0;i<count;i++)
             {
-                var c=queue[first+i]; if(!made[i].Stops.All(s=>s.Way==null || !Shared(s) || s.Spot==made[i].Stops[0].Spot || Free(s.Spot,s.From,s.To))) made[i]=Make(c,day);
-                foreach(var s in made[i].Stops) if(s.Way!=null) Book(s); days[c.Id]=made[i];
+                var c=queue[first+i]; if(!made[i].Stops.All(s=>s.Way==null && !s.Spot.Seat || !Shared(s) || s.Spot==made[i].Stops[0].Spot || Free(s.Spot,s.From,s.To))) made[i]=Make(c,day);
+                foreach(var s in made[i].Stops) if(s.Way!=null || s.Spot.Seat) Book(s); days[c.Id]=made[i];
             }
             cursor=first+count;
         }
@@ -200,16 +205,20 @@ namespace Aldermere.Town
         public float Settled(Citizen c,int day,float minute)
         {
             var stops=For(c,day).Stops; int i=stops.Count-1; while(i>0 && stops[i].From-stops[i].Length/stops[i].Speed>minute) i--;
-            var s=stops[i]; if(minute<s.From && s.Way!=null || s.Act==Act.Play && !s.Spot.Indoors) return -1;
+            var s=stops[i]; if(minute<s.From && s.Way!=null || s.Act==Act.Play && !s.Spot.Indoors || s.Spot.Tower!=null) return -1;
             return i+1<stops.Count?stops[i+1].From-stops[i+1].Length/stops[i+1].Speed:1e9f;
         }
 
         // Minutes are counted from 06:00, when the estate's own day begins.
         public Day For(Citizen c, int day)
         {
-            if (days.TryGetValue(c.Id, out var d) && d.Number == day) return d;
+            return days.TryGetValue(c.Id, out var d) && d.Number == day ? d : Wake(c, day);
+        }
+        // Apart from For, because that one is asked thousands of times in every picture and must leave nothing behind to clear away.
+        Day Wake(Citizen c, int day)
+        {
             Still(()=>{ if(plannedDay!=day) Begin(day); while(cursor<queue.Length && !days.ContainsKey(c.Id)) Advance(day); });
-            if(days.TryGetValue(c.Id,out d)) return d;
+            if(days.TryGetValue(c.Id,out var d)) return d;
             throw new ArgumentException("No active city resident "+c.Id);
         }
 
@@ -231,7 +240,10 @@ namespace Aldermere.Town
             {
                 var stop=Visit(stops[stops.Count-1],to,minutes,act,doing,load,
                     load?gait*.85f:gait,Hash(c.Id,stops.Count+salt),bed);
-                stop.Aim=act==Act.Sit && (doing=="eating at midday" || doing=="having supper")?Aim.Meal:deed; stops.Add(stop); now=stop.To;
+                stop.Aim=act==Act.Sit && (doing=="eating at midday" || doing=="having supper")?Aim.Meal:deed;
+                // Shopping and well water go home in a basket or a bucket. Goods for work are what the errand says.
+                var before=stops[stops.Count-1]; if(load || act==Act.Carry) stop.Goods=Cargo.Of(doing,c.Job,Hash(c.Id,stops.Count+salt+7)); else if(before.Act==Act.Shop && before.Doing.StartsWith("buying",StringComparison.Ordinal)) stop.Goods=Goods.Basket; else if(before.Act==Act.Water) stop.Goods=Goods.Water;
+                stops.Add(stop); now=stop.To;
             }
             TownPlan.Site Pick(string role, int k) { var list = Role(role); return list[(int)(Hash(c.Id, k) % (uint)list.Count)]; }
             TownPlan.Site Near(string role,int choices,int k)
@@ -246,43 +258,62 @@ namespace Aldermere.Town
                 float side=Hash(c.Id,k)%100/100f-.5f;
                 float x=side*Math.Max(1.5f,s.Hx*1.5f);
                 if(s.Role=="store") x+=(side<0?-1:1)*.95f;
-                return s.At(x,s.Hz+.9f+Hash(c.Id,k+1)%100/70f);
+                // People at a storehouse sort, wait and carry in every direction. Only customers all look at the counter.
+                if(s.Role!="store") return s.At(x,s.Hz+.9f+Hash(c.Id,k+1)%100/70f);
+                var spot=s.At(x*1.25f,s.Hz+.9f+Hash(c.Id,k+1)%100/38f); spot.Turn+=Hash(c.Id,k+2)%240-120; return spot;
             }
+            // Close enough to a front wall to work on it, beside the door or at one of the windows.
+            TownPlan.Spot Wall(TownPlan.Site s,int k) { float side=Hash(c.Id,k)%2==0?-1:1; return s.At(side*(.75f+Hash(c.Id,k+1)%100/100f*Math.Max(0,s.Hx-1.5f)),s.Hz+.62f); }
             TownPlan.Spot Yard(TownPlan.Site s, int k) => s.At((Always(k, 2) == 0 ? 1 : -1) * (1.6f + Always(k + 1, 100) / 100f * Math.Max(0.3f, s.Hx - 2)), s.Hz + 1.3f);
-            TownPlan.Spot Ring(TownPlan.Site s, int k, float reach) { double a = Hash(c.Id, k) % 628 / 100.0; float r = Math.Max(s.Hx, 1) * reach * (s.Hx < 2 ? 1 : 0.4f + Hash(c.Id, k + 5) % 100 / 160f); var p = s.At((float)Math.Sin(a) * r, (float)Math.Cos(a) * r); p.Turn = (float)(Math.Atan2(s.E - p.E, s.N - p.N) * 180 / Math.PI); return p; }
+            TownPlan.Spot Ring(TownPlan.Site s, int k, float reach) { double a = Hash(c.Id, k) % 628 / 100.0; float r = Math.Max(s.Hx, 1) * reach * (s.Hx < 2 ? 1 : 0.4f + Hash(c.Id, k + 5) % 100 / 160f); if (s.Hx < 2 && s.Role == "green") r = s.Hx * 1.42f + .75f + Hash(c.Id, k + 5) % 100 * .012f; /* round the statue, not on it */ var p = s.At((float)Math.Sin(a) * r, (float)Math.Cos(a) * r); p.Turn = (float)(Math.Atan2(s.E - p.E, s.N - p.N) * 180 / Math.PI); return p; }
             void Leisure(int k)
             {
                 if(c.GriefUntil>region.Days && Posts("burial")>0 && Roll(k+3,3)==0) { Go(Ring(Role("burial")[0],salt+k,.7f),20+Roll(k+2,30),Act.Idle,"visiting a grave"); return; }
+                // A city has more to offer than a village: baths, a guild hall full of news, a training ground, prayers.
+                if(Posts("baths")>0) switch(Roll(k+3,14))
+                {
+                    case 0: case 1: Go(Inside(Near("baths",1,k+1),c.Id),40+Roll(k+2,40),Act.Sit,"soaking at the bathhouse"); return;
+                    case 2: case 3: if(Plan.Sites.TryGetValue("guild",out var guild)) { Go(Inside(guild,c.Id),35+Roll(k+2,50),Act.Sit,"hearing the news at the guild hall"); return; } break;
+                    case 4: case 5: if(c.Age>=14 && c.Age<50 && Posts("training")>0) { Go(Inside(Near("training",1,k+1),c.Id),30+Roll(k+2,40),Act.Train,"practising with a master at arms"); return; } break;
+                    case 6: case 7: if(Posts("temple")>0) { Go(Inside(Near("temple",2,k+1),c.Id),15+Roll(k+2,25),Act.Pray,"praying at the temple"); return; } break;
+                    case 9: if(Posts("court")>0) { Go(Inside(Role("court")[0],c.Id),30+Roll(k+2,30),Act.Sit,"listening to a case at the court"); return; } break;
+                    case 10: if(c.Age>=18 && Posts("hall")>0) { Go(Inside(Role("hall")[0],c.Id),10+Roll(k+2,12),Act.Talk,"asking for a permit at the town hall"); return; } break;
+                    case 8: if(Plan.Sites.TryGetValue("green:garden",out var garden)) { Go(Inside(garden,c.Id),30+Roll(k+2,40),Act.Sit,"listening to the band in the garden"); return; } break;
+                }
                 switch (Roll(k, 12))
                 {
-                    case 9: case 10: Go(Front(home,salt+k),25+Roll(k+2,45),Act.Talk,"chatting on the doorstep"); break;
-                    case 11: Go(Front(home,salt+k),20+Roll(k+2,25),Act.Sweep,"washing clothes at the door"); break;
+                    case 9: Go(Front(home,salt+k),12+Roll(k+2,16),Act.Talk,"chatting on the doorstep"); break;
+                    case 10: case 11: Go(bed,45+Roll(k+2,60),Act.Rest,"at home"); break;
                     case 6: Go(Lane(Hash(c.Id,salt+k)),3+Roll(k+2,10),Act.Idle,"taking a walk round the edge of town"); break;
                     case 7: Go(Posts("temple")>0 ? Roll(k+2,2)==0?Inside(Near("temple",2,k+1),c.Id):Front(Near("temple",2,k+1),salt+k) : Front(Near("home",6,k+1),salt+k),18+Roll(k+2,25),Act.Idle,Posts("temple")>0?"at the temple":"visiting a neighbour"); break;
                     case 8: Go(Lane(Hash(c.Id,salt+k+9)),12+Roll(k+2,25),Act.Search,"picking herbs by the lane"); break;
-                    case 0: Go(Ring(Near("green", 2, k + 1), salt + k, 0.75f), 25 + Roll(k + 2, 40), Act.Talk, "talking with neighbours"); break;
+                    case 0: Go(Ring(Near("green", 3, k + 1), salt + k, 0.75f), 9 + Roll(k + 2, 14), Act.Talk, "talking with neighbours"); break;
                     case 1: Go(Inside(Pick("tavern", salt + k), c.Id), 35 + Roll(k + 2, 60), Act.Sit, "at the inn"); break;
                     case 2: Go(Front(Near("stall", 6, k + 1), salt + k), 3 + Roll(k + 2, 6), Act.Shop, "buying food"); break;
-                    case 3: Go(Ring(Near("well", 2, k + 1), salt + k, 1.5f), 8 + Roll(k + 2, 10), Act.Water, "drawing water"); break;
-                    case 4: Go(Bench(Near("bench", 5, k + 1), c.Id), 25 + Roll(k + 2, 45), Act.Sit, "resting on a bench"); break;
-                    default: Go(Front(Near("home", 6, k + 1), salt + k), 20 + Roll(k + 2, 35), Act.Talk, "visiting a neighbour"); break;
+                    case 3: Go(Ring(Near("well", 2, k + 1), salt + k, 1.5f), 3 + Roll(k + 2, 4), Act.Water, "drawing water"); break;
+                    case 4: Go(Bench(Near("bench", 6, k + 1), c.Id), 14 + Roll(k + 2, 26), Act.Sit, "resting on a bench"); break;
+                    default: Go(Front(Near("home", 6, k + 1), salt + k), 12 + Roll(k + 2, 18), Act.Talk, "visiting a neighbour"); break;
                 }
             }
 
             bool hungry = c.DawnHunger > 0, ill = c.DawnHealth < 50; string mood = hungry ? "hungry" : ill ? "unwell" : c.GriefUntil > region.Days ? "grieving" : c.DawnDebt > 0 ? "worried about debt" : "";
-            if (c.DawnJail > region.Days) { stops.Clear(); stops.Add(new Stop { Spot = Inside(Role("court")[0], c.Id), From = 0, To = 1440, Act = Act.Sit, Doing = "held in the court cells" }); return new Day { Number = day, Stops = stops, Mood = "under arrest" }; }
+            if (c.DawnJail > region.Days) { stops.Clear(); stops.Add(new Stop { Spot = Settled(Role("court")[0], Act.Sit, "held in the court cells", c.Id, 0, 1440), From = 0, To = 1440, Act = Act.Sit, Doing = "held in the court cells" }); return new Day { Number = day, Stops = stops, Mood = "under arrest" }; }
             if(c.School!=null && c.Age<18)
             {
                 var campus=Role("school")[0];
                 stops.Clear();
-                stops.Add(new Stop{Spot=Inside(campus,c.Id),From=0,To=360,Act=Act.Study,Aim=Aim.Study,Doing="boarding at the "+c.School+" academy"});
+                stops.Add(new Stop{Spot=Settled(campus,Act.Study,"boarding at",c.Id,0,360),From=0,To=360,Act=Act.Study,Aim=Aim.Study,Doing="boarding at the "+c.School+" academy"});
                 Go(Front(campus,84),30,Act.Talk,"on a study break");
                 Go(Inside(campus,c.Id),1440,Act.Rest,"in the dormitory");
 
                 return new Day { Number=day, Stops=stops, Mood=mood };
             }
             if (c.Age < 4) { stops[0].To = 1440; return new Day { Number = day, Stops = stops, Mood = mood }; }
+            bool washes=(c.DawnChore&Chore.Wash)!=0 && !ill && Flats.ContainsKey(c.Home) && home.Model!="SmallHome", hung=false; if((c.DawnChore&Chore.TakeIn)!=0 && !ill && Flats.ContainsKey(c.Home)) Washing(false);
+            if(washes) { if(Posts("well")>0) Go(Ring(Near("well",2,65),salt+65,1.5f),3+Roll(66,3),Act.Water,"drawing water for the washing"); Go(Tub(),16+Roll(67,14),Act.Wash,"washing clothes at the door"); Washing(true); hung=true; }
             deed=Aim.Errand; Errand(); deed=Aim.None;
+            if((c.DawnChore&Chore.Mend)!=0 && Posts("smith")>0) { deed=Aim.Mend; Go(Counter(Near("smith",3,68)),3+Roll(69,4),Act.Shop,"leaving a broken tool with the smith"); deed=Aim.None; }
+            if((c.DawnChore&Chore.Dress)!=0 && Posts("weaver")>0) { deed=Aim.Dress; Go(Counter(Near("weaver",3,70)),5+Roll(71,6),Act.Shop,"buying new clothes"); deed=Aim.None; }
             if (ill) { deed=Aim.Heal; Go(Inside(Pick("clinic", 3), c.Id), 60 + Roll(3, 60), Act.Sit, "seeing the healer"); deed=Aim.None; }
             else if (hungry)
             {
@@ -302,27 +333,49 @@ namespace Aldermere.Town
             {
                 deed=Aim.Company;
                 if (c.Age < 10) for (int k = 10; now < 660; k += 4)
-                    switch (Roll(k, 6))
+                    switch (Roll(k, 8))
                     {
-                        case 0: Go(Ring(Near("green", 3, k + 2), salt + k, 0.9f), 35 + Roll(k + 1, 60), Act.Play, "playing on the green"); break;
-                        case 1: Go(bed, 50 + Roll(k + 1, 60), Act.Rest, "at home"); break;
-                        default: Go(Front(Roll(k + 3, 2) == 0 ? home : Near("home", 5, k + 2), salt + k), 30 + Roll(k + 1, 50), Act.Play, "playing in the street"); break;
+                        case 0: Go(Ring(Near("green", 4, k + 2), salt + k, 0.9f), 20 + Roll(k + 1, 35), Act.Play, "playing on the green"); break;
+                        case 1: case 2: case 3: Go(bed, 60 + Roll(k + 1, 70), Act.Rest, "at home"); break;
+                        case 4: Go(Front(home, salt + k), 6 + Roll(k + 1, 8), Act.Sweep, "sweeping the step"); break;
+                        default: Go(Front(Roll(k + 3, 2) == 0 ? home : Near("home", 5, k + 2), salt + k), 22 + Roll(k + 1, 35), Act.Play, "playing in the street"); break;
                     }
                 else if (c.Age < 18)
                 {
                     var teacher = c.Mentor != null && region.Residents.TryGetValue(c.Mentor, out var m) && m.Death == 0 ? m : null;
                     deed=Aim.Study; if (teacher != null && Always(7, 2) == 0) Work(teacher.Job, 330, "learning to be a " + teacher.Job);
                     else Go(Inside(Role("school")[0], c.Id), 210, Act.Study, Posts("school")+Posts("temple")+Posts("hall")>0 ? "at the temple school" : "at lessons in a neighbour's house"); deed=Aim.Company;
-                    for (int k = 30; now < 620; k += 4) if (Roll(k, 3) == 0) Go(Front(home, salt + k), 30 + Roll(k + 1, 30), Act.Sweep, "doing chores"); else if(Roll(k+2,3)==0) Go(Ring(Near("green", 3, k), salt + k, 0.9f), 16 + Roll(k + 1, 28), Act.Play, "with friends");
-                    else { bool step=Roll(k+3,2)==0; Go(step?Front(home,salt+k):bed,38+Roll(k,39),Act.Study,step?"reading on the doorstep":"practising lessons"); }
+                    for (int k = 30; now < 620; k += 4) switch(Roll(k,8))
+                    {
+                        case 0: if(Posts("well")>0) Go(Ring(Near("well",2,k),salt+k,1.5f),3+Roll(k+1,3),Act.Water,"drawing water for the house"); Go(bed,25+Roll(k+2,30),Act.Rest,"at home"); break;
+                        case 1: Go(Front(Near("stall",6,k),salt+k),3+Roll(k+1,5),Act.Shop,"buying bread for the family"); Go(bed,20+Roll(k+2,30),Act.Rest,"at home"); break;
+                        case 2: Go(Front(home,salt+k),9+Roll(k+1,9),Act.Sweep,"sweeping the step"); break;
+                        case 3: Go(Ring(Near("green",3,k),salt+k,.9f),12+Roll(k+1,16),Act.Play,"with friends"); break;
+                        case 4: Go(Ring(Near("green",3,k),salt+k,.9f),10+Roll(k+1,14),Act.Talk,"talking with friends"); break;
+                        case 5: Go(Bench(Near("bench",6,k),c.Id),20+Roll(k+1,25),Act.Study,"reading a book on a bench"); break;
+                        case 6: Go(bed,40+Roll(k+1,40),Act.Study,"practising lessons"); break;
+                        default: Go(bed,35+Roll(k+1,45),Act.Rest,"at home"); break;
+                    }
                 }
                 else if (c.Age >= 70 || c.Job == "retired") for (int k = 50; now < 600; k += 4) Leisure(k);
                 else { deed=Aim.Work; int end = 610 + Roll(8, 110); if(c.Hand && c.WorkSite==null && Posts("field")>0) Tend(Near("field",12,37),0,end); else if(c.WorkSite==null && posts.TryGetValue(c.Id,out var post)) Tend(post.Site,post.Slot,end); else Work(c.Job, end, null); deed=Aim.Company; }
-                if (c.Age >= 14 && now < 800) for (int k = 80; k < 80 + 4 * Roll(9, 3); k += 4) Leisure(k);
-                if (c.Age >= 16 && !hungry && now < 900 && Roll(90, 100) < 46) Evening();
+                if(hung) { Washing(false); hung=false; } if (c.Age >= 14 && now < 800) for (int k = 80; k < 80 + 4 * Roll(9, 3); k += 4) Leisure(k);
+                if (c.Age >= 16 && !hungry && now < 900 && Roll(90, 100) < 34) Evening();
             }
+            if(hung) Washing(false);
             deed=Aim.None; Go(bed, 0, Act.Rest, "at home"); stops[stops.Count - 1].To = Math.Max(1440, stops[stops.Count - 1].From + 1);
             return new Day { Number = day, Stops = stops, Mood = mood };
+
+            // The wash is done in a tub beside the own door and dries on a rack there, or on a pole from the upper window when there is one.
+            TownPlan.Spot Tub() { float side=(Hash(c.Home,71)&1)==0?-1:1; return home.At(side*Math.Max(1.35f,Math.Min(2.1f,home.Hx-.9f)),home.Hz+.75f); }
+            TownPlan.Spot Counter(TownPlan.Site s)=>TownPlan.Real(s)?Inside(s,c.Id):Front(s,salt+72);
+            void Washing(bool up)
+            {
+                var was=deed; deed=up?Aim.Hang:Aim.TakeIn; string say=up?"hanging out the washing":"taking in the washing"; float time=up?5:3;
+                if(Upstairs(c.Home)) Go(bed,time+2+Climb(Flats[c.Home])*2,Act.Hang,say); else { var p=Airing(home,c.Home); p=home.At(p.E,home.Hz+1.15f); p.Turn=home.Turn+180; Go(p,time,Act.Hang,say); } deed=was;
+            }
+            // Out by the gate and in again: whoever brings goods pays the toll.
+            void Gate(bool toll) { if(!roles.TryGetValue("gate",out var all)) return; var g=all.Where(x=>TownPlan.Places(x,"visit")>0).OrderBy(x=>TownPlan.Gap(x.E,x.N,stops[stops.Count-1].Spot.E,stops[stops.Count-1].Spot.N)).FirstOrDefault(); if(g==null) return; var was=deed; deed=toll?Aim.Toll:Aim.None; Go(Inside(g,c.Id),1.2f+Roll(73,10)*.1f,Act.Talk,toll?"paying the toll at the gate":"showing papers at the gate",toll); deed=was; }
 
             // Supper at home, then out again until bedtime.
             void Evening()
@@ -331,9 +384,9 @@ namespace Aldermere.Town
                 for(int k=93,turn=0;now<late && turn<3;k+=5,turn++) switch(Roll(k,5))
                 {
                     case 0: Go(Inside(Pick("tavern",salt+k),c.Id),40+Roll(k+1,60),Act.Sit,"spending the evening at the inn"); break;
-                    case 1: Go(Ring(Near("green",3,k+1),salt+k,.8f),25+Roll(k+2,45),Act.Talk,"telling stories on the green"); break;
+                    case 1: Go(Ring(Near("green",5,k+1),salt+k,.8f),12+Roll(k+2,18),Act.Talk,"telling stories on the green"); break;
                     case 2: Go(Lane(Hash(c.Id,salt+k)),4+Roll(k+1,12),Act.Idle,"taking an evening walk"); break;
-                    case 3: Go(Front(Near("home",9,k+1),salt+k),25+Roll(k+2,45),Act.Talk,"sitting out with neighbours"); break;
+                    case 3: Go(Front(Near("home",9,k+1),salt+k),14+Roll(k+2,20),Act.Talk,"talking at a neighbour's door"); break;
                     default: Go(Bench(Near("bench",6,k+1),c.Id),20+Roll(k+2,40),Act.Sit,"enjoying the evening air"); break;
                 }
             }
@@ -345,11 +398,13 @@ namespace Aldermere.Town
                 int number=rank[c.Id]/6; for(int k=300,turn=0;now<1330 && turn<40;k+=5,turn++)
                 {
                     if(c.Job=="guard" && number<Posts("gate")*2) { var post=roles["gate"][number/2]; Go(post.At(number%2==0?-2.7f:2.7f,post.Hz+1),Math.Max(20,Math.Min(110,1350-now)),Act.Guard,"keeping the night watch"); }
-                    else if(turn%5==4) Go(Inside(Plan.Sites.TryGetValue("lodge",out var lodge)?lodge:Role("lodge")[0],c.Id),20+Roll(k,20),Act.Study,"warming up at the lodge");
-                    else Go(turn%2==0?Front(Pick("home",salt+k),k):Lane(Hash(c.Id,salt+k)),4+Roll(k,7),Act.Guard,"on the night round");
+                    else if(c.Job=="guard" && Plan.Walls!=null && number-Posts("gate")*2<Plan.Walls.Towers.Count && turn%4!=3 && now<1240) Go(Plan.Walls.Towers[number-Posts("gate")*2].Door,Math.Max(20,Math.Min(130,1350-now)),Act.Guard,"keeping the night watch on the wall");
+                    else if(turn%5==4 && now<1240) Go(Inside(Plan.Sites.TryGetValue("lodge",out var lodge)?lodge:Role("lodge")[0],c.Id),20+Roll(k,20),Act.Study,"warming up at the lodge");
+                    else Go(now>1240?Front(Near("home",40,salt+k),k):turn%2==0?Front(Pick("home",salt+k),k):Lane(Hash(c.Id,salt+k)),4+Roll(k,7),Act.Guard,"on the night round");
                 }
                 Go(bed,0,Act.Rest,"at home"); stops[stops.Count-1].To=Math.Max(1440,now+1);
             }
+            string Making(bool smith) => c.DawnCraft switch { Craftwork.Spin=>"spinning wool into yarn",Craftwork.Weave=>"weaving cloth",Craftwork.Dye=>"dyeing cloth",Craftwork.Sew=>"sewing clothes",Craftwork.Forge=>"forging new tools",Craftwork.Mend=>"mending a broken tool",Craftwork.Nails=>"making nails and hinges",_=>smith?"working metal":"weaving cloth" };
             // Keeps one particular place going all day.
             void Tend(TownPlan.Site s,int slot,float until)
             {
@@ -367,6 +422,10 @@ namespace Aldermere.Town
                         case "clinic": if(turn%4==3) Go(Ring(Near("well",2,k),salt+k,1.5f),9,Act.Water,"drawing clean water for the sick"); else if(outside) Out(15,Act.Sweep,"airing the bedding"); else In(70,Act.Serve,"nursing the sick"); break;
                         case "court": if(outside) Out(30,Act.Talk,"hearing people's complaints"); else In(60,Act.Study,"writing up the court rolls"); break;
                         case "alms": if(outside) Out(45,Act.Serve,"handing out free meals"); else In(45,Act.Serve,"cooking for the poor"); break;
+                        case "noble": case "manor" when TownPlan.Places(s,"guard")>0:
+                            if(slot<TownPlan.Places(s,"guard")) In(100,Act.Guard,s.Role=="noble"?"minding the gate of "+s.Label:"on guard at the castle"); else if(turn%4==3 && slot%2==0) Out(20,Act.Sweep,"sweeping before the gate"); else In(90,Act.Serve,s.Role=="noble"?"in service at "+s.Label:"in service at the castle"); break;
+                        case "training": In(100,Act.Serve,"teaching at the training ground"); break;
+                        case "baths": if(outside && turn>1) Out(15,Act.Sweep,"sweeping the bathhouse steps"); else In(90,Act.Serve,"heating the bathhouse"); break;
                         case "manor": if(slot==0) Out(60,Act.Guard,"keeping the manor door"); else if(outside) Out(35,Act.Sweep,"sweeping the courtyard"); else In(60,Act.Serve,"serving in the manor"); break;
                         case "tavern": if(turn%4==2) Go(Front(Near("stall",4,k),salt+k),7,Act.Shop,"buying food for the kitchen"); else if(turn%4==3) Out(12,Act.Sweep,"sweeping the inn yard"); else In(90,Act.Serve,"serving at the inn"); break;
                         case "stall": Go(s.At(slot%2==0?-.66f:.66f,-.75f),Math.Min(left,95+Roll(k,40)),Act.Serve,"selling at a stall"); break;
@@ -387,7 +446,7 @@ namespace Aldermere.Town
             {
                 if (c.Age < 18 || c.Errand == null) return;
                 string todo = c.Errand; bool Did(string step) => todo == step;
-                if (Did("carry goods")) { Go(Front(Pick("store", 60), salt + 60), 10, Act.Idle, "fetching goods to carry"); Go(Front(Near("stall", 5, 61), salt + 61), 10, Act.Idle, "carrying goods for a day's pay", true); }
+                if (Did("carry goods")) { Go(Front(Pick("store", 60), salt + 60), 10, Act.Carry, "fetching goods to carry"); Go(Front(Near("stall", 5, 61), salt + 61), 10, Act.Carry, "carrying goods for a day's pay", true); }
                 else if (Did("withdraw savings")) Go(Front(Pick("office", 62), salt + 62), 25, Act.Talk, "withdrawing savings");
                 else if (Did("repay loan")) Go(Front(Pick("office", 62), salt + 62), 25, Act.Talk, "paying back a debt");
                 else if (Did("buy food")) Go(Front(Near("stall", 7, 63), salt + 63), 5+Roll(63,5), Act.Shop, "buying food for the household");
@@ -426,9 +485,9 @@ namespace Aldermere.Town
                     // The same pitch cannot host the whole guild. Rotate staffed posts daily.
                     if((job=="trader" || job=="cook") && learning==null)
                     {
-                        if(duty<Posts("stall")*2)
+                        if(duty<Desks("stall").Length)
                         {
-                            var pitch=roles["stall"][duty/2];
+                            var pitch=Desks("stall")[duty];
                             Go(pitch.At(duty%2==0?-.66f:.66f,-.75f),Math.Min(left,85+Roll(k,35)),Act.Serve,"selling at a stall");
                         }
                         else if(job=="cook") Go(Inside(Pick("cook",26),c.Id),Math.Min(left,75),Act.Serve,"preparing meals");
@@ -438,11 +497,15 @@ namespace Aldermere.Town
                     }
                     if(job=="guard" && learning==null)
                     {
-                        if(duty<Posts("gate")*2)
+                        if(duty<Desks("gate").Length)
                         {
-                            var post=roles["gate"][duty/2];
+                            var post=Desks("gate")[duty]; int place=0; for(int i=0;i<duty;i++) if(Desks("gate")[i]==post) place++;
+                            if(place==0 && TownPlan.Places(post,"visit")>0) Go(Inside(post,c.Id),Math.Min(left,120),Act.Serve,"checking papers at the gate"); else
                             Go(post.At(duty%2==0?-2.7f:2.7f,post.Hz+1),Math.Min(left,90),Act.Guard,"on watch");
                         }
+                        // Every tower of the wall has its own watch: one by day, another from four o'clock until the night watch comes. They go up the stair and walk the wall.
+                        else if(Plan.Walls!=null && duty-Desks("gate").Length<Plan.Walls.Towers.Count && turn%4!=3 && now<570) Go(Plan.Walls.Towers[duty-Desks("gate").Length].Door,Math.Min(left,Math.Min(600-now,95+Roll(k,30))),Act.Guard,"keeping watch on the wall");
+                        else if(Plan.Walls!=null && now>=588 && duty-Desks("gate").Length-Plan.Walls.Towers.Count is int late && late>=0 && late<Plan.Walls.Towers.Count) Go(Plan.Walls.Towers[late].Door,Math.Max(60,820+Roll(k,20)-now),Act.Guard,"keeping watch on the wall");
                         else if(turn%3==0) Go(Inside(Plan.Sites.TryGetValue("lodge",out var lodge)?lodge:Role("lodge")[0],c.Id),Math.Min(left,40+Roll(k,30)),Act.Study,"reporting to the watch");
                         else Go(Front(Pick("home",salt+k),k),5+Roll(k,8),Act.Guard,"on patrol");
                         continue;
@@ -453,12 +516,13 @@ namespace Aldermere.Town
                         case "smith": case "weaver":
                         {
                             bool smith=job=="smith";
-                            int capacity=Posts(job)*2;
+                            int capacity=Desks(job).Length;
                             if(learning==null && duty<capacity)
                             {
-                                var shop=roles[job][duty/2];
-                                Go(shop.At(duty%2==0?-1.9f:1.9f,shop.Hz+1),Math.Min(left,65+Roll(k,50)),
-                                    smith?Act.Hammer:Act.Weave,smith?"working metal":"weaving cloth");
+                                var shop=Desks(job)[duty];
+                                // A loom stands indoors. Everything else is done in front, where the light is.
+                                Go(!smith && c.DawnCraft==Craftwork.Weave?Inside(shop,c.Id):shop.At(duty%2==0?-1.9f:1.9f,shop.Hz+1),Math.Min(left,65+Roll(k,50)),
+                                    c.DawnCraft==Craftwork.Dye?Act.Wash:smith?Act.Hammer:Act.Weave,Making(smith));
                             }
                             else if(turn%3==1)
                                 Go(Front(Pick("store",salt+k),salt+k),9,Act.Carry,Say(smith?"collecting charcoal":"buying thread"));
@@ -474,10 +538,10 @@ namespace Aldermere.Town
                             else { var s = Pick("stall", 27); Go(s.At(((Always(28, 3)) - 1) * 0.8f, -0.75f), Math.Min(left, 120 + Roll(k, 60)), Act.Serve, Say("selling food")); }
                             break;
                         case "trader": { var s = Pick("stall", 29); if (turn % 4 == 3) Go(Front(Pick("store", salt + k), salt + k), 12, Act.Talk, Say("collecting stock"), true); else Go(s.At((Always(28, 3) - 1) * 0.8f, -0.75f), Math.Min(left, 100 + Roll(k, 60)), Act.Serve, Say("selling at a stall")); break; }
-                        case "porter": { bool out_ = turn % 2 == 0; var s = out_ ? Pick("store", salt + k) : Pick(Roll(k + 1, 2) == 0 ? "stall" : "store", salt + k + 2); Go(Front(s, salt + k), 3 + Roll(k + 2, 6), Act.Idle, Say(out_ ? "loading goods" : "delivering goods"), !out_); break; }
+                        case "porter": if(turn%7==6 && outside.Count>0 && learning==null) { var road=outside[Roll(k+4,outside.Count)]; Go(new TownPlan.Spot{E=road.E+Roll(k,40)*.1f-2,N=road.N+Roll(k+1,40)*.1f-2,Turn=Roll(k+2,360)},4+Roll(k+3,5),Act.Carry,"taking over goods on the road"); Gate(true); break; } { bool out_ = turn % 2 == 0; var s = out_ ? Pick("store", salt + k) : Pick(Roll(k + 1, 2) == 0 ? "stall" : "store", salt + k + 2); Go(s.Role=="store" && Roll(k+3,5)<3 ? Inside(s,c.Id) : Front(s, salt + k), 3 + Roll(k + 2, 6), Act.Carry, Say(out_ ? "loading goods" : "delivering goods"), !out_); break; }
                         case "guard": { bool post = Always(31, 3) != 0; var s = post ? Pick("gate", 32) : Role("gate")[(turn + Always(33, 9)) % Role("gate").Count]; Go(Yard(s, 34), Math.Min(left, post ? 150 : 18), Act.Guard, Say(post ? "on watch" : "on patrol")); break; }
                         case "domestic":
-                            switch (turn % 4) { case 0: Go(Ring(Near("well", 2, k), salt + k, 1.5f), 8, Act.Water, Say("drawing water")); break; case 1: Go(Front(home, salt + k), 45 + Roll(k, 40), Act.Sweep, Say("sweeping the step")); break; case 2: Go(Front(Near("stall", 7, k), salt + k), 4+Roll(k+3,6), Act.Shop, Say("buying food")); break; default: Go(bed, Math.Min(left, 70 + Roll(k, 50)), Act.Rest, Say("keeping house")); break; }
+                            switch (turn % 4) { case 0: Go(Ring(Near("well", 2, k), salt + k, 1.5f), 8, Act.Water, Say("drawing water")); break; case 1: Go(Front(home, salt + k), 10 + Roll(k, 12), Act.Sweep, Say("sweeping the step")); break; case 2: Go(Front(Near("stall", 7, k), salt + k), 4+Roll(k+3,6), Act.Shop, Say("buying food")); break; default: Go(bed, Math.Min(left, 70 + Roll(k, 50)), Act.Rest, Say("keeping house")); break; }
                             break;
                         case "healer":
                             if(turn%3==2) Go(Front(Near("home",30,k),salt+k),20+Roll(k,25),Act.Serve,Say("looking in on somebody who is ill"));
@@ -503,20 +567,24 @@ namespace Aldermere.Town
                             if(turn%3==1) Go(Front(Pick("mill",40),salt+k),9,Act.Carry,Say("carrying sacks to the mill"),true); else if(turn%3==2) Go(Front(Near("store",3,k),salt+k),10,Act.Idle,Say("delivering flour"),true);
                             else Go(Inside(Pick("mill",40),c.Id),Math.Min(left,80+Roll(k,50)),Act.Carry,Say("grinding grain")); break;
                         case "woodworker":
-                            if(turn%3==2) Go(Front(Near("store",3,k),salt+k),9,Act.Idle,Say("stacking timber"),true);
+                            if(turn%3==2) Go(Front(Near("store",3,k),salt+k),9,Act.Carry,Say("stacking timber"),true);
                             else { var bench=Pick("carpenter",43); Go(bench.At((Hash(c.Id,44)%200/100f-1)*bench.Hx*.7f,bench.Hz+1.1f),Math.Min(left,70+Roll(k,50)),Act.Hammer,Say("sawing beams and boards")); } break;
-                        case "miner": if(turn%3==2) Go(Front(Pick("store",salt+k),salt+k),8,Act.Idle,Say("hauling ore"),true); else { var pit=Pick("mine",45); if(Roll(k+1,4)==0) Go(pit.At((Hash(c.Id,46)%200/100f-1)*pit.Hx*.7f,pit.Hz+1.2f),Math.Min(left,45),Act.Hammer,Say("breaking ore at the pit head")); else Go(Inside(pit,c.Id),Math.Min(left,120+Roll(k,60)),Act.Hammer,Say("down in the workings")); } break;
+                        case "miner": if(turn%3==2) Go(Front(Pick("store",salt+k),salt+k),8,Act.Carry,Say("hauling ore"),true); else { var pit=Pick("mine",45); if(Roll(k+1,4)==0) Go(pit.At((Hash(c.Id,46)%200/100f-1)*pit.Hx*.7f,pit.Hz+1.2f),Math.Min(left,45),Act.Hammer,Say("breaking ore at the pit head")); else Go(Inside(pit,c.Id),Math.Min(left,120+Roll(k,60)),Act.Hammer,Say("down in the workings")); } break;
                         case "innkeeper": if(turn%4==2) Go(Front(Near("stall",4,k),salt+k),8,Act.Shop,Say("buying food for the kitchen")); else Go(Inside(Pick("tavern",47),c.Id),Math.Min(left,110),Act.Serve,Say("serving at the inn")); break;
                         case "farrier": { var forge=Pick("smith",48); if(turn%3==2) Go(Front(Pick("store",salt+k),salt+k),20,Act.Hammer,Say("shoeing a horse")); else Go(forge.At((Hash(c.Id,49)%200/100f-1)*2.6f,forge.Hz+1),Math.Min(left,70+Roll(k,40)),Act.Hammer,Say("making horseshoes")); break; }
                         case "warden": case "watch": if(turn%3==1) Go(Front(Pick("home",salt+k),k),6+Roll(k,8),Act.Guard,Say("walking the rounds")); else { var post=Pick("gate",50); Go(post.At((Always(51,2)==0?-1:1)*(post.Hx+.8f),post.Hz+1),Math.Min(left,80+Roll(k,40)),Act.Guard,Say("keeping watch")); } break;
-                        case "carter": case "courier": if(turn%2==0) Go(Front(Pick("store",salt+k),salt+k),25+Roll(k,25),Act.Idle,Say(job=="carter"?"loading the cart":"sorting letters"),job=="carter"); else Go(Front(Pick(job=="carter"?"store":"home",salt+k+2),salt+k),10,Act.Talk,Say(job=="carter"?"delivering goods":"delivering letters")); break;
-                        case "merchant": if(turn%3==0) Go(Inside(Pick("office",52),c.Id),Math.Min(left,60+Roll(k,30)),Act.Study,Say("going over the accounts")); else Go(Front(Pick(turn%3==1?"stall":"store",salt+k),salt+k),25+Roll(k,25),Act.Talk,Say("bargaining over prices")); break;
+                        case "carter": case "courier": if(turn%6==5) { Gate(job=="carter"); break; } if(turn%2==0) Go(Front(Pick("store",salt+k),salt+k),25+Roll(k,25),job=="carter"?Act.Carry:Act.Study,Say(job=="carter"?"loading the cart":"sorting letters"),job=="carter"); else Go(Front(Pick(job=="carter"?"store":"home",salt+k+2),salt+k),10,Act.Talk,Say(job=="carter"?"delivering goods":"delivering letters")); break;
+                        case "merchant": if(turn%5==4) { Gate(true); break; } if(turn%3==0) Go(Inside(Pick("office",52),c.Id),Math.Min(left,60+Roll(k,30)),Act.Study,Say("going over the accounts")); else Go(Front(Pick(turn%3==1?"stall":"store",salt+k),salt+k),25+Roll(k,25),Act.Talk,Say("bargaining over prices")); break;
                         case "labourer" when Posts("field")>0: { var strip=Pick("field",salt+k); if(turn%3==2) Go(Front(Pick("barn",salt+k),salt+k),12,Act.Idle,Say("carrying for the farmers"),true); else Go(strip.At((Hash(c.Id,salt+k)%200/100f-1)*(strip.Hx-1.5f),(Hash(c.Id,salt+k+1)%200/100f-1)*(strip.Hz-1.5f)),Math.Min(left,60+Roll(k,50)),Act.Sweep,Say("day work in the fields")); break; }
                         case "farmer": case "herder": Go(Ring(Role("pasture")[0], 36, 0.8f), Math.Min(left, 180), Act.Idle, Say("tending animals")); break;
                         default:
+                            if(turn%5==4 && outside.Count>0 && learning==null)
+                            {
+                                var wood=outside[Roll(k+4,outside.Count)]; Gate(false); Go(new TownPlan.Spot{E=wood.E+Roll(k,60)*.1f-3,N=wood.N+Roll(k+1,60)*.1f-3,Turn=Roll(k+2,360)},18+Roll(k+3,20),Act.Search,"gathering firewood outside the wall"); Gate(false); Go(bed,12,Act.Rest,"stacking firewood at home",true); break;
+                            }
                             if(turn%3==0) { bool step=Roll(k+3,2)==0; Go(step?Front(home,salt+k):bed,30+Roll(k,55),step?Act.Hammer:Act.Study,Say(step?"mending tools on the doorstep":"preparing tools at home")); }
                             else if(turn%3==1) Go(Front(Pick("store",salt+k),salt+k),8,Act.Carry,Say("collecting materials"));
-                            else Go(Front(Pick("home",salt+k),salt+k),22+Roll(k,28),Act.Hammer,Say("repairing a neighbour's house"),true);
+                            else Go(Wall(Pick("home",salt+k),salt+k),22+Roll(k,28),Act.Hammer,Say("repairing a neighbour's house"),true);
                             break;
                     }
                 }
@@ -535,15 +603,22 @@ namespace Aldermere.Town
             }
             return at;
         }
-        TownPlan.Spot Bench(TownPlan.Site s, string id) => s.At((Hash(id, 42) % 3 - 1f) * 0.62f, 0.05f);
+        TownPlan.Spot Bench(TownPlan.Site s, string id) => s.Role=="bench"?SeatOn(s,(Hash(id,42)&1)==0?-1:1):s.At((Hash(id,42)%3-1f)*.62f,s.Hz+1);
+        /// Whether this household dries its washing on a pole out of an upper window.
+        public bool Upstairs(string household)=>Flats.TryGetValue(household,out var f) && f.Top>0;
+        /// Where the washing of a household hangs, seen from the middle of the house: along the front, height, out from the wall.
+        public static TownPlan.Spot Airing(TownPlan.Site house,string household) { float side=(Hash(household,71)&1)==0?1:-1; return new TownPlan.Spot{E=side*Math.Max(1.35f,Math.Min(2.1f,house.Hx-.95f)),N=.42f}; }
+        List<TownPlan.Node> outside=new List<TownPlan.Node>();
 
         public Sight See(Citizen c, int day, float minute)
         {
             var d = For(c, day); var stops = d.Stops; int i = stops.Count - 1; while (i > 0 && stops[i].From - stops[i].Length / stops[i].Speed > minute) i--;
-            var s = stops[i]; var r = new Sight { E = s.Spot.E, N = s.Spot.N, Act = s.Act, Doing = s.Doing, Site = s.Spot.Site, Indoors = s.Spot.Indoors, FaceE = (float)Math.Sin(s.Spot.Turn * Math.PI / 180), FaceN = (float)Math.Cos(s.Spot.Turn * Math.PI / 180) };
+            var s = stops[i]; var r = new Sight { Piece = -1, E = s.Spot.E, N = s.Spot.N, Act = s.Act, Doing = s.Doing, Site = s.Spot.Site, Indoors = s.Spot.Indoors, Seated = s.Spot.Seat, Lying = s.Spot.Bed, Behind = s.Spot.Behind, FaceE = (float)Math.Sin(s.Spot.Turn * Math.PI / 180), FaceN = (float)Math.Cos(s.Spot.Turn * Math.PI / 180) };
             if (minute >= s.From || s.Way == null)
             {
+                if(s.Act==Act.Carry) r.Goods=s.Goods;
                 if(s.Act==Act.Play && !s.Spot.Indoors) PlayOutside(c,s,minute,ref r);
+                if(s.Spot.Tower!=null) Ramparts.Patrol(s.Spot.Tower,minute-s.From,s.To-s.From,ref r);
                 return r;
             }
             float metres = s.Length - (s.From - minute) * s.Speed; s.Legs ??= TownPlan.Legs(s.Way); TownPlan.Sample(s.Way, metres, out r.E, out r.N, out r.FaceE, out r.FaceN, s.Legs);
@@ -551,7 +626,7 @@ namespace Aldermere.Town
             TownPlan.Sample(s.Way,metres+.60f,out float e,out float n,out _,out _,s.Legs);
             float ahead=TownPlan.Gap(e,n,r.E,r.N);
             if(ahead>.04f) { r.FaceE=(e-r.E)/ahead; r.FaceN=(n-r.N)/ahead; }
-            r.Moving = true; r.Indoors = false; r.Load = s.Load; r.Act = Act.Idle; r.Doing = s.Walk ??= s.Doing == "at home" ? "walking home" : "on the way: " + s.Doing;
+            r.Moving = true; r.Indoors = r.Seated = r.Lying = r.Behind = false; r.Load = s.Load; r.Goods = s.Goods; r.Act = Act.Idle; r.Doing = s.Walk ??= s.Doing == "at home" ? "walking home" : "on the way: " + s.Doing;
             // The first part of a trip belongs to the departure building.
             // A closed house conceals the walker up to its actual threshold.
             var origin=i>0?stops[i-1].Spot:null;

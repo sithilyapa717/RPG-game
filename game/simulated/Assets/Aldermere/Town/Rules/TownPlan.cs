@@ -16,6 +16,7 @@ namespace Aldermere.Town
         {
             public string Id, Model, Role, Label;
             public float E, N, Turn, Hx, Hz, Wide, Deep; // Wide and Deep are the plot a home stands on
+            public int Ends = 3; // which sides of a house stand free: 1 the left one, 2 the right one. The others touch a neighbour
             public float FaceE => (float)Math.Sin(Turn * Math.PI / 180);
             public float FaceN => (float)Math.Cos(Turn * Math.PI / 180);
             // right and ahead are measured from the centre, looking out through the door
@@ -26,11 +27,26 @@ namespace Aldermere.Town
                 if (Model == "FishWeir") ahead = -Hz - 1.2f; // the weir stands in the water, its people on the bank
                 return new Spot { Site = this, E = E + FaceE * ahead + FaceN * right, N = N + FaceN * ahead - FaceE * right, Turn = Turn, Indoors = indoors };
             }
+            // How far beside the middle the front door is. It belongs to the kind of house, so it changes when a family builds another.
+            string doorOf; float doorX; public float DoorX { get { if (!ReferenceEquals(doorOf, Model)) { doorX = House.DoorAt(Model, Id); doorOf = Model; } return doorX; } }
             Spot door; float doorAt;
             // Kept, so that its street is looked up only once. Houses move their front wall when they grow.
-            public Spot Door { get { float at = Hz + 1.1f; if (door == null || doorAt != at) { door = At(0, at); doorAt = at; } return door; } }
+            public Spot Door { get { float at = Hz + 1.1f; if (door == null || doorAt != at + DoorX) { door = At(DoorX, at); doorAt = at + DoorX; } return door; } }
         }
-        public sealed class Spot { public Site Site; public float E, N, Turn; public bool Indoors; public Link Link; public float Along; }
+        public sealed class Spot { public Site Site; public float E, N, Turn; public bool Indoors, Seat, Bed, Behind; public Ramparts.Tower Tower; public Link Link; public float Along; }
+
+        // ---------- rooms you can walk into ----------
+        /// A place for one person in a building whose rooms are really there: at the counter, on a chair, in a pew. Behind the curtain ("door") lie the private rooms nobody sees.
+        public struct Station { public float X, Z, Turn; }
+        /// For every model with real rooms: what people do there, and where. Written by the editor from the models themselves.
+        public static Dictionary<string, Dictionary<string, Station[]>> Rooms = new Dictionary<string, Dictionary<string, Station[]>>();
+        public static bool Real(Site s) => s != null && (s.Id.StartsWith("place:", StringComparison.Ordinal) || Rooms.ContainsKey(s.Model));
+        public static int Places(Site s, string use) => s != null && Rooms.TryGetValue(s.Model, out var r) && r.TryGetValue(use, out var list) ? list.Length : 0;
+        static void Furnish(string folder)
+        {
+            Rooms = new Dictionary<string, Dictionary<string, Station[]>>(); if (!System.IO.File.Exists(System.IO.Path.Combine(folder, "stations.csv"))) return;
+            foreach (var model in Table.Rows(folder, "stations").GroupBy(r => r[0])) Rooms[model.Key] = model.GroupBy(r => r[1]).ToDictionary(g => g.Key, g => g.Select(r => new Station { X = Num(r[2]), Z = Num(r[3]), Turn = Num(r[4]) }).ToArray());
+        }
 
         // The town is square to the river, which runs 25 degrees off north here. u points across the water to the east bank, v points upstream.
         const double Lean = 25.283 * Math.PI / 180;
@@ -70,20 +86,22 @@ namespace Aldermere.Town
         public WalkMap Walk => walk ??= WalkMap.Load(walkFile);
         public void ForgetWalk() => walk = null;
 
-        static float Num(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+        internal static float Num(string s) => float.Parse(s, CultureInfo.InvariantCulture);
         /// The city, together with the free plots, fields and yards laid out around it later. Pass false for the city's own three tables only.
         public static TownPlan Load(string folder, bool additions = true)
         {
-            var t = new TownPlan { walkFile = System.IO.Path.Combine(folder, "..", "Estate", "walk", LandSession.City + ".bytes") };
+            Furnish(folder); var t = new TownPlan { walkFile = System.IO.Path.Combine(folder, "..", "Estate", "walk", LandSession.City + ".bytes") };
             foreach (var r in Table.Rows(folder, "streets")) t.Nodes.Add(r[0], new Node { Id = r[0], E = Num(r[1]), N = Num(r[2]), Index = t.Nodes.Count });
             foreach (var r in Table.Rows(folder, "links")) t.Join(r[0], r[1], Num(r[2]));
             foreach (var r in Table.Rows(folder, "buildings"))
-                t.Sites.Add(r[0], new Site { Id = r[0], Model = r[1], Role = r[2], Label = r[3], E = Num(r[4]), N = Num(r[5]), Turn = Num(r[6]), Hx = Num(r[7]), Hz = Num(r[8]) });
+                t.Sites.Add(r[0], new Site { Id = r[0], Model = r[1], Role = r[2], Label = r[3], E = Num(r[4]), N = Num(r[5]), Turn = Num(r[6]), Hx = Num(r[7]), Hz = Num(r[8]), Ends = r.Length > 9 ? (int)Num(r[9]) : 3 });
             if (additions && System.IO.File.Exists(System.IO.Path.Combine(folder, "..", "Estate", "city.csv")))
                 foreach (var r in Table.Rows(System.IO.Path.Combine(folder, "..", "Estate"), "city"))
                     t.Sites.Add(r[1], new Site { Id = r[1], Model = r[2], Role = r[3], Label = r[4], E = Num(r[5]), N = Num(r[6]), Turn = Num(r[7]), Hx = Num(r[8]), Hz = Num(r[9]), Wide = Num(r[10]), Deep = Num(r[11]) });
-            t.Measure(); return t;
+            t.Walls = Ramparts.Load(folder); t.Measure(); return t;
         }
+        /// The city wall, for the only place that has one.
+        public Ramparts Walls;
         /// All the settlements outside the city, read once from tables with an area column.
         public static Dictionary<string, TownPlan> LoadEstate(string folder)
         {
@@ -138,7 +156,7 @@ namespace Aldermere.Town
             var r = new List<float[]> { new[] { a.E, a.N } };
             if (a.Indoors)
             {
-                var inner=a.Site.At(0,a.Site.Hz-.8f);
+                var inner=a.Site.At(a.Site.DoorX,a.Site.Hz-.8f);
                 r.Add(new[]{inner.E,inner.N});
                 r.Add(new[]{exit.E,exit.N});
             }
@@ -161,7 +179,7 @@ namespace Aldermere.Town
             }
             if (b.Indoors)
             {
-                var inner=b.Site.At(0,b.Site.Hz-.8f);
+                var inner=b.Site.At(b.Site.DoorX,b.Site.Hz-.8f);
                 r.Add(new[]{entry.E,entry.N});
                 r.Add(new[]{inner.E,inner.N});
             }

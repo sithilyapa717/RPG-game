@@ -53,6 +53,25 @@ namespace Aldermere.Town
             }
         }
 
+        /// Closed shapes such as a tower or a plinth are only an outline on this map. Fills every pocket smaller than this many square metres that nobody can walk into, unless somebody has a place there.
+        public int Fill(float largest, List<float[]> used)
+        {
+            Widen(); if (across == 0) return 0; int w = across * Side, h = up * Side, x0 = left * Side, z0 = low * Side, filled = 0; var seen = new bool[w * h]; var next = new Stack<int>(); var found = new List<int>();
+            var keep = new HashSet<int>(); foreach (var p in used) for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) { int x = At(p[0]) + a - x0, z = At(p[1]) + b - z0; if (x >= 0 && z >= 0 && x < w && z < h) keep.Add(z * w + x); }
+            for (int start = 0; start < seen.Length; start++)
+            {
+                if (seen[start] || Shut(x0 + start % w, z0 + start / w)) continue; found.Clear(); bool open = false; seen[start] = true; next.Push(start);
+                while (next.Count > 0)
+                {
+                    int i = next.Pop(), x = i % w, z = i / w; if (found.Count * Cell * Cell > largest || x == 0 || z == 0 || x == w - 1 || z == h - 1 || keep.Contains(i)) open = true; else found.Add(i);
+                    if (x > 0) Reach(i - 1); if (x < w - 1) Reach(i + 1); if (z > 0) Reach(i - w); if (z < h - 1) Reach(i + w);
+                }
+                if (open) continue; filled++; foreach (int i in found) Stamp(x0 + i % w, z0 + i / w);
+            }
+            return filled;
+            void Reach(int i) { if (seen[i] || Shut(x0 + i % w, z0 + i / w)) return; seen[i] = true; next.Push(i); }
+        }
+
         // ---------- files ----------
         public void Save(string path)
         {
@@ -100,7 +119,7 @@ namespace Aldermere.Town
             if (best == float.MaxValue) return false; e = be; n = bn; return true;
         }
 
-        const int Most = 192;
+        const int Most = 400;
         // One workspace per thread is reused for every search.
         sealed class Work
         {
@@ -121,7 +140,7 @@ namespace Aldermere.Town
         /// Corner points of a short way round whatever stands between, without the two ends. Null when there is no way within about 45 metres.
         public List<float[]> Find(float e, float n, float e2, float n2, Func<float, float, bool> wet = null, Func<float, float, bool> free = null)
         {
-for (int margin = 24; ; margin *= 3) { var way = Search(e, n, e2, n2, wet, free, margin, out bool whole); if (way != null || whole || margin > 90) return way; }
+for (int margin = 24; ; margin *= 3) { var way = Search(e, n, e2, n2, wet, free, margin, out bool whole); if (way != null || whole || margin > 60) return way; }
         }
         List<float[]> Search(float e, float n, float e2, float n2, Func<float, float, bool> wet, Func<float, float, bool> free, int margin, out bool whole)
         {

@@ -19,7 +19,7 @@ namespace Aldermere.Land
                 var p = d.transform.InverseTransformPoint(at); if (Mathf.Abs(p.z) > d.length / 2 || Mathf.Abs(p.x) > d.width / 2) continue;
                 float end = d.length / 2 - Mathf.Abs(p.z); p.x = 0; p.y = d.flat > 0 ? d.flat * Mathf.Clamp01(end / .9f + .15f) : .32f + d.rise * (1 - 4 * p.z * p.z / (d.length * d.length)); ground = Mathf.Max(ground, d.transform.TransformPoint(p).y);
             }
-            return ground;
+            return Floors.Under(at, ground);
         }
     }
 }

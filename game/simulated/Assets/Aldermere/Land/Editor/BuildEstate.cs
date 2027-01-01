@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Aldermere.Land;
+using Aldermere.Land.Editing;
 using Aldermere.Town.Scene;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -23,8 +24,8 @@ namespace Aldermere.Town.Editing
         public static string Art()
         {
             const string path = "Assets/Aldermere/Land/Resources/EstateArt.asset"; var art = AssetDatabase.LoadAssetAtPath<EstateArt>(path); if (art == null) AssetDatabase.CreateAsset(art = ScriptableObject.CreateInstance<EstateArt>(), path);
-            var names = new[] { "Cottage1", "Cottage2", "Cottage3", "StoneCottage1", "StoneCottage2", "StoneCottage3", "Farmhouse", "Lot", "Rubble", "Footings", "FrameHouse", "ShellHouse", "Scaffold", "HorseCart", "Carriage" }.Concat("ABCDEF".SelectMany(c => new[] { "House" + c, "House" + c + "1", "House" + c + "2", "House" + c + "3" })); art.models = names.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>(Models + n + ".prefab")).Where(g => g != null).ToArray();
-            art.folk = Enumerable.Range(1, 12).Select(i => AssetDatabase.LoadAssetAtPath<GameObject>(Models + "Person" + i + ".prefab")).ToArray(); art.paint = AssetDatabase.LoadAssetAtPath<Material>(Models + "Town.mat"); art.glass = AssetDatabase.LoadAssetAtPath<Material>(Models + "LampGlass.mat"); art.street = Street(); EditorUtility.SetDirty(art); AssetDatabase.SaveAssets(); return string.Join(" ", art.models.Select(m => m.name));
+            var names = new[] { "Lot", "Rubble", "Footings", "FrameHouse", "ShellHouse", "Scaffold", "HorseCart", "Carriage" }.Concat(TownModels.All.Count > 0 ? TownModels.Homes : null); art.models = names.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>(Models + n + ".prefab")).Where(g => g != null).ToArray();
+            art.folk = BuildPeople.Folk(); art.paint = AssetDatabase.LoadAssetAtPath<Material>(Models + "Town.mat"); art.glass = AssetDatabase.LoadAssetAtPath<Material>(Models + "LampGlass.mat"); art.street = Street(); EditorUtility.SetDirty(art); AssetDatabase.SaveAssets(); return string.Join(" ", art.models.Select(m => m.name));
         }
 
         // The town's own paint on the shader for thin things on the ground.

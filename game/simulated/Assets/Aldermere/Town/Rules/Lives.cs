@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace Aldermere.Town
 {
     /// What a part of somebody's day is for. The deed itself is done when that part of the day is really lived.
-    public enum Aim { None, Errand, Work, Build, Study, Company, Meal, Heal }
+    public enum Aim { None, Errand, Work, Build, Study, Company, Meal, Heal, Hang, TakeIn, Mend, Dress, Toll }
 
     public sealed partial class Citizen
     {
@@ -44,6 +44,7 @@ namespace Aldermere.Town
                 bool small=false; int adults=0; Citizen only=null; foreach(var c in home) { if(c.Death!=0) continue; if(c.Age<4) small=true; else if(Available(c)) { adults++; only=c; } }
                 if(!small) continue; if(adults==1) { if(only.Age>=18) only.DawnCare=true; } else if(adults==0) foreach(var c in home) if(c.Death==0 && c.Age>=18) c.DawnCare=true;
             }
+            DawnChores();
         }
         internal void Breakfast(Citizen c)
         {
@@ -59,12 +60,12 @@ namespace Aldermere.Town
         /// Portions a grower brings in on a full day at this time of year.
         float Yield(Citizen c)
         {
-            int season=Math.Max(0,Days-1)%365; float craft=Craft(c)*1.07f*Tools(c.Area);
+            int season=Math.Max(0,Days-1)%365; float craft=Craft(c)*1.07f*Tools(c.Area)*Gear(c);
             return c.Job=="herder"?(season<270?8:6)*craft:season<270?11*craft:0;
         }
         internal void Toiled(Citizen c,int minutes,bool field)
         {
-            if(!Able(c)) return; c.Toil+=minutes; bool grower=Grower(c);
+            if(!Able(c)) return; c.Toil+=minutes; Crafted(c,minutes); bool grower=Grower(c);
             if(!grower && !field) return; FieldMinutes+=minutes; if(c.Flooded) return;
             float full=grower?Yield(c):Math.Max(0,Days-1)%365<270?6:0; int due=(int)(full*Math.Min(1.2f,c.Toil/(float)FullDay)); int n=due-c.Given; if(n<=0) return; c.Given=due;
             var m=Markets[c.Area]; if(c.Job=="herder"){ m.Stored+=n; Surplus+=n; Harvest+=n; } else m.Growing+=n;
@@ -123,8 +124,9 @@ namespace Aldermere.Town
     /// whether or not anybody is there to see it. Drawing only looks at these days, it never makes them.
     public sealed class Lives
     {
-        struct Moment { public float At; public int Who,Stop; public byte Kind; } // 0 leaves a stop, 1 arrives, 2 breakfast
-        sealed class Community { public Routine Town; public Moment[] Moments; public int Next; public readonly Dictionary<string,List<Citizen>> Present=new Dictionary<string,List<Citizen>>(); }
+        struct Moment { public float At; public int Who,Stop; public byte Kind; } // 0 leaves a stop, 1 arrives, 2 breakfast, 3 has time for a word
+        sealed class Community { public Routine Town; public Moment[] Moments; public int Next; public readonly Dictionary<string,List<Here>> Present=new Dictionary<string,List<Here>>(); }
+        struct Here { public Citizen Who; public Routine.Stop At; }
         readonly Region region; readonly List<Community> all=new List<Community>(); readonly Dictionary<string,Routine> towns=new Dictionary<string,Routine>();
         Task worker; volatile bool stop; volatile string wanted; bool ready;
         public bool Ready=>ready; public int Areas=>all.Count; public string Trouble;
@@ -169,6 +171,8 @@ namespace Aldermere.Town
                 {
                     if(stops[s].From<1440) list.Add(new Moment{At=stops[s].From,Who=p,Stop=s,Kind=1});
                     if(s+1<stops.Count && stops[s].To<1440) list.Add(new Moment{At=stops[s].To,Who=p,Stop=s,Kind=0});
+                    // Company talks on and falls quiet by turns. People at work look up now and then.
+                    bool inside=stops[s].Spot.Indoors && stops[s].Spot.Site?.Role=="home"; float wait=Sociable(stops[s])?2.5f:stops[s].Spot.Indoors?24:6,first=stops[s].From+.6f+(p*7+s*3)%(stops[s].Act==Act.Shop || stops[s].To-stops[s].From<14?2:5); if(!inside || s>0) for(float t=first;t<Math.Min(inside?930:1080,stops[s].To-Region.TalkLong);t+=wait+(p*13+s*5+(int)t)%6) list.Add(new Moment{At=t,Who=p,Stop=s,Kind=3});
                 }
             }
             var a=list.ToArray(); Array.Sort(a,(x,y)=>x.At!=y.At?x.At.CompareTo(y.At):x.Who!=y.Who?x.Who.CompareTo(y.Who):x.Stop!=y.Stop?x.Stop.CompareTo(y.Stop):x.Kind.CompareTo(y.Kind)); return a;
@@ -199,18 +203,34 @@ namespace Aldermere.Town
         static string Key(Routine.Stop s)=>s.Spot.Site==null?null:s.Spot.Site.Id;
         static void Attend(Community c,Moment m)
         {
-            if(m.Kind==2) return; var who=c.Town.People[m.Who]; var stop=c.Town.For(who,c.Town.Today).Stops[m.Stop]; string key=Key(stop); if(key==null) return;
-            if(!c.Present.TryGetValue(key,out var list)) c.Present[key]=list=new List<Citizen>(); if(m.Kind==1) list.Add(who); else list.Remove(who);
+            if(m.Kind>=2) return; var who=c.Town.People[m.Who]; var stop=c.Town.For(who,c.Town.Today).Stops[m.Stop]; string key=Key(stop); if(key==null) return;
+            if(!c.Present.TryGetValue(key,out var list)) c.Present[key]=list=new List<Here>(); if(m.Kind==1) list.Add(new Here{Who=who,At=stop}); else { int i=list.FindIndex(x=>x.Who==who); if(i>=0) list.RemoveAt(i); }
         }
-        Citizen Other(List<Citizen> here,Citizen c,int salt,Func<Citizen,bool> fits)
+        Citizen Other(List<Here> here,Citizen c,int salt,Func<Citizen,bool> fits)
         {
-            int n=here.Count; if(n==0) return null; int from=region.Roll(c.Id,salt,n); for(int i=0;i<Math.Min(n,12);i++) { var x=here[(from+i)%n]; if(x!=c && x.Home!=c.Home && region.About(x) && fits(x)) return x; } return null;
+            int n=here.Count; if(n==0) return null; int from=region.Roll(c.Id,salt,n); for(int i=0;i<Math.Min(n,12);i++) { var x=here[(from+i)%n].Who; if(x!=c && x.Home!=c.Home && region.About(x) && fits(x)) return x; } return null;
         }
         static bool Public(string role)=>role=="green"||role=="well"||role=="stall"||role=="tavern"||role=="temple"||role=="court"||role=="hall"||role=="alms";
+        static bool Sociable(Routine.Stop s)=>s.Act==Act.Talk || s.Act==Act.Sit || s.Act==Act.Play || s.Act==Act.Shop;
+        // Nobody chats in class or over the books. Somebody counting sacks in a yard does.
+        static bool Lesson(Routine.Stop s)=>s.Act==Act.Study && (s.Spot.Indoors || s.Aim==Aim.Study);
+        /// Turns to somebody within a few steps who has a moment too, sooner to a friend than to a stranger.
+        void Chat(List<Here> here,Citizen who,Routine.Stop at,float minute)
+        {
+            if(here==null || here.Count<2 || who.Age<4 || Lesson(at) || at.Act==Act.Rest && !at.Spot.Indoors || region.Lived>=1080) return; int now=region.Lived; if(at.To-minute<Region.TalkLong || region.Talking(who,now)) return;
+            bool home=at.Spot.Indoors && at.Spot.Site?.Role=="home"; Here best=default; float near=1e9f; int n=here.Count,from=region.Roll(who.Id,1300+now,n);
+            for(int i=0;i<Math.Min(n,24);i++)
+            {
+                var x=here[(from+i)%n]; if(x.Who==who || x.Who.Age<4 || x.At.Spot.Indoors!=at.Spot.Indoors || x.At.To-minute<Region.TalkLong || Lesson(x.At) || home && x.Who.Home!=who.Home || region.Talking(x.Who,now) || !region.About(x.Who)) continue;
+                float d=home?1:TownPlan.Gap(x.At.Spot.E,x.At.Spot.N,at.Spot.E,at.Spot.N); if(d>7) continue; if(Region.Close(who,x.Who)) d-=3; if(who.Rival==x.Who.Id) d-=2; if(who.TalkWith==x.Who.Id) d+=1.5f; if((who.Age<14)!=(x.Who.Age<14) && who.Home!=x.Who.Home) d+=4; if(d<near) { near=d; best=x; }
+            }
+            if(best.Who==null) return; if(who.Age>=8 && best.Who.Age>=8 && who.Home!=best.Who.Home) region.Meet(who,best.Who); bool sell=at.Act==Act.Shop && best.At.Act==Act.Serve,buy=at.Act==Act.Serve && best.At.Act==Act.Shop; if(buy) region.Converse(best.Who,who,now,best.At.Doing,true); else region.Converse(who,best.Who,now,at.Doing,sell);
+        }
         void Happen(Community c,Moment m)
         {
             var who=c.Town.People[m.Who]; if(m.Kind==2) { region.Breakfast(who); return; } if(!region.About(who)) return;
             var stop=c.Town.For(who,c.Town.Today).Stops[m.Stop]; string key=Key(stop); c.Present.TryGetValue(key??"",out var here);
+            if(m.Kind==3) { Chat(here,who,stop,m.At); return; }
             if(m.Kind==1)
             {
                 if(stop.Aim==Aim.Meal) region.Supper(who); if(stop.Spot.Site==null || who.Age<8) return; if(Public(stop.Spot.Site.Role)) who.Heard=region.Days;
@@ -225,10 +245,15 @@ namespace Aldermere.Town
                 case Aim.Work: region.Toiled(who,minutes,stop.Spot.Site?.Role=="field"); break;
                 case Aim.Build: if(region.Residents[who.Id].WorkSite!=null) who.SiteTime+=minutes; break;
                 case Aim.Study: who.StudyTime+=minutes; break;
-                case Aim.Heal: region.Treated(who,here!=null && here.Any(x=>x.Job=="healer" && region.About(x))); break;
+                case Aim.Hang: region.HangOut(who); break;
+                case Aim.TakeIn: region.TakeIn(who); break;
+                case Aim.Mend: region.TakeToSmith(who); break;
+                case Aim.Dress: region.BuyClothes(who); break;
+                case Aim.Toll: region.PayToll(who); break;
+                case Aim.Heal: region.Treated(who,here!=null && here.Any(x=>x.Who.Job=="healer" && region.About(x.Who))); break;
             }
         }
         /// Who is at one address at this moment, for anybody who opens the door.
-        public IEnumerable<Citizen> At(string area,string site) { foreach(var c in all) if(c.Town.Plan.Area==area) return c.Present.TryGetValue(site,out var l)?l.Where(region.About).ToList():new List<Citizen>(); return new List<Citizen>(); }
+        public IEnumerable<Citizen> At(string area,string site) { foreach(var c in all) if(c.Town.Plan.Area==area) return c.Present.TryGetValue(site,out var l)?l.Select(x=>x.Who).Where(region.About).ToList():new List<Citizen>(); return new List<Citizen>(); }
     }
 }

@@ -26,16 +26,26 @@ namespace Aldermere.Town
         {
             ["Cottage"]=new[]{300,290,4,26}, ["StoneCottage"]=new[]{310,300,4,30}, ["HouseE"]=new[]{320,330,5,32},
             ["HouseD"]=new[]{280,440,5,34}, ["HouseB"]=new[]{340,400,6,38}, ["HouseA"]=new[]{360,370,6,38},
-            ["HouseF"]=new[]{370,380,7,42}, ["HouseC"]=new[]{460,340,7,44}, ["Farmhouse"]=new[]{520,360,8,52}
+            ["HouseF"]=new[]{370,380,7,42}, ["HouseC"]=new[]{460,340,7,44}, ["Farmhouse"]=new[]{520,360,8,52},
+            // The joined houses of the city: mender, weaver, baker, cloth trader, smith, carter, corner shop and clerk. A digit behind the name says which district's colours it wears.
+            ["RowA"]=new[]{325,450,5,34}, ["RowB"]=new[]{350,500,6,40}, ["RowC"]=new[]{375,525,7,46}, ["RowD"]=new[]{425,575,9,60},
+            ["RowE"]=new[]{425,525,7,48}, ["RowF"]=new[]{475,575,9,62}, ["RowG"]=new[]{425,500,7,50}, ["RowH"]=new[]{425,525,8,64}
         };
-        public static string Kind(string style)=>style==null?"Cottage":style.TrimEnd('1','2','3');
+        public static bool Joined(string style)=>style!=null && style.StartsWith("Row",StringComparison.Ordinal);
+        /// Beside which window the front door is. Old village houses have it in the middle.
+        public static float DoorAt(string style,string site)
+        {
+            if(!Joined(style)) return 0; string k=Kind(style); float wide=Size(style)[0]/100f; uint h=2166136261u; foreach(char c in site+k) h=unchecked((h^c)*16777619u); h^=h>>13;
+            if(k=="RowD" || k=="RowG" || k=="RowH") return 0; float way=(h&1)==0?-1:1; return (float)Math.Round(way*Math.Min(wide*.4f,1.15f+(h>>3)%3*.15f),2); // a trader, an apothecary and a clerk receive people in the middle of their front
+        }
+        public static string Kind(string style)=>style==null?"Cottage":style.TrimEnd('1','2','3','4','5','6','7','8','9');
         static int[] Size(string style)=>Sizes.TryGetValue(Kind(style),out var s)?s:Sizes["HouseA"];
         public float Hx=>Size(Style)[0]/100f;
         public float Hz=>Size(Style)[1]/100f;
         public int Holds=>Size(Style)[2]+Extra*2;
         // Storeys above what this kind of house usually has, for the tall lodging houses of the city.
         public int Raised;
-        public static int Usual(string style) { if(style!=null && style.IndexOf((char)62)>0) style=style.Substring(0,style.IndexOf((char)62)); string k=Kind(style); return k=="HouseB" || k=="HouseD"?2:1; }
+        public static int Usual(string style) { if(style!=null && style.IndexOf((char)62)>0) style=style.Substring(0,style.IndexOf((char)62)); string k=Kind(style); return k=="RowC" || k=="RowD" || k=="RowF" || k=="RowG" || k=="RowH"?3:k=="HouseB" || k=="HouseD" || Joined(k)?2:1; }
         /// How many floors the house really has. A room added by the builders is a floor added, wherever there is space for a staircase.
         public int Storeys=>Size(Style)[1]<320?1:Math.Min(5,Usual(Style)+Raised+Extra);
         public static int Labour(string style)=>Size(style)[3];
@@ -137,9 +147,15 @@ namespace Aldermere.Town
                 var ready=Street(pair.Key).Where(h=>h.Standing).OrderBy(h=>h.Site,StringComparer.Ordinal).ToList();
                 var families=pair.Value.Select(c=>c.Home).Distinct().OrderBy(x=>x,StringComparer.Ordinal).ToList();
                 if(ready.Count==0) throw new InvalidOperationException("No houses in "+pair.Key);
+                // In the city every house gets a family first, then the second floors fill, then the third. Which house it is has nothing to do with the order in the census.
+                if(pair.Key==LandSession.City)
+                {
+                    ready=ready.SelectMany(h=>Enumerable.Range(0,House.Usual(h.Style)).Select(n=>(h,n))).OrderBy(x=>x.n).ThenBy(x=>Roll2(x.h.Id,819+x.n,100000)).ThenBy(x=>x.h.Id,StringComparer.Ordinal).Select(x=>x.h).ToList();
+                    families=families.OrderBy(f=>Roll2(f,818,100000)).ThenBy(f=>f,StringComparer.Ordinal).ToList();
+                }
                 for(int i=0;i<families.Count;i++)
                 {
-                    var h=pair.Key==LandSession.City?ready[Routine.CityHouse(families[i],ready.Count)]:ready[i%ready.Count];
+                    var h=ready[i%ready.Count];
                     Addresses.Add(families[i],h.Id); if(h.Owner==null) h.Owner=families[i];
                 }
                 foreach(var g in families.GroupBy(f=>Addresses[f])) { var h=Houses[g.Key]; h.Raised=Math.Max(0,g.Count()-House.Usual(h.Style)); }
@@ -309,7 +325,7 @@ namespace Aldermere.Town
             if(plot!=null) { Settle(plot,plan,home,adults); Remember(head,plot.Standing?"Buy a house of their own":"Build a "+Words(plan)); }
         }
         void Remember(Citizen c,string intention) { c.Intention=intention; Record(c,intention); }
-        static string Words(string style) { string k=House.Kind(style); return k=="Cottage"?"cottage":k=="StoneCottage"?"stone cottage":k=="Farmhouse"?"farmhouse":"timber house"; }
+        static string Words(string style) { string k=House.Kind(style); return House.Joined(k)?"town house":k=="Cottage"?"cottage":k=="StoneCottage"?"stone cottage":k=="Farmhouse"?"farmhouse":"timber house"; }
         bool Shared(House h)=>claims.TryGetValue(h.Id,out int n) && n>1;
 
         // A grown child with a partner who still lives under the parents' roof.
@@ -328,13 +344,17 @@ namespace Aldermere.Town
         // Bigger families and richer ones want more house. Stone in the hills, farmhouses on the land.
         string Choice(Citizen head,int people,int purse,House plot)
         {
+            // A plot in a city row must be filled from neighbour to neighbour, and only there do houses share their side walls.
+            bool row=plot.Area==LandSession.City && plot.Site.StartsWith("house:",StringComparison.Ordinal);
             string best=null; int score=int.MinValue; bool land=Grower(head);
             foreach(var s in House.Sizes)
             {
+                if(House.Joined(s.Key)!=row || row && s.Value[0]<plot.Wide*100-1) continue;
                 if(Price(s.Key)>purse || s.Key=="Farmhouse" && !land || !plot.Fits(s.Key)) continue;
                 int fit=Math.Min(s.Value[2],people+1)*12-(s.Value[2]<people?40:0)-Price(s.Key)*(100-head.Temper)/160+Roll(head.Id+s.Key,827,24)+(s.Key=="Farmhouse"?10:0)+(s.Key=="StoneCottage" && Yards[head.Area].Stone>20?14:0);
                 if(fit>score) { score=fit; best=s.Key; }
             }
+            if(row && best!=null) return best+(plot.Style!=null && House.Joined(plot.Style.Split('>')[0])?plot.Style.Split('>')[0].Substring(4):"2");
             return best==null?null:best.StartsWith("House",StringComparison.Ordinal) || best.EndsWith("ottage",StringComparison.Ordinal)?best+(1+Roll(head.Id,828,3)):best;
         }
         // An empty house someone left, or a free plot, whichever this buyer can afford and prefers.

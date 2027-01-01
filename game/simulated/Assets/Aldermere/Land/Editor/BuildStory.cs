@@ -37,7 +37,7 @@ namespace Aldermere.Land.Editing
         static readonly HashSet<string> saved = new HashSet<string>(); static string note;
         static Mesh Shape(string shape, out Kit k)
         {
-            k = new Kit(); Draw(k, shape); string file = Shapes + "/Story_" + shape + ".asset"; var fresh = k.Bake(shape); var old = AssetDatabase.LoadAssetAtPath<Mesh>(file); if (old == null) { AssetDatabase.CreateAsset(fresh, file); return fresh; } if (saved.Add(shape)) { EditorUtility.CopySerialized(fresh, old); old.name = "Story_" + shape; EditorUtility.SetDirty(old); } Object.DestroyImmediate(fresh); return old;
+            k = new Kit(); Draw(k, shape); string file = Shapes + "/Story_" + shape + ".asset"; var fresh = k.Bake(shape); var old = AssetDatabase.LoadAssetAtPath<Mesh>(file); if (old == null) { AssetDatabase.CreateAsset(fresh, file); return fresh; } if (saved.Add(shape)) { EditorUtility.CopySerialized(fresh, old); BuildTown.Redraw(old); old.name = "Story_" + shape; EditorUtility.SetDirty(old); } Object.DestroyImmediate(fresh); return old;
         }
         static float Height(float e, float n) { int x = Mathf.FloorToInt((e + LandMap.Width / 2) / LandMap.Piece), z = Mathf.FloorToInt((n + LandMap.Height / 2) / LandMap.Piece); return LandTile.Open.ContainsKey(LandTile.Key(x, z)) ? BuildTown.Ground(e, n) : Object.FindAnyObjectByType<LandWorld>().Map.Ground(new Vector3(e, 0, n)); }
         static bool Free(Vector3 at, float turn, Vector3 half) => !Physics.CheckBox(at + Vector3.up * (half.y + .45f), half, Quaternion.Euler(0, turn, 0), ~0, QueryTriggerInteraction.Ignore);
@@ -54,7 +54,7 @@ namespace Aldermere.Land.Editing
             }
             if (person >= 0)
             {
-                var folk = EstateArt.Get.folk[person % EstateArt.Get.folk.Length]; var body = (GameObject)PrefabUtility.InstantiatePrefab(folk, g.transform); body.name = label; body.transform.localPosition = new Vector3(0, 0, shape != "" ? -.75f : 0); s.person = body.GetComponent<PersonRig>(); var c = body.AddComponent<CapsuleCollider>(); c.height = 1.7f; c.radius = .3f; c.center = Vector3.up * .85f;
+                var folk = EstateArt.Get.folk[person % 12]; var body = (GameObject)PrefabUtility.InstantiatePrefab(folk, g.transform); body.name = label; body.transform.localPosition = new Vector3(0, 0, shape != "" ? -.75f : 0); s.person = body.GetComponent<PersonRig>(); var c = body.AddComponent<CapsuleCollider>(); c.height = 1.7f; c.radius = .3f; c.center = Vector3.up * .85f;
             }
             return s;
         }

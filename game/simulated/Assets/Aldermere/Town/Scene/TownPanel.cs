@@ -149,19 +149,20 @@ namespace Aldermere.Town.Scene
             if (p.Working && p.Station != null && o.Recipe != null && o.Recipe.Needs.Count > 0)
             {
                 string work = Work(o.Recipe.Needs[p.Phase]); if (o.Verb == "mend") return work + ", mending the " + o.Gear.Id;
-                return work + ": " + o.Recipe.Outputs[0].Key + (o.Promise != null && o.Promise.To != null && o.Promise.Kind == "goods" ? " for " + o.Promise.To.First : "");
+                return (o.Recipe.Needs[p.Phase] == "cook" ? work : work + ": " + o.Recipe.Outputs[0].Key) + (o.Promise != null && o.Promise.To != null && o.Promise.Kind == "goods" ? " for " + o.Promise.To.First : "");
             }
+            if (o.Verb == "make" && o.Recipe != null && o.Recipe.Label.Length > 0) return Now(o.Recipe.Label); // "searching the riverbank for food" says more than "making provision"
             return Now(o.Way);
         }
         static string Now(string way) // "make rivets" becomes "making rivets"
         {
             int cut = way.IndexOf(' '); string first = cut < 0 ? way : way.Substring(0, cut), rest = cut < 0 ? "" : way.Substring(cut);
             if (first == "alone" || first == "with" || first == "shielded" || first == "secretly") return way;
-            return (first == "get" || first == "beg" ? first + first[2] : first.EndsWith("e") ? first.Substring(0, first.Length - 1) : first) + "ing" + rest;
+            return (first == "get" || first == "beg" || first == "dig" ? first + first[2] : first.EndsWith("e") ? first.Substring(0, first.Length - 1) : first) + "ing" + rest;
         }
         static string Work(string can)
         {
-            switch (can) { case "heat": return "heating metal"; case "shape": return "hammering"; case "bind": return "fitting and binding"; case "weave": return "weaving"; case "cook": return "cooking"; case "write": return "writing"; case "watch": return "keeping watch"; case "trade": return "serving at the counter"; default: return can; }
+            switch (can) { case "heat": return "heating metal"; case "shape": return "hammering"; case "bind": return "fitting and binding"; case "weave": return "weaving"; case "cook": return "cooking a meal"; case "write": return "writing"; case "watch": return "keeping watch"; case "trade": return "serving at the counter"; default: return can; }
         }
         public static string Reason(string goal)
         {

@@ -12,6 +12,9 @@ static class Program
     }
     static void Main(string[] args)
     {
+        if(args.FirstOrDefault()=="wall"){WallChecks.Go();return;}
+        if(args.FirstOrDefault()=="purpose"){PurposeChecks.Go(args.Length>1?int.Parse(args[1]):1);return;}
+        if(args.FirstOrDefault()=="talks"){TalkChecks.Go(args.Length>1?int.Parse(args[1]):1,args.Length>2?int.Parse(args[2]):0,args.Length>3?int.Parse(args[3]):0);return;}
         if(args.FirstOrDefault()=="runa"){RunaProbe.Go(int.Parse(args[1]));return;}
         if(args.FirstOrDefault()=="samelives"){LivesChecks.Same(args[1]);return;}
         if(args.FirstOrDefault()=="drift"){var r=LivesChecks.Fresh(int.Parse(args[1])); int from=int.Parse(args[2])*365; for(int d=0;d<from;d++) r.Step(); DriftProbe.Go(r,r.Step,int.Parse(args[3])*365);return;}
@@ -28,6 +31,8 @@ static class Program
         if(args.FirstOrDefault()=="saving"){HousingChecks.Saving(args.Length>1?int.Parse(args[1]):1459,args.Length>2?int.Parse(args[2]):25,args.Length>3?int.Parse(args[3]):12);return;}
         if(args.FirstOrDefault()=="places"){SettlementChecks.Run(args.Length>1?int.Parse(args[1]):0,args.Length>2?int.Parse(args[2]):1);return;}
         if(args.FirstOrDefault()=="whywalk"){WalkChecks.Why(args[1]);return;}
+        if(args.FirstOrDefault()=="around"){WalkChecks.Around(args[1],float.Parse(args[2],System.Globalization.CultureInfo.InvariantCulture),float.Parse(args[3],System.Globalization.CultureInfo.InvariantCulture));return;}
+        if(args.FirstOrDefault()=="doors"){WalkChecks.Doors(args[1]);return;}
         if(args.FirstOrDefault()=="drawdoor"){WalkChecks.Draw(args[1],args[2]);return;}
         if(args.FirstOrDefault()=="lively"){WalkChecks.Streets(args[1]);return;}
         if(args.FirstOrDefault()=="jobs"){WalkChecks.Jobs(args.Skip(1).ToArray());return;}

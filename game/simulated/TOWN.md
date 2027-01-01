@@ -2,24 +2,44 @@
 
 Open `Assets/Scenes/Land.unity` and press Play, or use **Aldermere > Play living town**.
 
-- **Plan:** `StreamingAssets/Town/streets.csv`, `links.csv` and `buildings.csv` hold every corner, street and building. The rules and the scene read the same files.
-- **Models:** every placeholder is a prefab in `Assets/Aldermere/Town/Models`. Change a prefab to change it all over town. They are drawn in code by `Land/Editor/TownModels.cs`.
-- **Rebuild:** **Aldermere > Town > Rebuild Aldermere from its plan** replaces the town and its placeholder prefabs, including hand changes to them.
+- **What it is:** a walled river city built from the photographs and town maps in `research_notes/City references`. Curved streets, joined rows of houses with kitchen gardens behind them, and districts you can tell apart by their roofs: the castle hill and the blue-roofed upper town in the west, the market and the temple in the middle, craftsmen in the south, warehouses along the bank, and the east bank across the bridge.
+- **How it was made:** Codex did the art direction and drew the buildings as code (`Land/Editor/City`). The city plan, the insides of the homes, the simulation and the tests were done by Claude.
+- **Plan:** `Land/Editor/TownLayout.cs` draws the plan. `StreamingAssets/Town/streets.csv`, `links.csv`, `buildings.csv` and `stations.csv` hold every corner, street, building and place to stand. The rules and the scene read the same files.
+- **Models:** each building is a prefab in `Assets/Aldermere/Town/Models`. Change a prefab to change it wherever it stands.
+- **Rebuild:** **Aldermere > Town > Rebuild Aldermere from its plan** replaces the city and its prefabs, including changes you made to them by hand.
 - **After sculpting:** **Aldermere > Town > Set the town on the ground again** moves buildings and streets to the new height.
-- **The twelve and their children** stand exactly where `World` says they are.
-- **Ordinary residents** start with 4,785 city records in 1,259 households. Households share the existing housing stock. Daily schedules use street links, front doors, roadside stops, rotating shifts, health, hunger and caregiving. Residents travelling on estate freight are removed from the local crowd until they return.
-- **Visibility** uses nearby animated people and batched outdoor figures on instancing-capable hardware. Residents behind closed walls are normally hidden. The other settlements work the same way, see SETTLEMENTS.md. The 24 detailed household characters keep their own simulation and appear only once.
-- **Interaction** uses E to talk and G to give a meal nearby. A recipient can eat, store food, share with a hungry child or decline. A refused gift stays in your inventory. Select a pedestrian and choose Follow to watch. Use M to return to the smithy and T for an hour.
-- **Checks** from trials/Households include `dotnet run -c Release -- feet` for the opening day's routes and meals, and `dotnet run -c Release -- network` for the roster, daily schedules and freight. The feet check flags outdoor stops of five or more minutes within 28% of a street's width from its centerline. Moving samples compare positions 0.01 game minutes apart. These are rule checks. Rig steering, terrain contact, rendering and frame timing need a Play Mode check.
+- **The great buildings are open.** Guild hall, temple, academy, town hall, clinic, baths, inns, smithies and the castle have real rooms with the people who are there at that hour. Lamps and hearths burn when you step under a roof.
+- **Homes:** the front is drawn when you come near (`Land/Fronts.cs`) and every flat behind it opens, floor by floor, with a staircase. A front is made from the house's kind, district, height and its own number, so neighbours differ. Farther away a simple shape of the same size stands there.
+- **Night:** street lamps and windows light up between 18:00 and 6:45.
+- **People in the street** (`Footpaths.Choose`): everybody ahead is weighed together about three seconds before they meet, and one gap is chosen and kept. In `trials/Households`, `feet` tests pairs at every angle and a crowded street.
+- **What they carry** is what they are delivering: sacks, baskets, timber, bread, cloth, ore, buckets and more (`Goods.cs`).
+- **At the own door** smiths and menders work at a small bench and spinners at a wheel. Hens are kept behind the barns of farms and hamlets, never in the streets.
+- **Checks:** in `trials/Households`, `feet`, `network`, `walls`, `indoors`, `leaps` and `doors C01` look at routes, walls, doors and rooms. Movement, light and speed need a look in Play.
 
-## Streets, jobs and homes
+## Work leaves something behind
+- **Smiths and weavers** (`Town/Rules/Crafts.cs`): iron and fleeces come in with the carts. Wool becomes yarn, cloth, dyed cloth and clothes, iron becomes tools. What hangs in a shop or a tool shed was made by somebody and is sold to somebody.
+- **Tools wear out** after 38 to 77 days of work. The owner takes a broken one to a smith and works slower until it is mended. After three repairs it is replaced.
+- **Washing:** every household washes each 5 to 8 days. Somebody draws water, washes at a tub by the door, hangs it from the upper window or on a rack, and takes it in later. No washing hangs without that.
+- **At the gates** guards check papers. Carters and merchants pay 1 copper, and so does the player on entering, once a day. On leaving they only wave you through.
 
-In Play mode, select a resident to see their household size and address. Approach a residential front door. An unlocked door swings open automatically. A crossbar means the entrance is bolted. Residents have access and someone inside can always leave. Families share the entrance, and a real staircase leads to every floor. Houses families build later open in the same way.
+## The city wall
+- Every tower (`Land/Editor/City/CivicTowers.cs`) is hollow: a door on the town side, a round stair, a lookout, and openings onto the wall walk.
+- `Town/Rules/Ramparts.cs` sends guards up. They climb, walk to the next tower and back, look out and come down, by day and by night. `Households wall` checks all of it.
+- The wall itself is too thin for rooms. Rooms inside thick walls are an idea for the bigger cities.
 
-The opening census has 1,259 households and 310 residential footprints. Nine named homes keep their authored models. The other 301 take one household per floor, in household ID order. Four or five floors are normal here. This is dense housing. The floor assignment can change when a household moves out. Nearby detailed houses replace the simple models at runtime within 26 m, with a 34 m unloading distance. Floors, furniture, window openings, collisions, bolts and doors are generated in Play mode. The distant models retain the original silhouette, so roof height can change. No scene rebuild is necessary. A screened wash area uses a basin. Furniture is visual and physical, with sleeping tied to an assigned bed. Cooking and sanitation are not individual object interactions.
+## Speed and looks from afar
+- About 80 people near you have full bodies, the others are drawn as simpler ones that stand in exactly the same place, simpler again beyond 60 m. Everybody keeps living either way.
+- What is outside the view or hidden behind houses is not drawn. A house gets its rooms when you are within 26 m, and `WindowGlass.shader` turns its panes from lit to clear while you walk up, so the swap does not show.
+- The colour number of window glass is also used for trousers. `Kit.Cloth` must be set while people are built, or their legs turn to glass.
+- After rebuilding the city, run the story props, the walking map and the far view again.
 
-[London's furniture schedule](https://www.london.gov.uk/sites/default/files/housing_design_standards_lpg_-_publish_for_consultation_-_planning_11_feb_22_0.pdf#page=26) provides the 0.90 by 1.90 m mattress reference. The [London housing design guide](https://www.london.gov.uk/sites/default/files/interim_london_housing_design_guide.pdf#page=95) illustrates furniture and access areas. These modern references inform scale only. The 2.95 m storey, 1.30 m bedroom opening, 0.77 m table height, 0.46 m chair height and 1.12 m bunk spacing are game choices. The [228 test footprints](../../reports/house-dimensions.csv) vary width from 5.6 to 9.2 m and depth from 6.6 to 8.8 m. The existing map retains its own sizes.
+## People talk and move like people
 
-The street graph gives a route. A walker without a load can cut across nearby open ground if a sampled line clears the building footprints and river buffer. This is a local shortcut, not free navigation over arbitrary terrain. Added buildings must still be registered in the town data. Daily schedules reserve outdoor positions in census order. An unavailable spot triggers a search for alternatives and then a home activity. Guards no longer compete with porters for the lodge entrance. Open sheds have two staffed work positions each. Remaining craftspeople do household production, collect materials or visit customers. These schedules do not mint inventory. The detailed quarry worker and delivery carriers draw carts from actual stock. Loads increase trip time. Shoulder collisions can trigger a brief pause and a response visible on the resident card. These encounters are local to animated residents and do not change saved relationships.
-
-For a reproducible rules check run the feet and network commands above. The former also checks reserved positions every 15 simulated minutes, the opening housing census, 228 synthetic footprints, overnight locks and four days of quarry activity. The network check permits bounded dry-land shortcuts. In Unity, check Market Cross, stall:2, weave1, house:0 and smithy2. Count idle people as well as walkers. Distinguish a stopped worker or child changing direction from a traveller making no progress.
+- **Who talks, and about what, is decided by the rules** (`Town/Rules/Talks.cs`), for all 16,000 people, near or far. The topic comes from what is true for those two: a death, a debt, a wedding, a quarrel, prices, work, children, news from another village.
+- **Talks have consequences.** Food can be shared, grief eases, quarrels grow or end, trust changes, a craft tip helps.
+- **The words are written by hand and picked to fit** (`Speech.cs`, `Smalltalk.cs`, `TradeTalk.cs`; the twelve in `TwelveTalk.cs`). No AI service is used, the game stays offline.
+- **On screen** (`Land/Conversations.cs`): people step together, face each other, gesture, listen, greet in passing. You can read what is said within about 13 metres, at up to 3x speed.
+- **Bodies** (`Land/PersonRig.cs`): elbows, knees, own habits. 32 looks; trade and age decide the clothes. Rebuild with **Aldermere > Town > Rebuild the people**.
+- **Street life** (`Land/StreetLife.cs`): chimney smoke at cooking hours, washing, dogs, cats, pigeons, and hens behind farm barns. The animals are scenery, the rules do not know them.
+- **Check:** in `trials/Households`, `dotnet run -c Release -- talks 1 1 200` lives one day after 200 days of history, reads the talks and prints one of each kind.
+- Saves are now `land-v7`. Older ones do not load.

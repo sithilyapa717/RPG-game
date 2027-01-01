@@ -14,8 +14,12 @@ namespace Aldermere.Town
         public readonly float Side;                      // the staircase stands against this side wall on every floor, the hearth against the other
         public int Top;                                  // the highest floor this household has to itself
         public readonly List<Citizen> Members=new List<Citizen>();
-        public const float Height=2.7f,Slab=.15f,Run=2.6f,StairWide=.95f,Front=.8f,Wall=.2f,Base=.2f;
-        public const int Steps=13;
+        public const float Height=2.9f,Slab=.15f,Front=.8f,Wall=.2f,Base=.2f;
+        public const int Steps=14;
+        /// The joined houses of the city are nine metres deep and more: room for easier stairs, a fire in the middle of the house and a work place by the front window.
+        public bool Deep=>Hz>=4.45f;
+        public float Run=>Deep?3.3f:2.6f;
+        public float StairWide=>Deep?1.1f:.95f;
         public FlatPlan(TownPlan.Site site,string family,int floor,int style,int storeys=1,float side=0)
         { House=site; Family=family; Floor=Top=floor; Style=style; Storeys=Math.Max(storeys,floor+1); Side=side==0?((style&1)!=0?-1:1):side; }
         float Hx=>House.Hx; float Hz=>House.Hz;
@@ -29,13 +33,15 @@ namespace Aldermere.Town
         public float Partition => Stairs?Math.Max(-Hz+2.5f,Math.Min(-Hz+2.97f,StairTop-.6f)):Hz<3.25f?-Hz+2.5f:-Hz+2.97f;
         public float Landing=>Partition+.37f;            // where people cross from the stairs to the middle of the room
         float Inner=>Hx-Wall-(Stairs?StairWide+.2f:.18f);
-        public float TableWidth => Math.Min(1.4f,Inner-.5f);
-        public float TableDepth => Math.Max(.44f,Math.Min(.84f,(Hz-Partition-2.25f)*.48f));
+        public float TableWidth => Math.Min(1.4f,Inner-(Deep?.8f:.5f));
+        public float TableDepth => Math.Max(.44f,Math.Min(.84f,(Math.Min(Hz,4.4f)-Partition-2.25f)*.48f));
         public float TableX => Side*(Inner-TableWidth/2);
         public float TableZ => Partition+.72f+TableDepth/2;
         public float ChairZ => TableZ+TableDepth/2+.3f;
         public float ChairX(int n)=>TableX+(n==0?-.27f:.27f)*Side;
-        public float HearthX=>-Side*(Hx-.61f); public float HearthZ=>Hz-1.28f;
+        public float HearthX=>-Side*(Hx-.61f); public float HearthZ=>Deep?Hz*.1f:Hz-1.28f;
+        // Under the front window: a loom, a counter or a bench, whatever the family lives by.
+        public float BenchX=>-Side*(Hx-.58f); public float BenchZ=>Hz-1.3f;
         public float WashX=>-Side*(Hx-.68f); public float WashZ=>Partition+.5f;
         public float PantryWide=>Math.Min(1.1f,Hx-1.1f-.78f); public float PantryX=>-Side*(.74f+PantryWide/2); public float PantryZ=>Partition+.2f;
         public int Columns => Hx>=3.15f?4:3;
@@ -60,7 +66,7 @@ namespace Aldermere.Town
             if(beds) for(int i=0;i<Math.Min(Members.Count,Columns);i++) yield return ("bed",BedX(i),BedZ,.47f,.95f);
             if(Stairs && floor<Storeys-1) yield return ("stairs",StairX,(StairFoot+StairTop)/2,StairWide/2,Run/2);
             if(Stairs && floor>0) yield return ("stairwell",StairX,(HoleFront+StairTop)/2,StairWide/2,(HoleFront-StairTop)/2);
-            if(living) { yield return ("table",TableX,TableZ,TableWidth/2,TableDepth/2); yield return ("hearth",HearthX,HearthZ,.38f,.9f); yield return ("wash tub",WashX,WashZ,.36f,.36f); yield return ("pantry",PantryX,PantryZ,PantryWide/2,.14f); }
+            if(living) { yield return ("table",TableX,TableZ,TableWidth/2,TableDepth/2); yield return ("hearth",HearthX,HearthZ,.38f,.9f); yield return ("wash tub",WashX,WashZ,.36f,.36f); yield return ("pantry",PantryX,PantryZ,PantryWide/2,.14f); if(Deep) yield return ("work bench",BenchX,BenchZ,.34f,.75f); }
             else { yield return ("chest",-Side*(Hx-.6f),Hz-1.1f,.32f,.5f); yield return ("cupboard",-Side*(Hx-.55f),Partition+.75f,.3f,.55f); }
         }
 
@@ -72,8 +78,9 @@ namespace Aldermere.Town
         public Seat Rug(int n,bool above=false)=>At((above || n>5) && Top>Floor?Top:Floor,n%2==0?-.4f:.4f,Landing+.42f+(n/2%3)*Math.Min(.62f,(Hz-1.35f-Landing-.42f)/2),n%2==0?1:-1,0,Act.Play,"playing on the rug");
         public List<Seat> Awake()
         {
-            var s=new List<Seat>{ At(Floor,HearthX+Side*.72f,HearthZ-.2f,-Side,0,Act.Serve,"cooking at the hearth"), At(Floor,PantryX,PantryZ+.42f,0,-1,Act.Serve,"putting food away"),
-                At(Floor,WashX+Side*.66f,WashZ+.1f,-Side,0,Act.Water,"washing clothes"), At(Floor,HearthX+Side*.72f,HearthZ+.62f,-Side,0,Act.Idle,"warming by the fire"), At(Floor,HearthX+Side*1.02f,Hz-.55f,0,1,Act.Idle,"looking out of the window"), At(Floor,WashX+Side*.75f,WashZ+.72f,Side,0,Act.Weave,"mending clothes") };
+            var s=new List<Seat>{ At(Floor,HearthX+Side*.72f,HearthZ-.2f,-Side,0,Act.Cook,"cooking at the hearth"), At(Floor,PantryX,PantryZ+.42f,0,-1,Act.Serve,"putting food away"),
+                At(Floor,WashX+Side*.66f,WashZ+.1f,-Side,0,Act.Wash,"washing the dishes"), At(Floor,HearthX+Side*.72f,HearthZ+.62f,-Side,0,Act.Idle,"warming by the fire"), At(Floor,HearthX+Side*1.02f,Hz-.55f,0,1,Act.Idle,"looking out of the window"), At(Floor,WashX+Side*.75f,WashZ+.72f,Side,0,Act.Weave,"mending clothes") };
+            if(Deep) s.Add(At(Floor,BenchX+Side*.68f,BenchZ,-Side,0,Act.Weave,"working at the bench"));
             if(Top>Floor) { s.Add(At(Top,-Side*(Hx-1.2f),Hz-1.1f,-Side,0,Act.Serve,"folding clothes")); s.Add(At(Top,0,Hz-.62f,0,1,Act.Idle,"looking out of the window")); s.Add(At(Top,-Side*(Hx-1.15f),Partition+.75f,-Side,0,Act.Sweep,"tidying the bedroom")); }
             else s.Add(At(Floor,Aisle,Partition-.35f,0,-1,Act.Sweep,"making the beds"));
             return s;
@@ -197,7 +204,7 @@ namespace Aldermere.Town
             }
             foreach(float t in times)
             {
-                if(t<from || t>=to || leave<1e6f && t>leave-10 && legs.Count>0) continue; var seat=Target(c,f,n,stops,first,last,leave,t,out bool sleep); var now=legs.Count>0?legs[legs.Count-1]:null;
+                if(t<from || t>=to || leave<1e6f && t>leave-10 && legs.Count>0 && !stops.Exists(s=>s.Act==Act.Hang && s.From==t)) continue; var seat=Target(c,f,n,stops,first,last,leave,t,out bool sleep); var now=legs.Count>0?legs[legs.Count-1]:null;
                 if(now!=null && now.Sleep==sleep && now.To.Floor==seat.Floor && Math.Abs(now.To.X-seat.X)+Math.Abs(now.To.Z-seat.Z)<.01f) { if(now.To.Doing==seat.Doing) continue; }
                 Add(seat,sleep,t);
             }
@@ -208,6 +215,8 @@ namespace Aldermere.Town
             }
             return new Stay{Day=day,Arrive=arrive,Leave=leave,Legs=legs};
         }
+        /// Minutes from the front door to the window on the top floor.
+        static float Climb(FlatPlan f)=>FlatPlan.Long(f.Way(0,-.15f,0,0,f.House.Hz-.62f,f.Top))/Pace;
         FlatPlan.Seat Target(Citizen c,FlatPlan f,int n,List<Stop> stops,int first,int last,float leave,float minute,out bool sleep)
         {
             int i=last; while(i>first && stops[i].From>minute) i--; var stop=stops[i]; sleep=false;
@@ -217,6 +226,7 @@ namespace Aldermere.Town
                 sleep=true;
                 return new FlatPlan.Seat{X=f.BedX(n),Z=f.BedAt(n),Floor=n>f.Beds?f.Floor:f.Top,FaceZ=1,Act=Act.Rest,Doing=ill?"ill in bed":"asleep"};
             }
+            if(stop.Act==Act.Hang) return new FlatPlan.Seat{X=0,Z=f.House.Hz-.62f,FaceZ=1,Floor=f.Top,Act=Act.Hang,Doing=stop.Doing};
             if(stop.Act==Act.Sit)
             {
                 if(n<2) { var s=f.Chair(n); s.Doing=stop.Doing; return s; } var r=f.Rug(n); r.Act=Act.Sit; r.Doing=stop.Doing; return r;

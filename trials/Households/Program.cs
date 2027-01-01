@@ -40,6 +40,7 @@ static class Program
         if(args.FirstOrDefault()=="jobs"){WalkChecks.Jobs(args.Skip(1).ToArray());return;}
         if(args.FirstOrDefault()=="walls"){bool city=args.Length<3;WalkChecks.Run(city?0:int.Parse(args[1]),city?1:int.Parse(args[2]),city);return;}
         if(args.FirstOrDefault()=="spots"){bool city=args.Length<3;WalkChecks.Spots(city?0:int.Parse(args[1]),city?1:int.Parse(args[2]),city);return;}
+        if(args.FirstOrDefault()=="crimes"){if(args.Length==1) CrimeChecks.Cases(); else if(args[1]=="long") CrimeChecks.Long(int.Parse(args[2])); else CrimeChecks.Live(int.Parse(args[1]),int.Parse(args[2]),args.Length>3 && args[3]!="-"?args[3]:null,args.Length>4?args[4]:null);return;}
         if(args.FirstOrDefault()=="leaps"){WalkChecks.Leaps(args.Skip(1).ToArray());return;}
         if(args.FirstOrDefault()=="feet"){PedestrianChecks.Run();return;}
         if(args.FirstOrDefault()=="street"){NetworkChecks.Street();return;}

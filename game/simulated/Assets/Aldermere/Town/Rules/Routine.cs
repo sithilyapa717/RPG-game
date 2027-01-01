@@ -10,9 +10,10 @@ namespace Aldermere.Town
     // This only turns those facts into a day on foot. It never changes them, and the twelve detailed residents do not use it.
     public sealed partial class Routine
     {
-        public sealed class Stop { public TownPlan.Spot Spot; public float From, To, Speed=World.MetresPerMinute; public Act Act; public string Doing; public List<float[]> Way; public float Length; public bool Load; public Goods Goods; public Aim Aim; internal float[] Legs; internal string Walk; }
+        public sealed class Stop { public TownPlan.Spot Spot; public float From, To, Speed=World.MetresPerMinute; public Act Act; public string Doing; public List<float[]> Way; public float Length; public bool Load; public Goods Goods; public Aim Aim; public int Duty; internal float[] Legs; internal string Walk; }
         public sealed class Day { public int Number; public List<Stop> Stops; public string Mood; }
-        public struct Sight { public int Piece; public float E, N, FaceE, FaceN, Rise; public bool Moving, Indoors, Load, Seated, Lying, Behind; public Goods Goods; public Act Act; public string Doing; public TownPlan.Site Site; }
+        /// Above is how high over the foot of their building somebody is who is not on the ground there, or nothing.
+        public struct Sight { public int Piece; public float E, N, FaceE, FaceN, Rise, Above; public bool Moving, Indoors, Load, Seated, Lying, Behind; public Goods Goods; public Act Act; public string Doing; public TownPlan.Site Site; }
         const float Pace = World.MetresPerMinute;
 
         public readonly TownPlan Plan;
@@ -85,8 +86,11 @@ namespace Aldermere.Town
             version++; plannedDay=-1; People.Clear(); days.Clear(); rank.Clear(); workers.Clear(); homes.Clear();
             // Houses change shape when families rebuild them.
             foreach(var h in region.Street(Plan.Area))
-                if(h.Stage==5 && h.Style!=null && Plan.Sites.TryGetValue(h.Site,out var s))
-                { s.Model=h.Task=="Clear"?h.Style.Substring(0,h.Style.IndexOf('>')):h.Style; s.Hx=h.Hx; s.Hz=h.Hz; }
+                if(h.Style!=null && Plan.Sites.TryGetValue(h.Site,out var s))
+                {
+                    // A building site is already as large as the house that is going up, also in a game that has just been loaded.
+                    if(h.Stage==5) s.Model=h.Task=="Clear"?h.Style.Substring(0,h.Style.IndexOf('>')):h.Style; House.Half(h.Style,h.Stage<5,out s.Hx,out s.Hz);
+                }
             foreach(var c in region.Areas[Plan.Area])
             {
                 if(c.Death!=0) continue;
@@ -205,7 +209,7 @@ namespace Aldermere.Town
         public float Settled(Citizen c,int day,float minute)
         {
             var stops=For(c,day).Stops; int i=stops.Count-1; while(i>0 && stops[i].From-stops[i].Length/stops[i].Speed>minute) i--;
-            var s=stops[i]; if(minute<s.From && s.Way!=null || s.Act==Act.Play && !s.Spot.Indoors || s.Spot.Tower!=null) return -1;
+            var s=stops[i]; if(minute<s.From && s.Way!=null || s.Act==Act.Play && !s.Spot.Indoors || s.Spot.Tower!=null || s.Spot.Cell!=0) return -1;
             return i+1<stops.Count?stops[i+1].From-stops[i+1].Length/stops[i+1].Speed:1e9f;
         }
 
@@ -301,7 +305,10 @@ namespace Aldermere.Town
             }
 
             bool hungry = c.DawnHunger > 0, ill = c.DawnHealth < 50; string mood = hungry ? "hungry" : ill ? "unwell" : c.GriefUntil > region.Days ? "grieving" : c.DawnDebt > 0 ? "worried about debt" : "";
-            if (c.DawnJail > region.Days) { stops.Clear(); stops.Add(new Stop { Spot = Settled(Role("court")[0], Act.Sit, "held in the court cells", c.Id, 0, 1440), From = 0, To = 1440, Act = Act.Sit, Doing = "held in the court cells" }); return new Day { Number = day, Stops = stops, Mood = "under arrest" }; }
+            if (c.DawnJail > region.Days) { stops.Clear(); stops.Add(new Stop { Spot = Custody(c), From = 0, To = 1440, Act = Act.Sit, Doing = Held(c) }); return new Day { Number = day, Stops = stops, Mood = "under arrest" }; }
+            // Let out this morning: the way home begins where the night was spent.
+            if (c.DawnFreed) { now = 25 + Roll(1, 40); stops[0] = new Stop { Spot = Custody(c), From = 0, To = now, Act = Act.Sit, Doing = "waiting to be let out" }; Go(bed, 30 + Roll(2, 60), Act.Rest, "at home again"); }
+            var duties = c.DawnDuty == null ? null : c.DawnDuty.Split(';'); if (duties != null && !ill) Early();
             if(c.School!=null && c.Age<18)
             {
                 var campus=Role("school")[0];
@@ -327,6 +334,7 @@ namespace Aldermere.Town
             }
             bool care=c.DawnCare;
             bool nights=c.Job=="guard" && c.Age>=18 && c.Age<70 && rank[c.Id]%6==0 || posts.TryGetValue(c.Id,out var kept) && kept.Site.Role=="lodge" && kept.Slot==1;
+            if(duties!=null) nights=false;
             if(nights && !care && !ill) { Watchman(); return new Day { Number = day, Stops = stops, Mood = mood }; }
             if(care && !ill)
             {
@@ -368,8 +376,34 @@ namespace Aldermere.Town
                 if (c.Age >= 16 && !hungry && now < 900 && Roll(90, 100) < 34) Evening();
             }
             if(hung) Washing(false);
+            if (duties != null && !ill) Late();
             deed=Aim.None; Go(bed, 0, Act.Rest, "at home"); stops[stops.Count - 1].To = Math.Max(1440, stops[stops.Count - 1].From + 1);
             return new Day { Number = day, Stops = stops, Mood = mood };
+
+            // What the law wants of somebody today: see Crimes.cs. People are at home early and late, so that is when the watch calls.
+            bool Order(int i, out string verb, out Citizen whom, out TownPlan.Site at, out string wrong)
+            {
+                var part = duties[i].Split(':'); verb = part[0]; at = null; region.Residents.TryGetValue(part[2], out whom); int number = int.Parse(part[1]); var f = region.Cases.Find(x => x.Number == number); wrong = f == null || !f.Killing ? "the robbery" : "the killing"; if (f == null) return false;
+                if (verb == "report") at = Watchhouse(); else if (verb == "look") { if (f.Place == null || !Plan.Sites.TryGetValue(f.Place, out at)) at = Role("green")[0]; } else if (whom == null || !homes.TryGetValue(whom.Home, out at)) return false; return true;
+            }
+            void Call(int i, float minutes, Act act, string doing, TownPlan.Site at) { var was = deed; deed = Aim.Inquire; Go(at.Role == "home" ? Step_(at, i) : Front(at, salt + 400 + i), minutes, act, doing); stops[stops.Count - 1].Duty = i; deed = was; }
+            TownPlan.Spot Step_(TownPlan.Site s, int i) { var p = s.At(s.DoorX + (i % 2 == 0 ? .55f : -.55f), s.Hz + 1.15f); p.Turn = s.Turn + 180; return p; }
+            void Early()
+            {
+                for (int i = 0; i < duties.Length; i++) if (Order(i, out var verb, out var whom, out var at, out var wrong))
+                {
+                    if (verb == "catch") { if (stops.Count == 1) stops[0].To = now = 1 + Roll(410, 4); Call(i, 9, Act.Guard, "waiting for " + whom.Name + " at the door", at); }
+                    else if (verb == "report") Call(i, 7 + Roll(411 + i, 6), Act.Talk, "telling the watch about a robbery", at); else if (verb == "look") Call(i, 12 + Roll(412 + i, 10), Act.Search, "looking over the place of " + wrong, at);
+                }
+            }
+            void Late()
+            {
+                for (int i = 0; i < duties.Length; i++) if (Order(i, out var verb, out var whom, out var at, out var wrong) && (verb == "ask" || verb == "await"))
+                {
+                    if (now < 800) Go(bed, 800 - now, Act.Rest, "at home"); if (now > 1020) return;
+                    if (verb == "ask") Call(i, 8 + Roll(420 + i, 6), Act.Talk, "asking " + whom.Name + " about " + wrong, at); else Call(i, 12, Act.Guard, "waiting for " + whom.Name + " at the door", at);
+                }
+            }
 
             // The wash is done in a tub beside the own door and dries on a rack there, or on a pole from the upper window when there is one.
             TownPlan.Spot Tub()=>home.At(Frontage.Rack(home)+((Hash(c.Home,71)&1)==0?-.45f:.45f),home.Hz+.75f);
@@ -643,6 +677,7 @@ namespace Aldermere.Town
             {
                 if(s.Act==Act.Carry) r.Goods=s.Goods;
                 if(s.Act==Act.Play && !s.Spot.Indoors) PlayOutside(c,s,minute,ref r);
+                if(s.Spot.Cell!=0) Gaol.Sight(s,c.Id,minute,ref r);
                 if(s.Spot.Tower!=null) Ramparts.Patrol(s.Spot.Tower,minute-s.From,s.To-s.From,ref r);
                 return r;
             }
@@ -659,6 +694,44 @@ namespace Aldermere.Town
                 r.Site=origin.Site;
             else if(s.Spot.Indoors) AtDoor(s.Spot.Site,r.E,r.N,out r.Indoors);
             return r;
+        }
+        // ---------- the watch and the cells ----------
+        TownPlan.Site Watchhouse() => Plan.Sites.TryGetValue("lodge", out var s) ? s : Role("lodge")[0];
+        static string Held(Citizen c) => c.Cell > 0 ? "held in the castle prison" : "held in the cells";
+        /// Where somebody is kept: under the castle, in the back room of the court or the watch house, or where a place has neither, with the constable.
+        TownPlan.Spot Custody(Citizen c)
+        {
+            if (c.Cell > 0 && Plan.Sites.TryGetValue("manor", out var castle) && castle.Model == "Castle") return Gaol.Head(castle, c.Cell);
+            if (Posts("court") + Posts("lodge") + Posts("hall") + Posts("office") > 0) return Settled(Role("court")[0], Act.Sit, "held in the cells", c.Id, 0, 1440);
+            var keeper = region.Constable(Plan.Area); return Inside(keeper != null && homes.TryGetValue(keeper.Home, out var house) ? house : roles["home"][0], c.Id);
+        }
+        /// From this minute the two walk to the cells together. Both days end differently than they were planned.
+        public void Lead(Citizen c, Citizen officer, float minute)
+        {
+            if (plannedDay != region.Days || !days.TryGetValue(c.Id, out var his) || !days.TryGetValue(officer.Id, out var hers)) return; float speed = Pace * .9f; var to = Custody(c); var desk = to.Cell > 0 ? Gaol.Head(to.Site, Gaol.Desk) : to.Site.Role == "home" ? to.Site.At(to.Site.DoorX + .6f, to.Site.Hz + 1.2f) : Front_(to.Site);
+            var a = Cut(c, his, minute); var b = Cut(officer, hers, minute); float wait = minute + .6f; string who = region.Residents[c.Id].Name; a.To = wait; a.Act = Act.Talk; a.Doing = "under arrest";
+            var first = Walk(a, to, 3000, Act.Sit, Held(c), speed, 0);
+            // The officer waits for them to come out of the door and then walks the same way, a step behind.
+            int from = 0; if (a.Spot.Indoors) { float best = 1e9f, run = 0; var door = a.Spot.Site.At(a.Spot.Site.DoorX, a.Spot.Site.Hz + .6f); for (int k = 1; k < first.Way.Count && run < 60; k++) { run += TownPlan.Gap(first.Way[k][0], first.Way[k][1], first.Way[k - 1][0], first.Way[k - 1][1]); float d = TownPlan.Gap(first.Way[k][0], first.Way[k][1], door.E, door.N); if (d < best) { best = d; from = k; } } }
+            var second = new Stop { Spot = desk, Speed = speed, Act = Act.Guard, Doing = "keeping the cells", Walk = "bringing " + who + " to the cells", Way = new List<float[]> { new[] { b.Spot.E, b.Spot.N } } }; for (int k = Math.Min(from, first.Way.Count - 1); k < first.Way.Count; k++) second.Way.Add(first.Way[k]); if (to.Cell == 0) second.Way[second.Way.Count - 1] = new[] { desk.E, desk.N };
+            // The last few metres differ: one goes inside, the other stops in front. Up to there they stay together.
+            float behind = 1.1f; { int p = first.Way.Count - 2, q = second.Way.Count - 2; if (to.Cell == 0 && p >= 0 && q > 0) behind += TownPlan.Gap(second.Way[q][0], second.Way[q][1], desk.E, desk.N) - TownPlan.Gap(first.Way[p][0], first.Way[p][1], first.Way[p + 1][0], first.Way[p + 1][1]); } behind /= speed;
+            second.Length = TownPlan.Length(second.Way); second.From = Math.Max(first.From + behind, wait + second.Length / speed); b.To = second.From - second.Length / speed;
+            float late = second.From - first.From - behind; if (late > 0) { a.To += late; first.From += late; first.To = Math.Max(first.To, first.From + 1); } b.Act = Act.Guard; b.Doing = "arresting " + who; second.To = Math.Max(second.From + 25, 640);
+            first.Walk = "being taken to the cells"; var home = Walk(second, homes[officer.Home].At(0, -.15f, true), 0, Act.Rest, "at home", Pace, .2f); home.To = Math.Max(1440, home.From + 1);
+            his.Stops = new List<Stop> { a, first }; hers.Stops = new List<Stop> { b, second, home };
+        }
+        TownPlan.Spot Front_(TownPlan.Site s) { var p = s.At(s.Hx * .5f, s.Hz + 1.2f); return p; }
+        // Where they are right now, as the beginning of something new.
+        Stop Cut(Citizen c, Day day, float minute)
+        {
+            var s = See(c, day.Number, minute); var spot = new TownPlan.Spot { E = s.E, N = s.N, Turn = (float)(Math.Atan2(s.FaceE, s.FaceN) * 180 / Math.PI), Indoors = s.Indoors && s.Site != null, Site = s.Site, Behind = s.Behind, Seat = s.Seated, Bed = s.Lying };
+            return new Stop { Spot = spot, From = 0, To = minute, Act = s.Act, Doing = s.Doing };
+        }
+        Stop Walk(Stop last, TownPlan.Spot to, float minutes, Act act, string doing, float speed, float side)
+        {
+            var way = Footpaths.Lane(Plan.Route(last.Spot, to), side); streets.Clean(way, last.Spot, to); float length = TownPlan.Length(way), arrive = last.To + length / speed;
+            return new Stop { Spot = to, Speed = speed, From = arrive, To = arrive + minutes, Act = act, Doing = doing, Way = way, Length = length };
         }
         static bool AtDoor(TownPlan.Site site,float e,float n,out bool inside)
         {

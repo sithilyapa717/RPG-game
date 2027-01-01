@@ -42,7 +42,7 @@ static class Yard
 
 static class YardPicture
 {
-    static PersonRig Body()
+    internal static PersonRig Body()
     {
         var man = new GameObject("man"); var rig = man.AddComponent<PersonRig>(); var pose = new GameObject("Pose").transform; pose.SetParent(man.transform, false); rig.Height = 1.76f; rig.Stiff = true;
         Transform Part(Vector3 at, Transform on, Action<Kit> draw) { var g = new GameObject("part", typeof(MeshFilter), typeof(MeshRenderer)); var t = g.transform; t.SetParent(on, false); t.localPosition = at; var k = new Kit(); draw(k); g.GetComponent<MeshFilter>().sharedMesh = k.Bake("x"); return t; }
@@ -51,7 +51,7 @@ static class YardPicture
         rig.armL = Arm(L(shoulder), L(elbow), out rig.foreL); rig.armR = Arm(shoulder, elbow, out rig.foreR); Transform Leg(Vector3 h, Vector3 kn, out Transform shin) { var leg = Part(h, pose, k => k.Beam(Vector3.zero, kn - h, .14f, Kit.Navy)); shin = Part(kn - h, leg, k => { k.Beam(Vector3.zero, new Vector3(0, -.42f, 0), .12f, Kit.Navy); k.Box(0, -.44f, .05f, .11f, .06f, .24f, Kit.Brown); }); return leg; }
         rig.legL = Leg(L(hip), L(knee), out rig.shinL); rig.legR = Leg(hip, knee, out rig.shinR); return rig;
     }
-    static void Put(Scene s, GameObject g, Vector3 at, float turn)
+    internal static void Put(Scene s, GameObject g, Vector3 at, float turn)
     {
         g.transform.localPosition = at; g.transform.localRotation = Quaternion.Euler(0, turn, 0); foreach (var f in g.GetComponentsInChildren<MeshFilter>()) { if (!f.gameObject.activeSelf || f.sharedMesh == null) continue; var m = f.sharedMesh; foreach (var t in m.T.Values) for (int i = 0; i < t.Count; i += 3) { var p = new[] { m.V[t[i]], m.V[t[i + 1]], m.V[t[i + 2]] }.Select(x => f.transform.TransformPoint(x)).ToArray(); var u = m.U[t[i]]; var n = Vector3.Cross(p[1] - p[0], p[2] - p[0]); if (n.sqrMagnitude < 1e-16f) continue; foreach (var x in p) s.P.Add(x); s.N.Add(n.normalized); s.C.Add(Scene.Colour((int)(u.x * 8) + 10 * (int)((1 - u.y) * 8))); } }
     }
@@ -92,5 +92,20 @@ static class AlleyPicture
         var s = new Scene(); s.Quad(new Vector3(-20, 0, -20), new Vector3(-20, 0, 20), new Vector3(20, 0, 20), new Vector3(20, 0, -20), 0x9a968c); foreach (var (style, px, turn) in new[] { ("RowA3", -5.6f, 90f), ("RowB5", 6.0f, -90f) }) for (int i = 0; i < 2; i++) { var size = House.Sizes[House.Kind(style)]; var site = new TownPlan.Site { Id = "house:" + i + style, Model = style, Hx = size[0] / 100f, Hz = size[1] / 100f }; Program.Put(s, HouseMaker.House(site, style, 2, 1), new Vector3(px + (px < 0 ? -1.8f : 1.8f), 0, (i - .5f) * 2 * site.Hx), px < 0 ? -90 : 90, 1); }
         float l = -2.9f, r = 2.8f; void P(string m, float a, float b, float t) => Program.Put(s, TownModels.All[m]().Kit, new Vector3(a, 0, b), t, 1); P("AlleyHeap", l + .5f, 2.6f, 90); P("AlleyCrates", l + .55f, .2f, 90); P("AlleyPlanks", r - .45f, 1.2f, -90); P("AlleyBarrel", r - .55f, 3.9f, -90); P("AlleyPots", l + .45f, 4.6f, 90); P("AlleyStones", r - .5f, -1.6f, -90); P("AlleyDirtA", l + .55f, -2, 90); P("AlleyDirtC", r - .4f, 6, -90); P("AlleyDirtB", l + .45f, 6.3f, 90);
         s.Shadows(); Scene.Png(file, s.Render(new Vector3(x, y, z), new Vector3(ax, ay, az), 58, 1100, 760), 1100, 760);
+    }
+}
+
+/// The cells under the castle with people in them, exactly where the rules put them. prison out.png minute eyeX eyeY eyeZ atX atY atZ fov
+static class PrisonPicture
+{
+    public static void Go(string file, float minute, float[] f)
+    {
+        EstateArt.Get ??= new EstateArt { paint = new Material() }; var castle = new TownPlan.Site { Id = "manor", Model = "Castle" }; var s = new Scene { Dark = true }; Program.Put(s, TownModels.All["Castle"]().Kit, Vector3.zero, 0, 1); var gate = new Kit(); Cellgate.Shape(gate);
+        for (int cell = 1; cell <= Gaol.Cells; cell++)
+        {
+            Gaol.Door(cell, out float x, out float z, out float turn); bool kept = cell % 3 != 0; float d = turn == 0 ? 1 : -1; var k = new Kit(); gate.CopyTo(k, Vector3.zero, 0); Program.Put(s, k, new Vector3(x + d * Cellgate.Hinge, Gaol.Floor, z + d * Cellgate.Ahead), turn - (kept ? 0 : Cellgate.Open), 1); if (!kept) continue;
+            var stop = new Routine.Stop { Spot = Gaol.Head(castle, cell), From = 0, To = 1440 }; var look = new Routine.Sight { Site = castle }; Gaol.Sight(stop, "C01-" + cell, minute, ref look); var rig = YardPicture.Body(); rig.Pose(look.Act, 0, look.Lying, look.Seated, .02f); YardPicture.Put(s, rig.gameObject, new Vector3(look.E, look.Above, look.N), (float)(Math.Atan2(look.FaceE, look.FaceN) * 180 / Math.PI) + (look.Lying ? 180 : 0));
+        }
+        s.Shadows(); Scene.Png(file, s.Render(new Vector3(f[0], f[1], f[2]), new Vector3(f[3], f[4], f[5]), f[6], 1000, 700), 1000, 700);
     }
 }

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace Aldermere.Town
 {
     /// What a part of somebody's day is for. The deed itself is done when that part of the day is really lived.
-    public enum Aim { None, Errand, Work, Build, Study, Company, Meal, Heal, Hang, TakeIn, Mend, Dress, Toll, Fetch, Chop, Stack, Bundle, Sticks }
+    public enum Aim { None, Errand, Work, Build, Study, Company, Meal, Heal, Hang, TakeIn, Mend, Dress, Toll, Fetch, Chop, Stack, Bundle, Sticks, Inquire }
 
     public sealed partial class Citizen
     {
@@ -30,10 +30,11 @@ namespace Aldermere.Town
 
         bool Able(Citizen c)=>c.Death==0 && c.Struck==0 && c.Jail<=Days && c.ReturnDay==0 && c.DrainUntil<=Days && (Haul==null || !Haul.Away(c.Id));
         /// Whether somebody is where their day says, instead of on the road, in the cells or past helping.
-        public bool About(Citizen c)=>c.Death==0 && c.Struck==0 && c.ReturnDay==0 && (c.Jail<=Days || c.DawnJail>Days) && (Haul==null || !Haul.Away(c.Id));
+        public bool About(Citizen c)=>c.Death==0 && c.Struck==0 && c.ReturnDay==0 && (c.Jail<=Days || c.DawnJail>Days || c.Seized==Days+1) && (Haul==null || !Haul.Away(c.Id));
 
         void Wake()
         {
+            DawnWatch();
             foreach(var c in List)
             {
                 if(c.Death!=0) continue;
@@ -85,7 +86,7 @@ namespace Aldermere.Town
             return others[Roll(c.Id,salt,others.Count)];
         }
         internal bool Tempted(Citizen c)=>c.Age>=18 && Roll(c.Id,22,1000)<(c.Bandit?100:4);
-        internal void Prowl(Citizen c,Citizen victim,Citizen witness) { Encounters++; Road(c,victim,witness); }
+        internal void Prowl(Citizen c,Citizen victim,CrimeScene scene) { Encounters++; Road(c,victim,null,scene); }
         internal void Treated(Citizen c,bool healer) { if(c.Struck==0) c.Health=Math.Min(100,c.Health+(healer?4:1)); }
 
         // A whole day in one go, for trials that run for decades without anybody watching.
@@ -139,10 +140,10 @@ namespace Aldermere.Town
             {
                 if(!region.Areas.ContainsKey(p.Area)) continue; if(!p.Measured) p.Measure(); var t=new Routine(p,region){Estate=this}; towns[p.Area]=t; all.Add(new Community{Town=t});
             }
-            region.Everyday=this; region.Resume(); Begin();
+            region.Everyday=this; region.Taken=Taken; region.Resume(); Begin();
         }
         /// Stops the planning when another game is loaded.
-        public void Close() { stop=true; try { worker?.Wait(); } catch(AggregateException) { } if(region.Everyday==this) region.Everyday=null; }
+        public void Close() { stop=true; try { worker?.Wait(); } catch(AggregateException) { } if(region.Everyday==this) { region.Everyday=null; region.Taken=null; } }
         /// The place somebody is looking at is planned first.
         public void Hurry(string area) { if(!ready) wanted=area; }
 
@@ -182,7 +183,7 @@ namespace Aldermere.Town
             if(ready) return true; if(wait) worker.Wait(); else if(!worker.IsCompleted) return false;
             if(worker.IsFaulted) throw worker.Exception; if(stop) return false;
             // After loading, everybody is put back among the people they were with.
-            foreach(var c in all) while(c.Next<c.Moments.Length && c.Moments[c.Next].At<region.Lived) Attend(c,c.Moments[c.Next++]);
+            foreach(var c in all) { while(c.Next<c.Moments.Length && c.Moments[c.Next].At<region.Lived) Attend(c,c.Moments[c.Next++]); foreach(var who in c.Town.People) if(who.Seized==region.Days+1 && region.Residents.TryGetValue(who.SeizedBy,out var officer)) Away(c,who,officer,who.SeizedAt); }
             return ready=true;
         }
         /// Lives on until this minute of the day. Without waiting it does nothing while the days are still being planned, and catches up afterwards.
@@ -202,9 +203,26 @@ namespace Aldermere.Town
 
         static bool Broom(Routine.Stop s)=>s.Act==Act.Sweep && s.Spot.Site!=null && !s.Spot.Indoors && s.Doing!=null && s.Doing.StartsWith("sweeping",StringComparison.Ordinal);
         static string Key(Routine.Stop s)=>s.Spot.Site==null?null:s.Spot.Site.Id;
-        static void Attend(Community c,Moment m)
+        // Whoever was taken away today, and whoever took them, no longer does what they had meant to do.
+        bool Over(Citizen who,float at)=>at>=who.SeizedAt && (who.Seized==region.Days+1 || who.Escort==region.Days+1);
+        void Taken(Citizen who,Citizen officer,float minute) { foreach(var c in all) if(c.Town.Plan.Area==who.Area) Away(c,who,officer,minute); }
+        static void Away(Community c,Citizen who,Citizen officer,float minute)
         {
-            if(m.Kind>=2) return; var who=c.Town.People[m.Who]; var stop=c.Town.For(who,c.Town.Today).Stops[m.Stop]; string key=Key(stop); if(key==null) return;
+            c.Town.Lead(who,officer,minute); foreach(var list in c.Present.Values) list.RemoveAll(x=>x.Who==who || x.Who==officer);
+        }
+        // Everybody at the same place, and how far off they stand.
+        CrimeScene Round(List<Here> here,Citizen who,Routine.Stop at,float minute)
+        {
+            var s=new CrimeScene{Place=at.Spot.Site?.Id,Minute=minute}; if(here!=null) foreach(var x in here) if(x.Who!=who && region.About(x.Who)) s.Near.Add((x.Who,TownPlan.Gap(x.At.Spot.E,x.At.Spot.N,at.Spot.E,at.Spot.N))); return s;
+        }
+        // Whether the officer can really speak to them now: in the same house, or a few steps away.
+        bool Meets(Community c,Citizen other,Routine.Stop at,float minute)
+        {
+            if(other.Area!=c.Town.Plan.Area || !region.About(other) || Over(other,minute)) return false; var s=c.Town.See(other,c.Town.Today,minute); if(s.Moving && !s.Indoors) return TownPlan.Gap(s.E,s.N,at.Spot.E,at.Spot.N)<6; return s.Site!=null && s.Site==at.Spot.Site || TownPlan.Gap(s.E,s.N,at.Spot.E,at.Spot.N)<9;
+        }
+        void Attend(Community c,Moment m)
+        {
+            if(m.Kind>=2) return; var who=c.Town.People[m.Who]; if(Over(who,m.At)) return; var stop=c.Town.For(who,c.Town.Today).Stops[m.Stop]; string key=Key(stop); if(key==null) return;
             if(!c.Present.TryGetValue(key,out var list)) c.Present[key]=list=new List<Here>(); if(m.Kind==1) list.Add(new Here{Who=who,At=stop}); else { int i=list.FindIndex(x=>x.Who==who); if(i>=0) list.RemoveAt(i); }
         }
         Citizen Other(List<Here> here,Citizen c,int salt,Func<Citizen,bool> fits)
@@ -229,16 +247,18 @@ namespace Aldermere.Town
         }
         void Happen(Community c,Moment m)
         {
-            var who=c.Town.People[m.Who]; if(m.Kind==2) { region.Breakfast(who); return; } if(!region.About(who)) return;
+            var who=c.Town.People[m.Who]; if(m.Kind==2) { region.Breakfast(who); return; } if(!region.About(who) || Over(who,m.At)) return;
             var stop=c.Town.For(who,c.Town.Today).Stops[m.Stop]; string key=Key(stop); c.Present.TryGetValue(key??"",out var here);
             if(m.Kind==3) { Chat(here,who,stop,m.At); return; }
+            if(stop.Aim==Aim.Inquire) { bool done=region.Duty(who,stop.Duty,new CrimeScene{Minute=m.At},x=>Meets(c,x,stop,m.At)); if(!done && m.Kind==0) region.Vain(who,stop.Duty); return; }
             if(m.Kind==1)
             {
                 if(stop.Aim==Aim.Chop) region.DropLog(who); else if(Broom(stop)) region.Sweep(c.Town.Plan.Area,stop.Spot.Site.Id,stop.From,Math.Min(1440,stop.To));
                 if(stop.Aim==Aim.Meal) region.Supper(who); if(stop.Spot.Site==null || who.Age<8) return; if(Public(stop.Spot.Site.Role)) who.Heard=region.Days;
                 if(here==null || here.Count==0) return; var met=Other(here,who,1200+m.Stop,x=>x.Age>=8); if(met!=null) region.Meet(who,met);
+                if(who.Vengeful>region.Days) { Citizen foe=null; foreach(var x in here) if(x.Who.Id==who.Rival && region.About(x.Who) && x.Who.Age>=18) foe=x.Who; if(foe!=null) { region.Homicide(who,foe,"political feud",null,Round(here,who,stop,m.At)); return; } }
                 if(stop.Spot.Indoors || who.Prowled==region.Days || !region.Tempted(who)) return; var victim=Other(here,who,23,x=>x.Age>=18 && x.Coins>0); if(victim==null) return;
-                who.Prowled=region.Days; region.Prowl(who,victim,Other(here,who,25,x=>x!=victim && x.Age>=16)); return;
+                who.Prowled=region.Days; region.Prowl(who,victim,Round(here,who,stop,m.At)); return;
             }
             int minutes=(int)(Math.Min(1440,stop.To)-stop.From);
             if(stop.Act==Act.Chop && stop.Aim!=Aim.Chop) region.SplitWood(who,minutes);

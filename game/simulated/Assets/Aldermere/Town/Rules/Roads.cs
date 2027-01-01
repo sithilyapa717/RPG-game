@@ -17,7 +17,7 @@ namespace Aldermere.Town
             if(!Areas.ContainsKey(c.Area)) Areas[c.Area]=new List<Citizen>();
             Homes[c.Home].Add(c); Areas[c.Area].Add(c);
         }
-        public void Road(Citizen actor,Citizen target,Citizen witness)
+        public void Road(Citizen actor,Citizen target,Citizen witness,CrimeScene scene=null)
         {
             if(!Free(actor) || !Free(target) || actor.Struck!=0 || target.Struck!=0 || actor==target || actor.Area!=target.Area || actor.Death!=0 || target.Death!=0 ||
                 actor.Age<18 || target.Age<18 || actor.Jail>Days || target.Jail>Days || target.Coins<1) return;
@@ -33,18 +33,13 @@ namespace Aldermere.Town
             int taken=Math.Min(target.Coins,5);
             target.Coins-=taken; actor.Coins+=taken; Robberies++;
             if(actor.Temper>=80 && Roll(actor.Id,97,100)<15)
-            { Homicide(actor,target,"robbery",witness); return; }
+            { Homicide(actor,target,"robbery",witness,scene); return; }
             string reason=actor.Bandit?"habit":hungry?"hunger":"debt";
             Tell(actor.Name+" robbed "+target.Name+" for "+taken+" ("+reason+")");
-            if(witness==null || witness==actor || witness==target || witness.Death!=0 || witness.Area!=actor.Area ||
-                witness.Age<16 || !Free(witness)) return;
-            Reports++;
-            var guard=Areas[actor.Area].FirstOrDefault(g=>g.Job=="guard" && g.Death==0 && g!=actor && g!=target && Free(g));
-            if(guard==null) return;
-            actor.Coins-=taken; target.Coins+=taken;
-            int fine=Math.Min(actor.Coins,2); Treasury+=fine; actor.Coins-=fine;
-            actor.Jail=Days+3; Sentences++;
-            Tell(guard.Name+" recovered the money on "+witness.Name+"'s evidence");
+            var file=Open("robbery",actor,target,reason,taken,witness,scene); var guard=OnTheSpot(actor,target,witness,scene); if(guard==null) return;
+            // Caught in the act: the coins go straight back, and there is nothing to find out.
+            Report(file); file.Officer=guard.Id; file.Clues.Add(new Clue{From=guard.Id,About=actor.Id,Weight=100,Why="caught in the act",Day=Days}); file.Held=Math.Max(1,Days);
+            Seize(actor,guard,scene?.Minute??0); Convict(file,actor); Tell(guard.Name+" caught "+actor.Name+" in the act");
         }
         void Economy()
         {

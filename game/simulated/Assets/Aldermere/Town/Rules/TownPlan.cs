@@ -34,7 +34,7 @@ namespace Aldermere.Town
             // Kept, so that its street is looked up only once. Houses move their front wall when they grow.
             public Spot Door { get { float at = Hz + 1.1f; if (door == null || doorAt != at + DoorX) { door = At(DoorX, at); doorAt = at + DoorX; } return door; } }
         }
-        public sealed class Spot { public Site Site; public float E, N, Turn; public bool Indoors, Seat, Bed, Behind; public Ramparts.Tower Tower; public Link Link; public float Along; }
+        public sealed class Spot { public Site Site; public float E, N, Turn; public bool Indoors, Seat, Bed, Behind; public Ramparts.Tower Tower; public int Cell; public Link Link; public float Along; }
 
         // ---------- rooms you can walk into ----------
         /// A place for one person in a building whose rooms are really there: at the counter, on a chair, in a pew. Behind the curtain ("door") lie the private rooms nobody sees.

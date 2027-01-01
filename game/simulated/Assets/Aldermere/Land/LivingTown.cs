@@ -191,7 +191,7 @@ namespace Aldermere.Land
             using (talkMark.Auto()) Converse(minute); using (ordinaryMark.Auto()) foreach (var f in citizens.Values) Ordinary(f, minute);
             using (separateMark.Auto()) Separate();
             foreach (var f in Figures) { var d = f.At - focus; f.Distance = d.magnitude; if (!f.Hidden) f.Rig.Shade(f.Distance); }
-            using (doorsMark.Auto()) if (InCity) { Gates(); foreach (var o in objects) if (o.gameObject.activeSelf && o.Thing != null) o.Show(); Doors(eye); Barriers(); } using (nightMark.Auto()) Night(eye, true); using (drawMark.Auto()) crowdArt.Draw(); using (livelyMark.Auto()) Lively(eye); using (choresMark.Auto()) Housework(eye);
+            using (doorsMark.Auto()) if (InCity) { Gates(); foreach (var o in objects) if (o.gameObject.activeSelf && o.Thing != null) o.Show(); Doors(eye); Barriers(); } using (nightMark.Auto()) Night(eye, true); using (drawMark.Auto()) crowdArt.Draw(); using (livelyMark.Auto()) Lively(eye); using (choresMark.Auto()) { Housework(eye); Cells(eye); }
         }
         Transform Watch => view.hero != null ? view.hero.Watching : null;
 
@@ -213,7 +213,7 @@ namespace Aldermere.Land
         static readonly Comparison<Figure> ByEast = (a,b)=>a.At.x.CompareTo(b.At.x);
         static float Mobility(Figure f)
         {
-            if(f.Citizen==null || f.Sight.Act==Act.Sit || !f.Sight.Moving && (f.Sight.Act==Act.Wash || f.Sight.Act==Act.Hang || f.Sight.Act==Act.Chop) || f.Sight.Seated || f.Sight.Lying || f.Sight.Indoors && !(f.Sight.Moving && f.Walker.Shown)) return 0;
+            if(f.Citizen==null || f.Sight.Above>0 || f.Sight.Act==Act.Sit || !f.Sight.Moving && (f.Sight.Act==Act.Wash || f.Sight.Act==Act.Hang || f.Sight.Act==Act.Chop) || f.Sight.Seated || f.Sight.Lying || f.Sight.Indoors && !(f.Sight.Moving && f.Walker.Shown)) return 0;
             return f.Sight.Moving ? 1 : .25f;
         }
         // Resolve the whole frame together. A pair shares the correction instead
@@ -261,7 +261,7 @@ namespace Aldermere.Land
             var displacement=Flat(f.At-f.T.position);
             float moved=f.Fresh?0:displacement.magnitude;
             // The land under somebody standing still can also change, when its detailed piece arrives or you sculpt it.
-            if(f.Fresh || moved>.001f || (Time.frameCount+f.Look*7)%31==0) f.At.y=Level(s,f.At);
+            if(f.Fresh || moved>.001f || (Time.frameCount+f.Look*7)%31==0 || s.Above>0) f.At.y=Level(s,f.At);
             if(s.Seated || s.Lying) { }
             else if(f.Until>Rules.Now+Session.Second/60)
             {
@@ -296,7 +296,7 @@ namespace Aldermere.Land
         readonly List<Footpaths.Passer> meet=new List<Footpaths.Passer>();
         void YieldRoom(Figure f,Routine.Sight sight,ref Vector3 at)
         {
-            if(sight.Piece>=0) { f.Offset=Vector3.zero; f.Sidestep=0; return; } // a narrow stair and a walk between two walls: no room to dodge
+            if(sight.Piece>=0 || sight.Above>0) { f.Offset=Vector3.zero; f.Sidestep=0; return; } // a narrow stair and a walk between two walls: no room to dodge
             // Detect a clock skip from route positions, never from accumulated
             // crowd displacement. Otherwise a blocked walker snaps through a queue.
             if(f.Fresh || Flat(at-f.At+f.Offset).sqrMagnitude>16) { f.Offset=Vector3.zero; f.Sidestep=0; return; }
@@ -373,6 +373,7 @@ namespace Aldermere.Land
         float Level(Routine.Sight s, Vector3 at)
         {
             if (s.Piece >= 0) return OnWall(s);
+            if (s.Above > 0 && s.Site != null && HouseOf(s.Site.Id) is Transform vaulted) return Above(vaulted, s);
             if (s.Site != null && sites.TryGetValue(s.Site.Id, out var b) && TownPlan.OpenSided(s.Site.Model)) { var d = b.transform.InverseTransformPoint(at); if (Mathf.Abs(d.x) < s.Site.Hx && Mathf.Abs(d.z) < s.Site.Hz + 0.1f) return b.transform.position.y + 0.13f; }
             return Surface(at);
         }

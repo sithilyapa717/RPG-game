@@ -47,7 +47,7 @@ namespace Aldermere.Town
                 var guard=people.FirstOrDefault(c=>r.Available(c) && (c.Job=="guard" || c.Job=="watch" || c.Job=="warden"));
                 if((council.Patrol && guard!=null) || extra)
                 {
-                    Stopped++; thief.Jail=r.Days+2; r.Sentences++;
+                    Stopped++; r.Sentenced(thief,5);
                     Incident(edge,(extra?r.Residents[Watchmen[edge]].Name:guard.Name)+" stopped "+thief.Name+" at the crossing.");
                     return false;
                 }

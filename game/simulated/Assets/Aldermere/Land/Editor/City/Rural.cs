@@ -44,8 +44,8 @@ namespace Aldermere.Town.Editing.Models
         {
             var d = b - a; float l = d.magnitude; var q = Quaternion.LookRotation(d); var c = (a + b) / 2; k.Box(c.x, h / 2 - .35f, c.z, w, h + .7f, l, StoneDark, q); k.Solid(c.x, h / 2, c.z, w, h + .1f, l, q); if (Plain) return; using (k.In(a, q.eulerAngles.y))
             {
-                int rows = Mathf.Max(2, Mathf.RoundToInt(h / .3f)); float rh = h / rows; for (int r = 0; r < rows; r++) { float z = r % 2 * .22f; int i = 0; while (z < l - .12f) { float s = Mathf.Min(l - z, .38f + R(seed + r, i) * .3f); k.Box(0, (r + .5f) * rh, z + s / 2, w + .05f + R(seed, r * 31 + i) * .06f, rh - .035f, s - .035f, (i * 2 + r + seed) % 5 == 0 ? StoneLight : Stone); z += s; i++; } }
-                for (float z = .12f; z < l - .08f; z += .24f) k.Box(0, h + .05f, z, w * .9f, .2f + R(seed, (int)(z * 50)) * .07f, .15f, (int)(z * 10) % 3 == 0 ? StoneLight : Stone, Q(12, 0, 0));
+                int rows = Mathf.Max(2, Mathf.RoundToInt(h / .4f)); float rh = h / rows; for (int r = 0; r < rows; r++) { float z = r % 2 * .22f; int i = 0; while (z < l - .12f) { float s = Mathf.Min(l - z, .55f + R(seed + r, i) * .5f); k.Box(0, (r + .5f) * rh, z + s / 2, w + .05f + R(seed, r * 31 + i) * .06f, rh - .035f, s - .035f, (i * 2 + r + seed) % 5 == 0 ? StoneLight : Stone); z += s; i++; } }
+                for (float z = .12f; z < l - .08f; z += .38f) k.Box(0, h + .05f, z, w * .9f, .2f + R(seed, (int)(z * 50)) * .07f, .27f, (int)(z * 10) % 3 == 0 ? StoneLight : Stone, Q(12, 0, 0));
             }
         }
         /// Cut stones at a corner, every other one longer.

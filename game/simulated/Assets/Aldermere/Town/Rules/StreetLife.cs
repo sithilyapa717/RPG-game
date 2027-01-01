@@ -86,7 +86,7 @@ namespace Aldermere.Town
             bool Has(string s)=>doing.IndexOf(s,StringComparison.Ordinal)>=0;
             if(act==Act.Rest || Has("cells") || Has("dormitory")) return private_;
             if(act==Act.Pray) return pew; if(act==Act.Train) return fighter; if(act==Act.Guard) return sentry;
-            if(Has("the healer")) return patient; if(Has("temple school") || Has("boarding at") || Has("at lessons")) return pupil;
+            if(Has("the healer")) return patient; if(doing=="at the temple") return pew; if(Has("temple school") || Has("boarding at") || Has("at lessons")) return pupil;
             if(act==Act.Sit || Has("reporting to") || Has("warming up")) return seat; if(Has("learning") || Has("practising")) return apprentice;
             return act==Act.Talk || act==Act.Water || act==Act.Shop || act==Act.Search || act==Act.Idle?guest:staff;
         }

@@ -39,6 +39,7 @@ static class Program
         if(args.FirstOrDefault()=="lively"){WalkChecks.Streets(args[1]);return;}
         if(args.FirstOrDefault()=="jobs"){WalkChecks.Jobs(args.Skip(1).ToArray());return;}
         if(args.FirstOrDefault()=="walls"){bool city=args.Length<3;WalkChecks.Run(city?0:int.Parse(args[1]),city?1:int.Parse(args[2]),city);return;}
+        if(args.FirstOrDefault()=="spots"){bool city=args.Length<3;WalkChecks.Spots(city?0:int.Parse(args[1]),city?1:int.Parse(args[2]),city);return;}
         if(args.FirstOrDefault()=="leaps"){WalkChecks.Leaps(args.Skip(1).ToArray());return;}
         if(args.FirstOrDefault()=="feet"){PedestrianChecks.Run();return;}
         if(args.FirstOrDefault()=="street"){NetworkChecks.Street();return;}

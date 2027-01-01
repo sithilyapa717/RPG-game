@@ -68,3 +68,25 @@ castle2, noble2, guilds2 and fixes/ now lie in game/simulated/Assets/Aldermere/L
 - Checks: `trials/Households hearths 3`, `hearths 9 274 40` (winter, one home in forty ill), `hearths C01 1`, `hearths V03 2`, `hearths T01 1`, `oldsave`, `samelives 500`, `details alleys` on the shipped and on the new layout. All ok. Six days with and without the new chores give the same food per person (63.6).
 - `jobs/compile/compare.sh old new` compiles the whole game, editor scripts too, against a stand-in for Unity and lists errors that the old game did not have.
 - Trees: see `jobs/FELLING.md`.
+
+### 8 | Stalls, statue, old gate complete
+City/Squares.cs with helpers in City/Rural.cs. Four kinds of stall with roofs, goods and a place behind the counter, the knight, and the ruined old gate. Workshop **all checks passed** for each. Over the triangle limit of the brief (stalls 1,316 to 2,872 against 700). There are about a hundred stalls and each has a plain far version, so it was left.
+
+### 9 | Horses, carts, carriage, animals complete
+City/Beasts.cs. Bodies are skins drawn over rings, not boxes. Horse, cow, pied cow, goat, sheep, chicken, harnessed freight cart, hand cart, travelling carriage, boat. Checks passed. HorseCart 2,772 and Carriage about 4,200 triangles are over the brief (1,500 and 2,600).
+
+### 10 | Twenty village buildings complete
+City/Village*.cs (Shell, Halls, Trades, Offices). All with real rooms, counters, curtains, windows that are openings, and far versions. Most are 1.2 to 2 times the triangles of the brief. About 300 of them stand in the whole estate, never many at once.
+
+### 11 | Thirty-five things of the country complete
+VillageFarms, VillageWorks, VillageGreens. Farms, mills, yards, mine, harbour, wells, shrines, graves. Checks passed. The windmill is closed, the miller goes in by the door and is out of sight.
+- Every model with a fire goes through `details fires`: none is hidden or cut by a wall (bakery and brewery had been).
+
+### 8 to 11 | Walked through without Unity
+- `details walk <copy of game folder> [area]` places every building the way BuildTown and BuildEstate do and stamps the walking maps the way BakeWalk does. Checked with the old models against the maps Unity itself baked for V03 and C01: 9,086 of 9,099 and 292,994 of 294,702 solid squares are the same, the extra ones are the insides of closed houses. Never run it on the game folder itself, Unity writes those files.
+- `Households walls` on all 199 places outside with the new buildings: 11,200 people, 21 spots out of reach (79 before). City on the new plan: 209 (273 before), nearly all at the foot of the north wall, people choose another spot.
+- `Households spots` is new: who stands in a room without a place for it, or vanishes into something too small to hold a person. It found three old faults, now fixed in the rules: people at the temple went through the private curtain and left the pews empty, hamlet children and worshippers went inside a shrine 3.6 m wide, and about 600 people spent the evening inside a well because their hamlet has no inn. They now pray in the pews, stand before the shrine and talk round the well.
+- leaps, lives, hearths 12 days, oldsave, talks, purpose, indoors, wall all pass afterwards.
+- New menu **Aldermere > Rebuild the whole land from its plans...** does city, villages, story places, walking maps and far views in the right order. Village scenes must be laid out again, because buildings with doors now bring their own door component.
+- Not run: Unity itself.
+

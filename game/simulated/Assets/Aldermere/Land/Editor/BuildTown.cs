@@ -33,6 +33,28 @@ namespace Aldermere.Town.Editing
         {
             string note = Run() + "\n" + BuildStory.Go() + "\n" + BuildEstate.Art() + "\n" + BakeWalk.City() + "\n" + BakeFar.City(); AssetDatabase.SaveAssets(); EditorSceneManager.SaveOpenScenes(); return note;
         }
+        [MenuItem("Aldermere/Rebuild the whole land from its plans...", priority = 1)]
+        static void AskLand()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (EditorUtility.DisplayDialog("Rebuild the whole land?", "This makes Aldermere, every village, hamlet and farm, the ways people walk and the view from afar again. Anything you moved or changed by hand inside those places will be lost. The land itself is not touched. It takes a while.", "Rebuild", "Cancel")) Debug.Log(WholeLand());
+        }
+        /// Everything that is drawn from the plans, in the order it needs. The villages use the same models as the city, so they are laid out again after the models are made.
+        public static string WholeLand()
+        {
+            bool quiet = BakeWalk.Quiet; BakeWalk.Quiet = true; var note = new System.Text.StringBuilder(); void Say(string what, float done) { EditorUtility.DisplayProgressBar("Rebuilding the land", what, done); }
+            try
+            {
+                Say("The city and every model", .02f); note.AppendLine(Run()); note.AppendLine(BuildEstate.Art()); var names = System.IO.Directory.GetFiles(LandWorld.PlaceFolder, "*.unity").Select(System.IO.Path.GetFileNameWithoutExtension).Where(n => !n.StartsWith("Wild_")).OrderBy(n => n, System.StringComparer.Ordinal).ToList();
+                foreach (var n in names) { var open = SceneManager.GetSceneByPath(LandWorld.PlaceFolder + n + ".unity"); if (open.isLoaded) EditorSceneManager.CloseScene(open, true); }
+                for (int i = 0; i < names.Count; i += 10) { Say("Villages, hamlets and farms " + i + " of " + names.Count, .2f + .4f * i / names.Count); string made = BuildEstate.Places(string.Join(" ", names.Skip(i).Take(10))); if (made.Contains("no model")) note.AppendLine(made); }
+                note.AppendLine(names.Count + " places laid out"); Say("Places of the story", .6f); note.AppendLine(BuildStory.Go()); EditorSceneManager.SaveOpenScenes();
+                Say("The ways people walk in the city", .62f); note.AppendLine(BakeWalk.City()); for (int i = 0; i < names.Count; i += 10) { Say("The ways people walk " + i + " of " + names.Count, .65f + .15f * i / names.Count); BakeWalk.Batch(i, 10); }
+                Say("The city from afar", .8f); note.AppendLine(BakeFar.City()); for (int i = 0; i < 400; i += 10) { Say("The land from afar", .82f + .17f * Mathf.Min(1, i / 320f)); if (BakeFar.Batch(i, 10).StartsWith("0 ")) break; }
+                AssetDatabase.SaveAssets(); EditorSceneManager.SaveOpenScenes(); AssetDatabase.Refresh(); return note.ToString();
+            }
+            finally { BakeWalk.Quiet = quiet; EditorUtility.ClearProgressBar(); }
+        }
         [MenuItem("Aldermere/Town/Set the town on the ground again", priority = 41)]
         static void Settle()
         {

@@ -252,6 +252,8 @@ namespace Aldermere.Town
                     nearby[(home,role)]=list=Role(role).OrderBy(s=>TownPlan.Gap(s.E,s.N,home.E,home.N)).ToArray();
                 return list[Roll(k,Math.Min(choices,list.Length))];
             }
+            // Where there is no inn, people meet at the well or on the green instead, out in the open.
+            void Inn(int k,float minutes,string doing) { var s=Pick("tavern",k); if(s.Role=="well" || s.Role=="green") Go(s.Role=="well"?Inside(s,c.Id):Front(s,k),minutes,Act.Talk,"talking with the neighbours"); else Go(Inside(s,c.Id),minutes,Act.Sit,s.Role=="home"?"visiting a neighbour":doing); }
             // Trading, meeting and drawing water happen outdoors where you can see them.
             TownPlan.Spot Front(TownPlan.Site s, int k)
             {
@@ -290,7 +292,7 @@ namespace Aldermere.Town
                     case 7: Go(Posts("temple")>0 ? Roll(k+2,2)==0?Inside(Near("temple",2,k+1),c.Id):Front(Near("temple",2,k+1),salt+k) : Front(Near("home",6,k+1),salt+k),18+Roll(k+2,25),Act.Idle,Posts("temple")>0?"at the temple":"visiting a neighbour"); break;
                     case 8: Go(Lane(Hash(c.Id,salt+k+9)),12+Roll(k+2,25),Act.Search,"picking herbs by the lane"); break;
                     case 0: Go(Ring(Near("green", 3, k + 1), salt + k, 0.75f), 9 + Roll(k + 2, 14), Act.Talk, "talking with neighbours"); break;
-                    case 1: Go(Inside(Pick("tavern", salt + k), c.Id), 35 + Roll(k + 2, 60), Act.Sit, "at the inn"); break;
+                    case 1: Inn(salt + k, 35 + Roll(k + 2, 60), "at the inn"); break;
                     case 2: Go(Front(Near("stall", 6, k + 1), salt + k), 3 + Roll(k + 2, 6), Act.Shop, "buying food"); break;
                     case 3: Go(Ring(Near("well", 2, k + 1), salt + k, 1.5f), 3 + Roll(k + 2, 4), Act.Water, "drawing water"); break;
                     case 4: Go(Bench(Near("bench", 6, k + 1), c.Id), 14 + Roll(k + 2, 26), Act.Sit, "resting on a bench"); break;
@@ -395,7 +397,7 @@ namespace Aldermere.Town
                 Go(bed,Math.Max(25,735+Roll(91,75)-now),Act.Sit,"having supper"); float late=850+Roll(92,150);
                 for(int k=93,turn=0;now<late && turn<3;k+=5,turn++) switch(Roll(k,5))
                 {
-                    case 0: Go(Inside(Pick("tavern",salt+k),c.Id),40+Roll(k+1,60),Act.Sit,"spending the evening at the inn"); break;
+                    case 0: Inn(salt+k,40+Roll(k+1,60),"spending the evening at the inn"); break;
                     case 1: Go(Ring(Near("green",5,k+1),salt+k,.8f),12+Roll(k+2,18),Act.Talk,"telling stories on the green"); break;
                     case 2: Go(Lane(Hash(c.Id,salt+k)),4+Roll(k+1,12),Act.Idle,"taking an evening walk"); break;
                     case 3: Go(Front(Near("home",9,k+1),salt+k),14+Roll(k+2,20),Act.Talk,"talking at a neighbour's door"); break;
@@ -605,6 +607,11 @@ namespace Aldermere.Town
         }
         TownPlan.Spot Inside(TownPlan.Site s, string id)
         {
+            // A wayside shrine and a well have no inside. People stand before the shrine in a half circle, round the well on every side, and look at it.
+            if(s.Model=="Shrine" || s.Model=="Well")
+            {
+                float turn=(Hash(id,40)%100/50f-1)*(s.Model=="Well"?3.1f:1.15f),far=s.Hz+.8f+Hash(id,41)%3*.7f; var near=s.At((float)Math.Sin(turn)*far,(float)Math.Cos(turn)*far); near.Turn=s.Turn+180+turn*57.3f; return near;
+            }
             var at=s.At((Hash(id,40)%100/50f-1)*(s.Hx-1.2f),(Hash(id,41)%100/50f-1)*0.5f*(s.Hz-1)+0.4f,true);
             // In rooms the player can walk into, nobody stands in the counter or on a table: take the next free spot of the floor.
             if(!s.Id.StartsWith("place:",StringComparison.Ordinal) || Streets.Map.Clear(at.E,at.N)) return at;

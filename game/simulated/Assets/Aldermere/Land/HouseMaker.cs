@@ -79,7 +79,7 @@ namespace Aldermere.Land
         public static Kit House(TownPlan.Site site,string model,int storeys,float side)
         {
             float x=site.Hx,z=site.Hz; const float h=FlatPlan.Height,slab=FlatPlan.Slab; var k=new Kit{Panes=true,Carve=true}; Fronts.Draw(k,Spec(site,model,storeys,side,true)); var f=new FlatPlan(site,"",0,0,storeys,side); float ix=x-.2f,iz=z-.2f;
-            for(int i=0;i<12;i++) k.Box(-ix+(i+.5f)*ix/6,FlatPlan.Base+.004f,0,ix/6-.015f,.02f,2*iz,i%3==0?Kit.Oak:Kit.Plank);
+            k.Planks(0,FlatPlan.Base+.014f,0,2*ix,2*iz,Kit.Plank);
             for(int n=1;n<storeys;n++)
             {
                 float y=FlatPlan.Base+h*n-slab/2,edge=f.StairEdge; float main=(edge-(-side*ix))*side; // boards everywhere except over the staircase
@@ -88,9 +88,9 @@ namespace Aldermere.Land
                 using(k.In(new Vector3(0,FlatPlan.Base+h*(n-1),0))) Flight(k,f);
                 using(k.In(new Vector3(0,FlatPlan.Base+h*n,0))) Railing(k,f,n==storeys-1);
             }
-            return k;
+            k.Lay(); return k; // the floors become boards with gaps and nails
         }
-        static void Boards(Kit k,float x,float y,float z,float wide,float deep) { if(wide<.02f || deep<.02f) return; k.Wall(x,y,z,wide,FlatPlan.Slab,deep,Kit.Plank); int n=Mathf.Max(1,Mathf.RoundToInt(wide/.6f)); for(int i=1;i<n;i++) k.Box(x-wide/2+wide*i/n,y+FlatPlan.Slab/2+.002f,z,.02f,.008f,deep,Kit.Wood); }
+        static void Boards(Kit k,float x,float y,float z,float wide,float deep) { if(wide<.02f || deep<.02f) return; k.Wall(x,y,z,wide,FlatPlan.Slab,deep,Kit.Plank); }
         // A straight flight of steps up to the next floor, with a smooth slope under your feet.
         static void Flight(Kit k,FlatPlan f)
         {

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Aldermere.Town.Editing
 {
     // A tiny modelling kit. Every shape takes its colour from one swatch of the shared palette picture, like the older town models.
-    public sealed class Kit
+    public sealed partial class Kit
     {
         // row and column in the 8 x 8 palette
         public const int Slate = 10, Pale = 11, Navy = 12, Mint = 13, Tunic = 14, Sleeve = 15, Collar = 16, Gold = 20, Rust = 21, Bark = 22, Brown = 23, Timber = 24, Tile = 25, Cream = 26, Ink = 27,

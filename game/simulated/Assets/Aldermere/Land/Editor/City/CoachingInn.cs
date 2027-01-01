@@ -112,6 +112,7 @@ namespace Aldermere.Town.Editing.Models
             {
                 Taproom(p);
                 Stables(p);
+                InnDetails(p);
             }
         }
         // Ridge runs along X. Trim sits beneath the broad tile planes.

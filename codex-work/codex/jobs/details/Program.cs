@@ -5,7 +5,7 @@ static class Program
     static readonly System.Globalization.CultureInfo plain = System.Globalization.CultureInfo.InvariantCulture;
     static void Main(string[] a)
     {
-        System.Threading.Thread.CurrentThread.CurrentCulture = plain; switch (a[0]) { case "family": Family(a[1]); break; case "fires": Checks(); break; case "look": Look(a); break; case "box": { var k = Get(a[1]); var m = k.Bake("x"); var t = m.T[m.subMeshCount - 1]; V lo = m.V[t[0]], hi = lo; foreach (int i in t) { lo = V.Min(lo, m.V[i]); hi = V.Max(hi, m.V[i]); } Console.WriteLine($"{lo.x} {lo.y} {lo.z} to {hi.x} {hi.y} {hi.z}"); break; } }
+        System.Threading.Thread.CurrentThread.CurrentCulture = plain; switch (a[0]) { case "family": Family(a[1]); break; case "fires": Checks(); break; case "floors": Floors(); break; case "check": case "sheet": Environment.ExitCode = (int)typeof(Workshop).GetMethod("Main", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { a[0] == "check" ? a : a.Skip(1).ToArray() }); break; case "look": Look(a); break; case "box": { var k = Get(a[1]); var m = k.Bake("x"); var t = m.T[m.subMeshCount - 1]; V lo = m.V[t[0]], hi = lo; foreach (int i in t) { lo = V.Min(lo, m.V[i]); hi = V.Max(hi, m.V[i]); } Console.WriteLine($"{lo.x} {lo.y} {lo.z} to {hi.x} {hi.y} {hi.z}"); break; } }
     }
     /// The model as it looks at one moment. Fire shines by itself.
     public static void Put(Scene s, Kit k, V at, float turn, float time, float clip = 1e9f) => Put(s, k.Bake("x"), k.Burns, k.Shines, at, turn, time, clip);
@@ -40,6 +40,7 @@ static class Program
     }
     static Kit Get(string name)
     {
+        if (name.StartsWith("open:")) { var o = name.Split(':'); var z = House.Sizes[House.Kind(o[1])]; var site = new TownPlan.Site { Id = "house:x", Model = o[1], Hx = z[0] / 100f, Hz = z[1] / 100f }; var k = HouseMaker.House(site, o[1], int.Parse(o[2]), 1); for (int i = 0; i < int.Parse(o[2]); i++) Home(o[1], i, 1, int.Parse(o[2]), 4).CopyTo(k, V.zero, 0); return k; }
         if (!name.StartsWith("home")) { Kit.Clear = !HouseMaker.Known(name); try { return TownModels.All[name]().Kit; } finally { Kit.Clear = false; } }
         var q = name.Split(':'); var size = House.Sizes[House.Kind(q[1])]; return Home(q[1], int.Parse(q[2]), int.Parse(q[3]), int.Parse(q[4]), 4);
     }
@@ -61,6 +62,13 @@ static class Program
         var hit = new Dictionary<int, (int, V)>(); int n = 0; for (int step = 0; step < 40; step++) foreach (int i in t) { if (m.How[i].w > 1.5f) continue; n++; var q = Fires.Moved(m.V[i], m.From[i], m.How[i], step * .271f); var r = new V(m.From[i].x, m.From[i].y, m.From[i].z) + V.up * .012f; if ((q - r).magnitude < .03f) continue; foreach (var w in near) if (Cross(r, q, w.Item1, w.Item2, w.Item3)) { hit[w.Item4] = (hit.TryGetValue(w.Item4, out var o) ? o.Item1 + 1 : 1, q); break; } }
         string cost = $"{t.Count / 3} burning"; if (hit.Count == 0) { if (!name.StartsWith("home")) Console.WriteLine($"ok   {name}, {cost}"); return; } bad++; Console.WriteLine($"BAD  {name}, {cost}: " + string.Join(", ", hit.Select(h => $"colour {h.Key} x{h.Value.Item1} near {h.Value.Item2.x:0.00} {h.Value.Item2.y:0.00} {h.Value.Item2.z:0.00}")) + $" of {n}");
     }
+    /// What the boards cost in every building, and what is still one flat piece.
+    static void Floors()
+    {
+        int all = 0, more = 0; foreach (var name in TownModels.Workshop.OrderBy(x => x, StringComparer.Ordinal)) { var m = typeof(TownModels).Assembly.GetTypes().Where(t => t.Namespace == "Aldermere.Town.Editing.Models").SelectMany(t => t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)).First(x => x.Name == name || TownModels.InCity(x.Name) == name && x.GetParameters().Length == 1); var p = new Aldermere.Town.Editing.Place(); m.Invoke(null, new object[] { p }); int before = Count(p.K), n = p.K.Lay(), after = Count(p.K); all += before; more += after - before; if (n > 0) Console.WriteLine($"{name}: {n} floors, {before} triangles, boards add {after - before}"); }
+        Console.WriteLine($"together {all}, boards add {more}"); foreach (var kind in House.Sizes.Keys) { var size = House.Sizes[kind]; var k = HouseMaker.House(new TownPlan.Site { Id = "house:x", Model = kind + "1", Hx = size[0] / 100f, Hz = size[1] / 100f }, kind + "1", 3, 1); Console.WriteLine($"open {kind}1 with 3 storeys: {Count(k)} triangles"); }
+    }
+    static int Count(Kit k) => k.Bake("x").T.Values.Sum(t => t.Count) / 3;
     static bool Same(Vector2 a, Vector2 b) => Math.Abs(a.x - b.x) + Math.Abs(a.y - b.y) < .01f;
     static bool Cross(V p, V q, V a, V b, V c)
     {

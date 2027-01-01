@@ -152,7 +152,8 @@ namespace Aldermere.Town.Editing.Models
                     k.Tube(x,.78f,z,.78f,.13f,Plank,10);
                     k.Tube(x,.36f,z,.38f,.74f,Wood,6,.18f);
                     k.Solid(x,.43f,z,1.33f,.86f,1.33f);
-                    k.Tube(x,.97f,z,.12f,.26f,Gold,6);
+                    GuildSquare.Jug(k,x+.13f,.845f,z-.09f,x<0?Teal:Clay,x*40);
+                    GuildSquare.Laid(k,x,.845f,z,.5f,3,x<0?90:0,(int)(z*3)+5);
                     for(int j=0;j<3;j++)
                     {
                         float t=(j*120+(x<0?90:0))*Deg2Rad;
@@ -163,6 +164,20 @@ namespace Aldermere.Town.Editing.Models
                     }
                 }
                 Seats(p,5.37f,-2.87f,2,-90);
+                // Kegs behind the counter, food out of reach of the mice, and the day's dishes by the door.
+                for(int i=0;i<2;i++)GuildSquare.Keg(k,-4.95f+i*.76f,.2f,-5.95f);
+                k.Solid(-4.57f,.6f,-5.95f,1.6f,.8f,.74f);
+                k.Box(-1.8f,4.47f,-2.7f,7.4f,.2f,.2f,Timber);
+                for(int i=0;i<6;i++)GuildSquare.Ham(k,-4.6f+i*1.1f,4.38f,-2.7f,i%3);
+                GuildSquare.Hooks(k,-5.78f,2.02f,3.2f,90,Green,0,Brown,Navy);
+                GuildSquare.Mug(k,.3f,1.1f,-1.3f,Oak,1,30);GuildSquare.Mug(k,.48f,1.1f,-1.52f,Clay,1,140);GuildSquare.Plate(k,-3.7f,1.1f,-1.3f,0,10);
+                using(k.In(V(5.78f,0,2.2f),-90))
+                {
+                    k.Box(0,1.75f,.03f,1.3f,.95f,.06f,Timber);
+                    k.Box(0,1.75f,.065f,1.16f,.81f,.02f,Plank);
+                    for(int i=0;i<5;i++)k.Box(-.38f+i%3*.37f,1.95f-i/3*.39f,.08f,.25f,.28f,.008f,i%2==0?Cream:Sand,Quaternion.Euler(0,0,i*41%11-5));
+                }
+                GuildSquare.Broom(k,5.5f,.2f,-.9f,.2f,.1f);
                 k.Wall(1.39f,.16f,-4.72f,2.1f,.32f,2.89f,Plank);
                 p.Floor(1.39f,-4.72f,1.05f,1.445f,.52f);
                 k.Box(1.39f,1.82f,-6.14f,2.13f,3.35f,.13f,Plum);

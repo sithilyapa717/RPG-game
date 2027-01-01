@@ -200,8 +200,9 @@ namespace Aldermere.Town.Editing.Models
                 k.Solid(0, .4f, 0, 1.62f, .8f, 1.62f);
                 for (int i = 0; i < count; i++)
                     using (k.In(Vector3.zero, turn + i * 360f / count)) Stool(p, 0, 1.36f, 180);
-                k.Tube(.12f, .96f, .06f, .11f, .31f, Teal, 6, .08f);
-                k.Tube(-.25f, .90f, .23f, .089f, .19f, Clay, 6);
+                // A jug of beer and a smaller one of wine.
+                Jug(k, .15f, .805f, .11f, Teal, 70);
+                Jug(k, -.15f, .805f, -.11f, Clay, -10, .74f);
             }
         }
         static void Bed(Kit k, float x, float y, float z, float turn, int colour, bool bunk = false)

@@ -22,7 +22,7 @@ namespace Aldermere.Town.Editing
         {
             foreach (var m in typeof(TownModels).Assembly.GetTypes().Where(t => t.Namespace == "Aldermere.Town.Editing.Models").SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static)).Where(m => m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(Place)))
             {
-                var draw = (Action<Place>)Delegate.CreateDelegate(typeof(Action<Place>), m); string name = m.DeclaringType.Name.StartsWith("Village") ? m.Name : InCity(m.Name); Workshop.Add(name); All[name] = () => { var p = new Place(); draw(p); return new Model { Kit = p.K, Place = p, Lamps = p.Lamps }; };
+                var draw = (Action<Place>)Delegate.CreateDelegate(typeof(Action<Place>), m); string name = m.DeclaringType.Name.StartsWith("Village") ? m.Name : InCity(m.Name); Workshop.Add(name); All[name] = () => { var p = new Place(); draw(p); p.K.Lay(); return new Model { Kit = p.K, Place = p, Lamps = p.Lamps }; };
             }
             foreach (var kind in House.Sizes.Keys) for (int c = 0; c <= 9; c++)
             {

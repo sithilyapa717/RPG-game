@@ -108,7 +108,7 @@ namespace Aldermere.Land
         bool Gone(Citizen c) => !Rules.EstateRegion.About(c) || Session.Away(c.Id);
         float Far(Folk f, Routine.Sight s, Vector3 at, bool known)
         {
-            if (s.Piece >= 0) return OnWall(s); float y = world.Footing(at); if (known && s.Site != null && TownPlan.OpenSided(s.Site.Model) && Settlement.Open.TryGetValue(f.Area, out var place) && place.Sites.TryGetValue(s.Site.Id, out var b) && b != null) { var d = b.transform.InverseTransformPoint(at); if (Mathf.Abs(d.x) < s.Site.Hx && Mathf.Abs(d.z) < s.Site.Hz + .1f) y = b.transform.position.y + .13f; } return y;
+            if (s.Piece >= 0) return OnWall(s); if (s.Above > 0 && s.Site != null && Settlement.Open.TryGetValue(f.Area, out var near) && near.Sites.TryGetValue(s.Site.Id, out var vaulted) && vaulted != null) return Above(vaulted.transform, s); float y = world.Footing(at); if (known && s.Site != null && TownPlan.OpenSided(s.Site.Model) && Settlement.Open.TryGetValue(f.Area, out var place) && place.Sites.TryGetValue(s.Site.Id, out var b) && b != null) { var d = b.transform.InverseTransformPoint(at); if (Mathf.Abs(d.x) < s.Site.Hx && Mathf.Abs(d.z) < s.Site.Hz + .1f) y = b.transform.position.y + .13f; } return y;
         }
 
         /// <summary>Gives the nearest people full bodies. They step into them exactly where they already were.</summary>

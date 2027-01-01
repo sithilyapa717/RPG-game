@@ -79,7 +79,7 @@ namespace Aldermere.Land
         public static Kit House(TownPlan.Site site,string model,int storeys,float side)
         {
             float x=site.Hx,z=site.Hz; const float h=FlatPlan.Height,slab=FlatPlan.Slab; var k=new Kit{Panes=true,Carve=true}; Fronts.Draw(k,Spec(site,model,storeys,side,true)); var f=new FlatPlan(site,"",0,0,storeys,side); float ix=x-.2f,iz=z-.2f;
-            for(int i=0;i<12;i++) k.Box(-ix+(i+.5f)*ix/6,FlatPlan.Base+.004f,0,ix/6-.015f,.02f,2*iz,i%3==0?Kit.Oak:Kit.Plank);
+            k.Planks(0,FlatPlan.Base+.014f,0,2*ix,2*iz,Kit.Plank);
             for(int n=1;n<storeys;n++)
             {
                 float y=FlatPlan.Base+h*n-slab/2,edge=f.StairEdge; float main=(edge-(-side*ix))*side; // boards everywhere except over the staircase
@@ -88,9 +88,9 @@ namespace Aldermere.Land
                 using(k.In(new Vector3(0,FlatPlan.Base+h*(n-1),0))) Flight(k,f);
                 using(k.In(new Vector3(0,FlatPlan.Base+h*n,0))) Railing(k,f,n==storeys-1);
             }
-            return k;
+            k.Lay(); return k; // the floors become boards with gaps and nails
         }
-        static void Boards(Kit k,float x,float y,float z,float wide,float deep) { if(wide<.02f || deep<.02f) return; k.Wall(x,y,z,wide,FlatPlan.Slab,deep,Kit.Plank); int n=Mathf.Max(1,Mathf.RoundToInt(wide/.6f)); for(int i=1;i<n;i++) k.Box(x-wide/2+wide*i/n,y+FlatPlan.Slab/2+.002f,z,.02f,.008f,deep,Kit.Wood); }
+        static void Boards(Kit k,float x,float y,float z,float wide,float deep) { if(wide<.02f || deep<.02f) return; k.Wall(x,y,z,wide,FlatPlan.Slab,deep,Kit.Plank); }
         // A straight flight of steps up to the next floor, with a smooth slope under your feet.
         static void Flight(Kit k,FlatPlan f)
         {
@@ -113,14 +113,14 @@ namespace Aldermere.Land
             using(k.In(new Vector3(0,FlatPlan.Base+h*floor,0)))
             {
                 using(k.In(new Vector3(0,0,p))) k.Side(2*x-.4f,h-FlatPlan.Slab,.11f,Kit.Oak,new Kit.Gap(0,0,2.1f,1.3f)); foreach(int e in new[]{-1,1}) k.Box(e*.69f,1.05f,p,.1f,2.1f,.16f,Kit.Timber); k.Box(0,2.15f,p,1.5f,.12f,.16f,Kit.Timber);
-                if(beds) for(int i=0;i<people.Count;i++)
+                for(int i=0;i<Mathf.Min(people.Count,f.Places);i++) if(floor==f.BedFloor(i))
                 {
                     float bx=f.BedX(i),y=f.BedY(i),bz=f.BedAt(i); bool small=people[i].Age<3; if(i>=f.Beds) { k.Box(bx,.08f,bz,.8f,.14f,1.8f,Kit.Straw); k.Box(bx,.17f,bz+.2f,.82f,.05f,1.3f,cloth); k.Box(bx,.2f,bz-.65f,.5f,.1f,.32f,Kit.White); continue; }
                     k.Wall(bx,y-.14f,bz,.94f,.18f,1.88f,Kit.Oak); k.Box(bx,y,bz,.9f,.12f,1.84f,Kit.Cream); k.Box(bx,y+.07f,bz+.23f,.91f,.08f,1.28f,small?Kit.White:cloth); k.Box(bx,y+.12f,bz-.65f,.62f,.14f,.34f,Kit.White); k.Box(bx,y+.16f,bz-.93f,.94f,.5f,.05f,Kit.Wood);
                     if(small) foreach(int e in new[]{-1,1}) k.Box(bx+e*.45f,y+.2f,bz,.04f,.3f,1.84f,Kit.Light);
                     foreach(int a in new[]{-1,1}) foreach(int b in new[]{-1,1}) k.Box(bx+a*.43f,y/2,bz+b*.88f,.07f,y,.07f,Kit.Timber); if(i>=f.Columns) for(int r=0;r<3;r++) k.Box(bx,.5f+r*.36f,bz+.95f,.5f,.04f,.05f,Kit.Wood); // a short ladder to the upper bunk
                 }
-                else { for(int i=0;i<3;i++) k.Barrel(-(x-.62f)+i*.72f,0,-z+.62f,.3f,.85f); for(int i=0;i<4;i++) k.Sack(x-.6f-i%2*.6f,0,-z+.6f+i/2*.6f,i%2==0?Kit.Sand:Kit.Straw); k.Box(x*.45f,1.5f,-z+.42f,x*.8f,.06f,.36f,Kit.Plank); for(int i=0;i<4;i++) k.Tube(x*.45f-x*.3f+i*x*.2f,1.66f,-z+.42f,.1f,.24f,i%2==0?Kit.Clay:Kit.Sand); }
+                if(!beds) { for(int i=0;i<3;i++) k.Barrel(-(x-.62f)+i*.72f,0,-z+.62f,.3f,.85f); for(int i=0;i<4;i++) k.Sack(x-.6f-i%2*.6f,0,-z+.6f+i/2*.6f,i%2==0?Kit.Sand:Kit.Straw); k.Box(x*.45f,1.5f,-z+.42f,x*.8f,.06f,.36f,Kit.Plank); for(int i=0;i<4;i++) k.Tube(x*.45f-x*.3f+i*x*.2f,1.66f,-z+.42f,.1f,.24f,i%2==0?Kit.Clay:Kit.Sand); }
                 if(living) Kitchen(k,f,cloth); else Upstairs(k,f,cloth);
                 k.Box(0,.03f,f.Landing+1.05f,1.5f,.02f,1.9f,cloth); k.Box(0,.042f,f.Landing+1.05f,1.34f,.015f,1.74f,Kit.Sand);
                 k.Beam(new Vector3(0,h-.2f,f.Landing+1),new Vector3(0,2.25f,f.Landing+1),.035f,Kit.Iron); k.Tube(0,2.2f,f.Landing+1,.2f,.07f,Kit.Brass); k.Glow=true; k.Tube(0,2.1f,f.Landing+1,.14f,.16f,Kit.Lit); k.Glow=false;
@@ -135,8 +135,8 @@ namespace Aldermere.Land
             k.Box(tx,.77f,tz,w,.09f,d,Kit.Plank); k.Solid(tx,.4f,tz,w,.8f,d); foreach(int a in new[]{-1,1}) foreach(int b in new[]{-1,1}) k.Box(tx+a*w*.42f,.37f,tz+b*d*.38f,.07f,.74f,.07f,Kit.Timber);
             for(int i=0;i<2;i++) { float cx=f.ChairX(i),cz=f.ChairZ; k.Box(cx,.44f,cz,.4f,.06f,.38f,Kit.Wood); foreach(int a in new[]{-1,1}) foreach(int b in new[]{-1,1}) k.Box(cx+a*.16f,.21f,cz+b*.15f,.05f,.42f,.05f,Kit.Wood); k.Box(cx,.75f,cz+.18f,.4f,.5f,.05f,Kit.Oak); k.Tube(cx,.83f,tz,.13f,.04f,Kit.Cream); }
             int food=people.Sum(m=>m.Food); for(int i=0;i<Mathf.Min(4,food/4+1);i++) k.Ball(tx-w*.3f+i*w*.2f,.87f,tz-d*.2f,.18f,.13f,.15f,i%2==0?Kit.Straw:Kit.Red); // bread and apples
-            float hx=f.HearthX,hz=f.HearthZ; k.Wall(hx,.41f,hz,.74f,.82f,1.76f,Kit.Brick); k.Box(hx,.84f,hz,.8f,.08f,1.8f,Kit.StoneDark); k.Box(hx+s*.36f,.4f,hz,.06f,.56f,1,Kit.Soot); k.Box(hx,1.75f,hz,.62f,1.85f,.8f,Kit.Brick);
-            k.Glow=true; foreach(int e in new[]{-1,0,1}) k.Tube(hx+s*.4f,.3f+(e==0?.06f:0),hz+e*.18f,.09f,.3f,e==0?Kit.Lit:Kit.Fire,5,0); k.Glow=false; foreach(int e in new[]{-1,1}) k.Box(hx+s*.42f,.17f,hz+e*.1f,.1f,.1f,.6f,Kit.Wood,Quaternion.Euler(14*e,0,0));
+            float hx=f.HearthX,hz=f.HearthZ; k.Solid(hx,.41f,hz,.74f,.82f,1.76f); k.Box(hx-s*.27f,.41f,hz,.2f,.82f,1.76f,Kit.Brick); foreach(int e in new[]{-1,1}) k.Box(hx,.41f,hz+e*.69f,.74f,.82f,.38f,Kit.Brick); k.Box(hx,.05f,hz,.74f,.1f,1.02f,Kit.Brick); k.Box(hx,.745f,hz,.74f,.15f,1.02f,Kit.Brick); k.Box(hx,.84f,hz,.8f,.08f,1.8f,Kit.StoneDark); k.Box(hx-s*.155f,.385f,hz,.03f,.57f,1,Kit.Soot); k.Box(hx,1.75f,hz,.62f,1.85f,.8f,Kit.Brick);
+            using(k.In(new Vector3(hx+s*.1f,.1f,hz),s*90)) Fires.Hearth(k,0,0,0,.84f,.4f,.5f,(int)(f.House.Hx*7)+f.Floor);
             k.Tube(hx+s*.05f,1.02f,hz-.62f,.2f,.28f,Kit.Iron); k.Tube(hx+s*.05f,1.17f,hz-.62f,.17f,.02f,Kit.Rust); k.Tube(hx,.98f,hz+.62f,.13f,.2f,Kit.Clay);
             float ax=f.WashX,az=f.WashZ; k.Tube(ax,.29f,az,.34f,.56f,Kit.Plank); k.Tube(ax,.55f,az,.355f,.06f,Kit.Iron); k.Glow=false; k.Tube(ax,.59f,az,.29f,.02f,Kit.Ice); k.Solid(ax,.3f,az,.64f,.6f,.64f); k.Box(ax-s*.3f,1.5f,az,.04f,.46f,.4f,Kit.Ice); k.Box(ax-s*.32f,1.5f,az,.04f,.56f,.5f,Kit.Oak);
             // The shelf fills and empties with the food the family really has.

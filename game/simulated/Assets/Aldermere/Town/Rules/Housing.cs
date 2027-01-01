@@ -48,6 +48,8 @@ namespace Aldermere.Town
         public static int Usual(string style) { if(style!=null && style.IndexOf((char)62)>0) style=style.Substring(0,style.IndexOf((char)62)); string k=Kind(style); return k=="RowC" || k=="RowD" || k=="RowF" || k=="RowG" || k=="RowH"?3:k=="HouseB" || k=="HouseD" || Joined(k)?2:1; }
         /// How many floors the house really has. A room added by the builders is a floor added, wherever there is space for a staircase.
         public int Storeys=>Size(Style)[1]<320?1:Math.Min(5,Usual(Style)+Raised+Extra);
+        /// Half the width and depth of a kind of house. Behind the > stands what is to be built where the old one comes down.
+        public static void Half(string style,bool coming,out float x,out float z) { int cut=style.IndexOf('>'); if(cut>=0) style=coming?style.Substring(cut+1):style.Substring(0,cut); var s=Size(style); x=s[0]/100f; z=s[1]/100f; }
         public static int Labour(string style)=>Size(style)[3];
         // What a passer-by sees. 0 empty plot, 1 rubble, 2 footings, 3 timber frame, 4 walls going up, 5 a finished house.
         public int Stage
@@ -62,7 +64,7 @@ namespace Aldermere.Town
         public bool Scaffold=>Task=="Repair" || Task=="Extend";
     }
 
-    public sealed class BuildersYard { public int Timber,Stone,Sold; }
+    public sealed class BuildersYard { public int Timber,Stone,Sold,Logs,Split; } // Logs and split billets are for the hearths, timber is for building
 
     public sealed partial class Region
     {

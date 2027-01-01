@@ -70,7 +70,7 @@ static class EstateChecks
     {
         if(r.SchoolFund+r.SchoolCosts!=r.List.Sum(x=>(long)x.PaidFee)) throw new Exception("tuition audit");
         if(r.Councils.Values.Sum(c=>c.Deaths)!=r.Deaths || r.Councils.Values.Sum(c=>c.Weddings)!=r.Marriages) throw new Exception("council ledger");
-        if(r.Causes.Values.Sum()!=r.Deaths || r.Cases.Count!=r.List.Count(x=>x.Cause=="homicide"))
+        if(r.Causes.Values.Sum()!=r.Deaths || r.Cases.Count(x=>x.Killing)!=r.List.Count(x=>x.Cause=="homicide"))
             throw new Exception("unexplained deaths");
         foreach(var x in r.List)
         {

@@ -191,7 +191,7 @@ namespace Aldermere.Land
             using (talkMark.Auto()) Converse(minute); using (ordinaryMark.Auto()) foreach (var f in citizens.Values) Ordinary(f, minute);
             using (separateMark.Auto()) Separate();
             foreach (var f in Figures) { var d = f.At - focus; f.Distance = d.magnitude; if (!f.Hidden) f.Rig.Shade(f.Distance); }
-            using (doorsMark.Auto()) if (InCity) { Gates(); foreach (var o in objects) if (o.gameObject.activeSelf && o.Thing != null) o.Show(); Doors(eye); Barriers(); } using (nightMark.Auto()) Night(eye, true); using (drawMark.Auto()) crowdArt.Draw(); using (livelyMark.Auto()) Lively(eye); using (choresMark.Auto()) Housework(eye);
+            using (doorsMark.Auto()) if (InCity) { Gates(); foreach (var o in objects) if (o.gameObject.activeSelf && o.Thing != null) o.Show(); Doors(eye); Barriers(); } using (nightMark.Auto()) Night(eye, true); using (drawMark.Auto()) crowdArt.Draw(); using (livelyMark.Auto()) Lively(eye); using (choresMark.Auto()) { Housework(eye); Cells(eye); }
         }
         Transform Watch => view.hero != null ? view.hero.Watching : null;
 
@@ -213,7 +213,7 @@ namespace Aldermere.Land
         static readonly Comparison<Figure> ByEast = (a,b)=>a.At.x.CompareTo(b.At.x);
         static float Mobility(Figure f)
         {
-            if(f.Citizen==null || f.Sight.Act==Act.Sit || !f.Sight.Moving && (f.Sight.Act==Act.Wash || f.Sight.Act==Act.Hang) || f.Sight.Seated || f.Sight.Lying || f.Sight.Indoors && !(f.Sight.Moving && f.Walker.Shown)) return 0;
+            if(f.Citizen==null || f.Sight.Above>0 || f.Sight.Act==Act.Sit || !f.Sight.Moving && (f.Sight.Act==Act.Wash || f.Sight.Act==Act.Hang || f.Sight.Act==Act.Chop) || f.Sight.Seated || f.Sight.Lying || f.Sight.Indoors && !(f.Sight.Moving && f.Walker.Shown)) return 0;
             return f.Sight.Moving ? 1 : .25f;
         }
         // Resolve the whole frame together. A pair shares the correction instead
@@ -253,7 +253,7 @@ namespace Aldermere.Land
             }
             foreach(var f in bodies) if(f.Citizen!=null && f.Walker.Shown) { if(Mobility(f)>0) Hem(f); Finish(f); }
         }
-        static Hold Carries(Goods g) => g switch { Goods.None => Hold.Nothing, Goods.Water => Hold.Bucket, Goods.Crate => Hold.Crate, _ => (Hold)((int)Hold.Sack + (g < Goods.Water ? (int)g - (int)Goods.Sack : (int)g - (int)Goods.Sack - 1)) };
+        static Hold Carries(Goods g) => g switch { Goods.None => Hold.Nothing, Goods.Water => Hold.Bucket, Goods.Crate => Hold.Crate, Goods.Log => Hold.Log, Goods.Firewood => Hold.Firewood, _ => (Hold)((int)Hold.Sack + (g < Goods.Water ? (int)g - (int)Goods.Sack : (int)g - (int)Goods.Sack - 1)) };
         void Finish(Figure f)
         {
             var s=f.Sight;
@@ -261,7 +261,7 @@ namespace Aldermere.Land
             var displacement=Flat(f.At-f.T.position);
             float moved=f.Fresh?0:displacement.magnitude;
             // The land under somebody standing still can also change, when its detailed piece arrives or you sculpt it.
-            if(f.Fresh || moved>.001f || (Time.frameCount+f.Look*7)%31==0) f.At.y=Level(s,f.At);
+            if(f.Fresh || moved>.001f || (Time.frameCount+f.Look*7)%31==0 || s.Above>0) f.At.y=Level(s,f.At);
             if(s.Seated || s.Lying) { }
             else if(f.Until>Rules.Now+Session.Second/60)
             {
@@ -278,13 +278,13 @@ namespace Aldermere.Land
             }
             f.Yaw=Turn(f,Mathf.Atan2(s.FaceE,s.FaceN)*Mathf.Rad2Deg);
             f.Rig.WorkAt(Bench(s, f.Partner != null));
-            f.Rig.Take(s.Goods != Goods.None ? Carries(s.Goods) : s.Moving ? Hold.Nothing : InHand(s) is Hold h && h != Hold.Nothing ? h : s.Act == Act.Hammer ? Hold.Hammer : s.Act == Act.Train ? Hold.Staff : s.Act == Act.Sweep ? Hold.Broom : s.Act == Act.Guard ? Hold.Spear : s.Act == Act.Water ? Hold.Bucket : s.Act == Act.Carry ? Hold.Crate : Hold.Nothing);
+            f.Rig.Take(s.Goods != Goods.None ? Carries(s.Goods) : s.Moving ? Hold.Nothing : InHand(s) is Hold h && h != Hold.Nothing ? h : s.Act == Act.Hammer ? Hold.Hammer : s.Act == Act.Chop ? Hold.Axe : s.Act == Act.Train ? Hold.Staff : s.Act == Act.Sweep ? Hold.Broom : s.Act == Act.Guard ? Hold.Spear : s.Act == Act.Water ? Hold.Bucket : s.Act == Act.Carry ? Hold.Crate : Hold.Nothing);
             bool seat = !s.Moving && (s.Seated || s.Act == Act.Sit && s.Site != null && s.Site.Role == "bench"); if (f.Partner != null && s.Act != Act.Serve && s.Act != Act.Sit && s.Act != Act.Play && !s.Seated) s.Act = Act.Talk; f.Lying = s.Lying && !s.Moving; Draw(f, s.Act, moved, f.Lying, seat); if (f.Lying) f.T.rotation = Quaternion.Euler(0, Mathf.Atan2(s.FaceE, s.FaceN) * Mathf.Rad2Deg + 180, 0);
         }
         /// What stands in front of somebody at work outside.
         static int Bench(Routine.Sight s, bool company)
         {
-            if (s.Moving) return 0; if (s.Act == Act.Wash && !s.Indoors) return s.Doing == "dyeing cloth" ? 4 : 3; if (s.Indoors || company && s.Act != Act.Hammer && s.Act != Act.Weave || !Told(s, "on the doorstep") && !Told(s, "spinning wool") && !Told(s, "forging") && !Told(s, "mending a broken") && !Told(s, "making nails") && !Told(s, "working metal")) return 0; return s.Act == Act.Hammer ? 1 : s.Act == Act.Weave ? 2 : 0;
+            if (s.Moving) return 0; if (s.Act == Act.Wash && !s.Indoors) return s.Doing == "dyeing cloth" ? 4 : 3; if (s.Act == Act.Chop) return s.Site != null && s.Site.Role == "home" && s.Site.WoodSide != 0 ? 0 : 6; if (s.Indoors || company && s.Act != Act.Hammer && s.Act != Act.Weave || !Told(s, "on the doorstep") && !Told(s, "spinning wool") && !Told(s, "forging") && !Told(s, "mending a broken") && !Told(s, "making nails") && !Told(s, "working metal")) return 0; return s.Act == Act.Hammer ? 1 : s.Act == Act.Weave ? 2 : 0;
         }
         static bool Told(Routine.Sight s, string what) => s.Doing != null && s.Doing.IndexOf(what, StringComparison.Ordinal) >= 0;
         /// The small thing that goes with a deed: whoever reads has a book, whoever cooks a ladle.
@@ -296,7 +296,7 @@ namespace Aldermere.Land
         readonly List<Footpaths.Passer> meet=new List<Footpaths.Passer>();
         void YieldRoom(Figure f,Routine.Sight sight,ref Vector3 at)
         {
-            if(sight.Piece>=0) { f.Offset=Vector3.zero; f.Sidestep=0; return; } // a narrow stair and a walk between two walls: no room to dodge
+            if(sight.Piece>=0 || sight.Above>0) { f.Offset=Vector3.zero; f.Sidestep=0; return; } // a narrow stair and a walk between two walls: no room to dodge
             // Detect a clock skip from route positions, never from accumulated
             // crowd displacement. Otherwise a blocked walker snaps through a queue.
             if(f.Fresh || Flat(at-f.At+f.Offset).sqrMagnitude>16) { f.Offset=Vector3.zero; f.Sidestep=0; return; }
@@ -373,6 +373,7 @@ namespace Aldermere.Land
         float Level(Routine.Sight s, Vector3 at)
         {
             if (s.Piece >= 0) return OnWall(s);
+            if (s.Above > 0 && s.Site != null && HouseOf(s.Site.Id) is Transform vaulted) return Above(vaulted, s);
             if (s.Site != null && sites.TryGetValue(s.Site.Id, out var b) && TownPlan.OpenSided(s.Site.Model)) { var d = b.transform.InverseTransformPoint(at); if (Mathf.Abs(d.x) < s.Site.Hx && Mathf.Abs(d.z) < s.Site.Hz + 0.1f) return b.transform.position.y + 0.13f; }
             return Surface(at);
         }
@@ -429,9 +430,14 @@ namespace Aldermere.Land
             var c = f.Child; bool lost = !Rules.Places.TryGetValue("home:" + c.Home, out var home); f.Hidden = lost || Slip(f, c.Died != 0 || c.Campus != ""); if (Active(f, !f.Hidden)) return; int i = young.IndexOf(f); home = Rules.Places["home:" + c.Home];
             var escort = c.Minder == null ? null : main.Find(x => x.Id == c.Minder); var around = Quaternion.Euler(0, i * 137, 0) * Vector3.forward; Vector3 target, look; bool out_ = c.Activity == "Playing" || c.Activity == "Free time" || c.Activity == "Seeking help";
             if (escort != null && !escort.Hidden && !c.Activity.StartsWith("Sleep")) { target = escort.At + Side(f, escort.At, around * .9f); look = escort.At; }
-            else if (out_) { target = InQuarter(home.X, home.Z + (home.Z > 0 ? -5.4f : 5.4f)) + around * 1.5f; look = target + around; } else { target = InQuarter(home.X, home.Z) + quarter.TransformVector(new Vector3((i % 3 - 1) * 1.3f, 0, i % 2 * 1.2f - .6f)); look = InQuarter(home.X, home.Z); if (!c.Activity.StartsWith("Sleep")) target = Nook((c.Id, c.Home), target, look); }
-            Walk(f, target, look, pace, out bool there, out float moved); bool asleep = there && c.Activity == "Sleeping"; f.Rig.Take(there && c.Activity == "Chores" ? Hold.Broom : there && c.Activity == "Studying" ? Hold.Book : Hold.Nothing);
-            Draw(f, c.Activity == "Playing" ? Act.Play : c.Activity == "Studying" || c.Activity.StartsWith("Learning") ? Act.Study : c.Activity == "Chores" ? Act.Sweep : Act.Idle, moved, false, asleep);
+            else if (out_) { target = InQuarter(home.X, home.Z + (home.Z > 0 ? -5.4f : 5.4f)) + around * 1.5f; look = target + around; } else { target = InQuarter(home.X, home.Z) + quarter.TransformVector(new Vector3((i % 3 - 1) * 1.3f, 0, i % 2 * 1.2f - .6f)); look = InQuarter(home.X, home.Z); if (!c.Activity.StartsWith("Sleep")) target = Nook((c.Id, c.Home), target, look); else target = InQuarter(home.X, home.Z) + quarter.TransformVector(Bedroll(c, home.Z > 0)); }
+            Walk(f, target, look, pace, out bool there, out float moved); bool asleep = there && c.Activity == "Sleeping" && moved < .004f; f.Lying = asleep; f.Rig.WorkAt(asleep ? 5 : 0); f.Rig.Take(there && c.Activity == "Chores" ? Hold.Broom : there && c.Activity == "Studying" ? Hold.Book : Hold.Nothing);
+            Draw(f, c.Activity == "Playing" ? Act.Play : c.Activity == "Studying" || c.Activity.StartsWith("Learning") ? Act.Study : c.Activity == "Chores" ? Act.Sweep : Act.Idle, moved, asleep, false); if (asleep) f.T.position = f.At + Vector3.down * PersonRig.Roll;
+        }
+        /// Where a child of the twelve unrolls its bed at night: along the side walls in the half of the room without the big beds, clear of the door and the chair.
+        Vector3 Bedroll(Child c, bool north)
+        {
+            int n = 0; foreach (var o in Rules.Children) { if (o == c) break; if (o.Home == c.Home && o.Died == 0) n++; } return PersonRig.BedrollAt(n, north);
         }
 
         readonly Dictionary<(string Child, string Home), Vector3> nooks = new Dictionary<(string Child, string Home), Vector3>(); static readonly Collider[] touching = new Collider[16];

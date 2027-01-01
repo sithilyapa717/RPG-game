@@ -81,7 +81,8 @@ static class Checks
         foreach(var p in alone.People)
             foreach(var parent in kids[0].Parents) p.Toward(parent).Trust=30;
         alone.AdvanceHomes(2*World.Day);
-        Require(kids.All(c=>c.Guardian==null && c.HungryTicks>0),"no invented rescuer");
+        // Nobody takes them in. A neighbour may look in on the baby and bring food, but then it is a neighbour with a name.
+        Require(kids.All(c=>c.Guardian==null && (c.HungryTicks>0 || c.Memories.Any(m=>m.Event=="Brought food" && alone.ById.ContainsKey(m.Who)))) && kids.Any(c=>c.HungryTicks>0),"no invented rescuer");
         kids.Single(c=>c.Age>=6).Trust["C01-0001-2"]=32;
         alone.AdvanceHomes(World.Day);
         Require(kids.Any(c=>c.Memories.Any(m=>m.Event=="Asked for shelter")) && kids.All(c=>c.Guardian!=null),"trusted neighbour can intervene later");

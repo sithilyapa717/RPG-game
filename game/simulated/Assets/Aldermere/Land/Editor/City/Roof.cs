@@ -63,14 +63,14 @@ namespace Aldermere.Town.Editing.Models
                 for(int j=0;j<(glass?1:3);j++)k.Box(x,y+.32f-j*.24f,z+s*(depth/2+.07f),width,.096f,.18f,Wood,Q(18*s));
             }
         }
-        static void Stack(Kit k,float x,float z,float low,float top,float size)
+        internal static void Stack(Kit k,float x,float z,float low,float top,float size)
         {
             k.Wall(x,(low+top)/2,z,size,top-low,size,Brick);
             k.Box(x,top,z,size+.24f,.23f,size+.24f,StonePale);
             Mat(k,x,top+.13f,z,size*.71f,size*.71f,Soot);
             if(!Plain)k.Box(x,top-.26f,z,size+.11f,.16f,size+.11f,Rust);
         }
-        static void Hoist(Kit k,float x,float y,float z)
+        internal static void Hoist(Kit k,float x,float y,float z)
         {
             k.Box(x,y,z+.38f,.28f,.3f,1.58f,Timber);
             k.Beam(V(x,y+1, z-.05f),V(x,y+.08f,z+.94f),.18f,Timber);

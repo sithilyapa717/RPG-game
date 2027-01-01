@@ -32,7 +32,7 @@ namespace Aldermere.Town.Editing.Models
         }
         static void Chart(Kit k)
         {
-            using (k.In(V(13.68f, 2.44f, 1), -90))
+            using (k.In(V(13.68f, 2.44f, .66f), -90))
             {
                 k.Box(0, 0, 0, 6, .12f, .16f, Timber);
                 Face(k, 0, 0, .11f, 5.84f, 3.56f, Sand);
@@ -139,7 +139,7 @@ namespace Aldermere.Town.Editing.Models
                     Pane(k, s * 3.21f, 1.86f, 0, .87f, 2.11f, false, true);
                 }
             }
-            // The rear door faces the practice yard. A pair of scales marks the buyer.
+            // The rear door takes bulky loads. A pair of scales marks the buyer.
             using (k.In(V(7, 4.41f, -10.51f), 180))
             {
                 k.Box(0, 0, 0, 2.64f, 1.31f, .29f, Teal);

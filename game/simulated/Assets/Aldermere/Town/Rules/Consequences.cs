@@ -10,7 +10,7 @@ namespace Aldermere.Town
         public bool Adventurer;
     }
 
-    public sealed class Inquiry
+    public sealed partial class Inquiry
     {
         public string Suspect,Victim,Witness,Motive,Officer;
         public int Opened,Closed;
@@ -59,31 +59,12 @@ namespace Aldermere.Town
             }
         }
 
-        public void Homicide(Citizen actor,Citizen victim,string motive,Citizen witness)
+        public void Homicide(Citizen actor,Citizen victim,string motive,Citizen witness,CrimeScene scene=null)
         {
             if(actor==victim || actor.Age<18 || victim.Age<18 || !Free(actor) || victim.Death!=0 ||
                actor.Area!=victim.Area) return;
-            bool seen=witness!=null && witness!=actor && witness!=victim && witness.Area==actor.Area &&
-                witness.Age>=16 && Free(witness);
-            Cases.Add(new Inquiry{Suspect=actor.Id,Victim=victim.Id,Motive=motive,
-                Witness=seen?witness.Id:null,Opened=Days});
-            if(seen) Reports++;
+            Open("homicide",actor,victim,motive,0,witness,scene); Killings++; actor.Vengeful=0;
             Die(victim,"homicide",actor);
-        }
-
-        void HearCases()
-        {
-            foreach(var file in Cases)
-            {
-                if(file.Closed!=0 || file.Witness==null || Days<file.Opened+3) continue;
-                var suspect=Residents[file.Suspect];
-                if(suspect.Death!=0 || suspect.ReturnDay!=0) continue;
-                var officer=Areas[suspect.Area].FirstOrDefault(x=>x.Job=="guard" && x!=suspect && Free(x));
-                if(officer==null) continue;
-                file.Officer=officer.Id; file.Closed=Days; Convictions++;
-                suspect.Jail=Math.Max(suspect.Jail,Days+365);
-                Tell(officer.Name+" detained "+suspect.Name+" after testimony about "+Residents[file.Victim].Name);
-            }
         }
 
         void Hurt(Citizen c,string reason,int fatal)
@@ -138,7 +119,9 @@ namespace Aldermere.Town
             if(c.Feuding && c.Rival!=null && c.Grudge>=70 && c.Temper>=85 && Roll(c.Id,105,10000)<12)
             {
                 var target=Residents[c.Rival];
-                if(Free(target))
+                // Where people really live their days, the two have to meet first, and whoever is standing there sees it.
+                if(Everyday!=null) c.Vengeful=Days+30;
+                else if(Free(target))
                 {
                     Homicide(c,target,"political feud",area[Roll(c.Id,106,area.Count)]);
                     return;
@@ -162,7 +145,7 @@ namespace Aldermere.Town
 
         void DistrictDay()
         {
-            HearCases();
+            Inquiries();
             foreach(var pair in Areas)
             {
                 var area=pair.Value; var town=Councils[pair.Key];

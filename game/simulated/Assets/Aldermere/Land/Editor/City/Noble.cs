@@ -31,6 +31,7 @@ namespace Aldermere.Town.Editing.Models
             {
                 p.Size(14,15);
                 Shell();
+                UpperShell();
                 Skyline();
                 Porch();
                 Grounds();
@@ -199,7 +200,8 @@ namespace Aldermere.Town.Editing.Models
                     bool front=s==1;
                     using(k.In(new V(0,0,-2.5f+6*s),front?0:180))
                     {
-                        k.Box(0,U-.17f,0,21.3f,.31f,.39f,trim);
+                        if(B && front)foreach(int t in pair)k.Box(6.5f*t,U-.17f,0,8.3f,.31f,.39f,trim);
+                        else k.Box(0,U-.17f,0,21.3f,.31f,.39f,trim);
                         if(!far)
                         {
                             k.Box(0,E-.36f,0,21.4f,.26f,.42f,trim);
@@ -228,7 +230,7 @@ namespace Aldermere.Town.Editing.Models
                                 }
                                 if(front && A && side==1)
                                 {
-                                    if(!far)using(k.In(new V(-7.55f,floor==0?F:U,-.37f),180))
+                                    if(!far)using(k.In(new V(7.55f,floor==0?F:U,-.37f),180))
                                     {
                                         k.Box(0,1.43f,0,2.13f,2.86f,.15f,Dark);
                                         Leaf(0,0,.09f,1.83f,2.64f);
@@ -242,7 +244,11 @@ namespace Aldermere.Town.Editing.Models
                                     if(front||floor==1||side==1) Lights(side*5.3f);
                                 }
                             }
-                            if(floor==1 && (!front || !B)) Lights(0,3.68f,4);
+                            if(floor==1 && (!front || !B))
+                            {
+                                if(B) Lights(1.28f,2.16f,2);
+                                else Lights(0,3.68f,4);
+                            }
                             if(!front&&floor==0) Lights(-1.45f,1.95f);
                         }
                     }
@@ -252,6 +258,11 @@ namespace Aldermere.Town.Editing.Models
                         for(int i=-1;i<=1;i++) for(int j=0;j<2;j++)
                         {
                             float x=i*3.85f, y=1.32f+j*4.54f;
+                            if(j==1 && (B || s>0))
+                            {
+                                if(i==0)continue;
+                                x=i*2.85f;
+                            }
                             if(i==0&&j==0)
                             {
                                 if(!far) Banner(0,4.35f,.18f,1.11f,2.97f);

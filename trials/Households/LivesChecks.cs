@@ -18,8 +18,17 @@ static class LivesChecks
     public static ulong Mark(Region r)
     {
         ulong h=14695981039346656037; void N(long x) { h=unchecked((h^(ulong)x)*1099511628211); } void S(string s) { if(s==null) { N(7); return; } foreach(char c in s) N(c); }
-        foreach(var c in r.List) { N(c.Coins); N(c.Food); N(c.Hunger); N(c.Health); N(c.Death); N(c.Struck); N(c.Toil); N(c.Given); N(c.Debt); N(c.Jail); N(c.StudyTime); N(c.SiteTime); N(c.Heard); N(c.TalkAt); N(c.TalkDay); N((int)c.TalkAbout); S(c.TalkWith); N(c.Trust); N(c.Grudge); S(c.Friend); S(c.Job); S(c.Area); S(c.Home); S(c.Errand); S(c.Intention); S(c.Friend); S(c.Rival); foreach(var m in c.Met) S(m); }
+        foreach(var c in r.List) { N(c.Coins); N(c.Food); N(c.Hunger); N(c.Health); N(c.Death); N(c.Struck); N(c.Toil); N(c.Given); N(c.Debt); N(c.Jail); N(c.StudyTime); N(c.SiteTime); N(c.Heard); N(c.TalkAt); N(c.TalkDay); N((int)c.TalkAbout); S(c.TalkWith); N(c.Trust); N(c.Grudge); S(c.Friend); S(c.Job); S(c.Area); S(c.Home); S(c.Errand); S(c.Intention); S(c.Friend); S(c.Rival); foreach(var m in c.Met) S(m); N(c.Record); N(c.Cell); N(c.Seized); N(c.Escort); N((int)(c.SeizedAt*100)); S(c.SeizedBy); N(c.Sentence); N(c.Vengeful); }
+        foreach(var f in r.Cases) { N(f.Number); S(f.Named); N(f.Held); N(f.Closed); N(f.Asked.Count); N(f.Missed.Count); N(f.Clues.Count); N(f.Misses); S(f.Officer); }
         foreach(var m in r.Markets.Values) { N(m.Stored); N(m.Growing); } N(r.Treasury); N(r.Lived); N(r.Meetings); return h;
+    }
+    /// Names the first few things in which two lands differ.
+    public static void Differ(Region a,Region b)
+    {
+        int shown=0; var flags=System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+        string Text(object o)=>o==null?"-":o is string s?s:o is System.Collections.IEnumerable l?string.Join(",",l.Cast<object>().Select(x=>x?.ToString())):o.ToString();
+        void One(string name,object x,object y) { foreach(var f in x.GetType().GetFields(flags)) { if(shown>=25) return; if(f.IsDefined(typeof(RebuiltAttribute),false)) continue; string p=Text(f.GetValue(x)),q=Text(f.GetValue(y)); if(p!=q) { shown++; Console.WriteLine($"  differs {name}.{f.Name}: {(p.Length>90?p.Substring(p.Length-90):p)} | {(q.Length>90?q.Substring(q.Length-90):q)}"); } } }
+        for(int i=0;i<a.Cases.Count && i<b.Cases.Count;i++) One("case "+a.Cases[i].Number,a.Cases[i],b.Cases[i]); foreach(var c in a.List) if(b.Residents.TryGetValue(c.Id,out var d)) One(c.Id,c,d);
     }
     public static string Tell(Region r) { int live=r.List.Count-r.Deaths; return $"day {r.Days} live {live} births {r.Births} deaths {r.Deaths} food/person {r.Surplus/(double)live:0.0} growing {r.Markets.Values.Sum(m=>m.Growing)} harvest {r.Harvest} eaten {r.Consumed} hungry {r.List.Count(c=>c.Death==0&&c.Hunger>0)} price {r.PriceIndex} met {r.Meetings} robbed {r.Robberies} encounters {r.Encounters} errands {r.CompletedPlans}/{r.ChosenPlans} fails {r.FailedSteps} jobs refilled {r.Refilled} moved {r.MovedHouseholds} hands {r.Hands} money {r.Money()}"; }
     public static void Compare(int days,bool swift)

@@ -22,7 +22,7 @@ namespace Aldermere.Town.Editing
         {
             foreach (var m in typeof(TownModels).Assembly.GetTypes().Where(t => t.Namespace == "Aldermere.Town.Editing.Models").SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static)).Where(m => m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(Place)))
             {
-                var draw = (Action<Place>)Delegate.CreateDelegate(typeof(Action<Place>), m); string name = m.DeclaringType.Name.StartsWith("Village") ? m.Name : InCity(m.Name); Workshop.Add(name); All[name] = () => { var p = new Place(); draw(p); return new Model { Kit = p.K, Place = p, Lamps = p.Lamps }; };
+                var draw = (Action<Place>)Delegate.CreateDelegate(typeof(Action<Place>), m); string name = m.DeclaringType.Name.StartsWith("Village") ? m.Name : InCity(m.Name); Workshop.Add(name); All[name] = () => { var p = new Place(); draw(p); p.K.Lay(); return new Model { Kit = p.K, Place = p, Lamps = p.Lamps }; };
             }
             foreach (var kind in House.Sizes.Keys) for (int c = 0; c <= 9; c++)
             {
@@ -30,8 +30,8 @@ namespace Aldermere.Town.Editing
                 if (!Homes.Contains(name)) Homes.Add(name); All[name] = () => { var m = new Model { House = name }; var size = House.Sizes[House.Kind(name)]; Fronts.Draw(m.Kit, new Fronts.Spec { Kind = HouseMaker.Letter(name), District = HouseMaker.District(name), Hx = size[0] / 100f, Hz = size[1] / 100f, Side = 1, Storeys = storeys, LeftEnd = true, RightEnd = true }); return m; }; if (country && !EstateNames.Contains(name)) EstateNames.Add(name);
             }
         }
-        // Small things for a street or a square have places for people too, but nobody walks into them.
-        static bool Rooms(string name, Place p) => p != null && p.Stations.Count > 0 && Mathf.Min(p.Hx, p.Hz) >= 2.4f && !name.StartsWith("Stall") && name != "Fountain" && name != "Example";
+        // Small things for a street or a square have places for people too, but nobody walks into them. The windmill is closed: the miller goes in by the door and is out of sight.
+        static bool Rooms(string name, Place p) => p != null && p.Stations.Count > 0 && Mathf.Min(p.Hx, p.Hz) >= 2.4f && !name.StartsWith("Stall") && name != "Fountain" && name != "Windmill" && name != "Example";
         /// <summary>Writes down where people sit, work and pray in every building with real rooms. The rules read this file.</summary>
         public static int WriteStations(string folder)
         {

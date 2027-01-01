@@ -7,13 +7,13 @@ using UnityEngine;
 namespace Aldermere.Town.Editing
 {
     // A tiny modelling kit. Every shape takes its colour from one swatch of the shared palette picture, like the older town models.
-    public sealed class Kit
+    public sealed partial class Kit
     {
         // row and column in the 8 x 8 palette
         public const int Slate = 10, Pale = 11, Navy = 12, Mint = 13, Tunic = 14, Sleeve = 15, Collar = 16, Gold = 20, Rust = 21, Bark = 22, Brown = 23, Timber = 24, Tile = 25, Cream = 26, Ink = 27,
-            Green = 30, Red = 31, Plum = 32, Orange = 33, SkinA = 34, SkinB = 35, SkinC = 36, Hair = 37, Lit = 40, Glass = 42, Teal = 43, Ice = 44, Fire = 45,
+            Green = 30, Red = 31, Plum = 32, Orange = 33, SkinA = 34, SkinB = 35, SkinC = 36, Hair = 37, Lit = 40, Flare = 41, Glass = 42, Teal = 43, Ice = 44, Fire = 45,
             Plaster = 50, White = 51, Sand = 52, Straw = 53, Clay = 54, Brick = 55, Dark = 56, Soot = 57, Wood = 60, Plank = 61, Light = 62, Oak = 63, StoneDark = 64, Stone = 65, StoneLight = 66, StonePale = 67, Iron = 71, Steel = 72, Silver = 73, Brass = 74;
-        readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Vector2> uv = new List<Vector2>(); readonly List<int> solid = new List<int>(), glow = new List<int>(), pane = new List<int>();
+        readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Vector2> uv = new List<Vector2>(); readonly List<int> solid = new List<int>(), glow = new List<int>(), pane = new List<int>(), flame = new List<int>(); readonly List<Vector4> root = new List<Vector4>(), move = new List<Vector4>();
         /// Panes: shining glass gets a part of its own, clear from close by. Carve: the wall behind that glass is opened as well.
         public bool Panes = Clear, Carve = Clear; [ThreadStatic] public static bool Clear; readonly List<(int First, int Count, int Colour, bool Pane)> faces = new List<(int, int, int, bool)>();
         /// Set while people are made: that colour is only the blue of their trousers then.
@@ -24,6 +24,15 @@ namespace Aldermere.Town.Editing
         public readonly List<(Vector3 at, Vector3 size, Quaternion turn)> Colliders = new List<(Vector3, Vector3, Quaternion)>();
         public int Vertices => v.Count;
         public static Vector2 Swatch(int c) => new Vector2((c % 10 + 0.5f) / 8f, 1 - (c / 10 + 0.5f) / 8f);
+
+        /// A face that burns: the fire material moves it every frame. From: where it grows from and when it starts (0 to 1). How: see Fires, which makes all of them.
+        public void Burn(Vector3 a, Vector3 b, Vector3 c, int colour, Vector4 from, Vector4 how, float ha = 0, float hb = 0, float hc = 0)
+        {
+            a = M.MultiplyPoint3x4(a); b = M.MultiplyPoint3x4(b); c = M.MultiplyPoint3x4(c); var normal = Vector3.Cross(b - a, c - a).normalized; if (normal == Vector3.zero) return; Level(); Vector3 at = M.MultiplyPoint3x4(new Vector3(from.x, from.y, from.z)); float size = M.lossyScale.y; from = new Vector4(at.x, at.y, at.z, from.w); int i = v.Count; v.Add(a); v.Add(b); v.Add(c);
+            foreach (float h in new[] { ha, hb, hc }) { n.Add(normal); uv.Add(Swatch(colour)); root.Add(from); move.Add(how.w < .5f ? new Vector4(h, how.y * size, 0, how.w) : new Vector4(how.x, how.y * size, how.z * size, how.w)); } flame.AddRange(new[] { i, i + 1, i + 2 });
+        }
+        void Level() { while (root.Count < v.Count) { root.Add(Vector4.zero); move.Add(Vector4.zero); } }
+        public bool Burns => flame.Count > 0;
 
         public IDisposable In(Vector3 at, float turn = 0, float scale = 1) => In(Matrix4x4.TRS(at, Quaternion.Euler(0, turn, 0), Vector3.one * scale));
         public IDisposable In(Matrix4x4 m) { var old = M; M = M * m; return new Undo(() => M = old); }
@@ -76,11 +85,11 @@ namespace Aldermere.Town.Editing
         {
             if (Carve) { Carve = false; Panels.Open(this); }
             var m = new Mesh { name = name, indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 }; m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv);
-            m.subMeshCount = 1 + (glow.Count > 0 ? 1 : 0) + (pane.Count > 0 ? 1 : 0); m.SetTriangles(solid, 0); if (glow.Count > 0) m.SetTriangles(glow, 1); if (pane.Count > 0) m.SetTriangles(pane, m.subMeshCount - 1); m.RecalculateBounds(); return m;
+            if (flame.Count > 0) { Level(); m.SetUVs(1, root); m.SetUVs(2, move); } int part = 1; m.subMeshCount = 1 + (glow.Count > 0 ? 1 : 0) + (pane.Count > 0 ? 1 : 0) + (flame.Count > 0 ? 1 : 0); m.SetTriangles(solid, 0); if (glow.Count > 0) m.SetTriangles(glow, part++); if (pane.Count > 0) m.SetTriangles(pane, part++); if (flame.Count > 0) m.SetTriangles(flame, part); m.RecalculateBounds(); return m;
         }
         public bool Shines => glow.Count > 0;
         /// The materials that go with the parts of the baked mesh.
-        public Material[] Skins(Material paint, Material shine, Material clear) { var l = new List<Material> { paint }; if (glow.Count > 0) l.Add(shine); if (pane.Count > 0) l.Add(clear != null ? clear : shine); return l.ToArray(); }
+        public Material[] Skins(Material paint, Material shine, Material clear) { var l = new List<Material> { paint }; if (glow.Count > 0) l.Add(shine); if (pane.Count > 0) l.Add(clear != null ? clear : shine); if (flame.Count > 0) l.Add(Fires.Skin != null ? Fires.Skin : shine); return l.ToArray(); }
 
         /// Opens the walls behind panes of glass, so that a window is a hole in the wall and not a bright plate on it.
         static class Panels
@@ -140,8 +149,8 @@ namespace Aldermere.Town.Editing
             // Corners nobody uses any more are left out.
             static void Tight(Kit k)
             {
-                var use = new int[k.v.Count]; foreach (var l in new[] { k.solid, k.glow, k.pane }) foreach (int i in l) use[i] = 1; int n = 0; for (int i = 0; i < use.Length; i++) if (use[i] != 0) { k.v[n] = k.v[i]; k.n[n] = k.n[i]; k.uv[n] = k.uv[i]; use[i] = n++; }
-                foreach (var l in new[] { k.solid, k.glow, k.pane }) for (int i = 0; i < l.Count; i++) l[i] = use[l[i]]; k.v.RemoveRange(n, k.v.Count - n); k.n.RemoveRange(n, k.n.Count - n); k.uv.RemoveRange(n, k.uv.Count - n); k.faces.Clear();
+                var use = new int[k.v.Count]; bool burns = k.flame.Count > 0; if (burns) k.Level(); foreach (var l in new[] { k.solid, k.glow, k.pane, k.flame }) foreach (int i in l) use[i] = 1; int n = 0; for (int i = 0; i < use.Length; i++) if (use[i] != 0) { k.v[n] = k.v[i]; k.n[n] = k.n[i]; k.uv[n] = k.uv[i]; if (burns) { k.root[n] = k.root[i]; k.move[n] = k.move[i]; } use[i] = n++; }
+                if (burns) { k.root.RemoveRange(n, k.root.Count - n); k.move.RemoveRange(n, k.move.Count - n); } foreach (var l in new[] { k.solid, k.glow, k.pane, k.flame }) for (int i = 0; i < l.Count; i++) l[i] = use[l[i]]; k.v.RemoveRange(n, k.v.Count - n); k.n.RemoveRange(n, k.n.Count - n); k.uv.RemoveRange(n, k.uv.Count - n); k.faces.Clear();
             }
         }
         // Stamps everything drawn so far into another model.
@@ -149,7 +158,7 @@ namespace Aldermere.Town.Editing
         {
             using (to.In(at, turn, scale))
             {
-                int start = to.v.Count; for (int i = 0; i < v.Count; i++) { to.v.Add(to.M.MultiplyPoint3x4(v[i])); to.n.Add(to.M.MultiplyVector(n[i]).normalized); to.uv.Add(uv[i]); } foreach (int i in solid) to.solid.Add(start + i); foreach (int i in glow) to.glow.Add(start + i); foreach (int i in pane) to.pane.Add(start + i); foreach (var f in faces) to.faces.Add((start + f.First, f.Count, f.Colour, f.Pane));
+                int start = to.v.Count; for (int i = 0; i < v.Count; i++) { to.v.Add(to.M.MultiplyPoint3x4(v[i])); to.n.Add(to.M.MultiplyVector(n[i]).normalized); to.uv.Add(uv[i]); } foreach (int i in solid) to.solid.Add(start + i); foreach (int i in glow) to.glow.Add(start + i); foreach (int i in pane) to.pane.Add(start + i); if (flame.Count > 0) { Level(); while (to.root.Count < start) { to.root.Add(Vector4.zero); to.move.Add(Vector4.zero); } float size = to.M.lossyScale.y; for (int i = 0; i < v.Count; i++) { var o = to.M.MultiplyPoint3x4(new Vector3(root[i].x, root[i].y, root[i].z)); to.root.Add(new Vector4(o.x, o.y, o.z, root[i].w)); var g = move[i]; to.move.Add(new Vector4(g.x, g.y * size, g.z * size, g.w)); } foreach (int i in flame) to.flame.Add(start + i); } foreach (var f in faces) to.faces.Add((start + f.First, f.Count, f.Colour, f.Pane));
             }
         }
 

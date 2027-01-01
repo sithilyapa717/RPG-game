@@ -30,7 +30,7 @@ namespace Aldermere.Town.Scene
             stride = moving ? stride + Time.deltaTime * Mathf.Clamp(speed * 40, 7, 16) : 0; float swing = Mathf.Sin(stride) * 32;
             bool busy = there && p.Working && !p.Waiting; work = busy && speed > 0 ? work + Time.deltaTime * 7 : 0;
             float hit = busy ? at != null && at.Can.Contains("shape") ? -25 - 95 * Mathf.Abs(Mathf.Sin(work * 0.7f)) : -62 + 16 * Mathf.Sin(work) : 0;
-            body.localPosition = lying ? new Vector3(0, 0.62f, -0.75f) : new Vector3(0, sitting ? -0.32f : Mathf.Abs(Mathf.Sin(stride)) * 0.05f, 0);
+            body.localPosition = lying ? new Vector3(0, 0.62f, 0.85f) : new Vector3(0, sitting ? -0.32f : Mathf.Abs(Mathf.Sin(stride)) * 0.05f, 0);
             body.localRotation = lying ? Quaternion.Euler(-90, 0, 0) : Quaternion.identity;
             legL.localRotation = Quaternion.Euler(sitting ? -82 : swing, 0, 0); legR.localRotation = Quaternion.Euler(sitting ? -82 : -swing, 0, 0);
             held.SetActive(p.Travelling && Carrying(p));

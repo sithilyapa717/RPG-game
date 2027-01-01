@@ -60,27 +60,46 @@ static class WalkChecks
         var r=new Region(); r.Init(System.IO.Path.Combine(Root,"Town"),1459); foreach(var a in areas) { var p=r.Areas[a].Where(c=>c.Death==0).ToList(); Console.WriteLine(a+" "+p.Count+": under 4 "+p.Count(c=>c.Age<4)+", 4-9 "+p.Count(c=>c.Age>=4&&c.Age<10)+", 10-17 "+p.Count(c=>c.Age>=10&&c.Age<18)+", 70+ "+p.Count(c=>c.Age>=70)+" | "+string.Join(", ",p.Where(c=>c.Age>=18).GroupBy(c=>c.Job).OrderByDescending(g=>g.Count()).Select(g=>g.Key+" "+g.Count()))); }
         foreach(var plan in new[]{TownPlan.Load(System.IO.Path.Combine(Root,"Town"))}.Concat(TownPlan.LoadEstate(System.IO.Path.Combine(Root,"Estate")).Values).Where(p=>areas.Contains(p.Area))) Console.WriteLine(plan.Area+" "+string.Join(", ",plan.Sites.Values.GroupBy(s=>s.Role).Select(g=>g.Key+" "+g.Count()+(g.Key=="home"||g.Key=="field"?"":" ("+string.Join(" ",g.Select(s=>s.Model).Distinct())+")"))));
     }
+    // Who stands in a building with real rooms without a place made for it, and who stands in something solid?
+    public static void Spots(int part,int parts,bool city)
+    {
+        var r=new Region(); r.Init(System.IO.Path.Combine(Root,"Town"),1459); var plans=city?new[]{TownPlan.Load(System.IO.Path.Combine(Root,"Town"))}.ToList():TownPlan.LoadEstate(System.IO.Path.Combine(Root,"Estate")).Values.OrderBy(p=>p.Area,StringComparer.Ordinal).Where((p,i)=>i%parts==part).ToList();
+        var loose=new Dictionary<string,int>(); var stuck=new Dictionary<string,int>(); var used=new Dictionary<string,int>(); int stops=0; void Add(Dictionary<string,int> d,string k)=>d[k]=d.TryGetValue(k,out int n)?n+1:1;
+        foreach(var plan in plans)
+        {
+            if(!plan.Measured) plan.Measure(); var town=new Routine(plan,r); foreach(var c in town.People) foreach(var t in town.For(c,1).Stops)
+            {
+                stops++; var s=t.Spot.Site; if(s!=null && t.Spot.Indoors && !t.Spot.Behind && TownPlan.Rooms.TryGetValue(s.Model,out var rooms))
+                {
+                    string use=""; foreach(var k in rooms) foreach(var p in k.Value) { var at=s.At(p.X,p.Z); if(TownPlan.Gap(at.E,at.N,t.Spot.E,t.Spot.N)<.3f) use=k.Key; }
+                    if(use=="") Add(loose,s.Model+" / "+t.Doing); else Add(used,s.Model+" "+use);
+                }
+                if(s!=null && t.Spot.Indoors && Math.Min(s.Hx,s.Hz)<2.3f) Add(loose,s.Model+" is too small / "+t.Doing); if(!t.Spot.Indoors && t.Spot.Site?.Role!="bench" && !town.Streets.Map.Clear(t.Spot.E,t.Spot.N) && t.To-t.From>1) { TownPlan.Site near=plan.Sites.Values.OrderBy(x=>TownPlan.Gap(x.E,x.N,t.Spot.E,t.Spot.N)-Math.Max(x.Hx,x.Hz)).First(); Add(stuck,$"{plan.Area} {c.Id} {near.Model} {near.Id} / {t.Doing} {t.From:0}-{t.To:0} at {t.Spot.E:0.0},{t.Spot.N:0.0}"); }
+            }
+        }
+        Console.WriteLine($"{stops} stops; indoors without a place {loose.Values.Sum()}, outside in something solid {stuck.Values.Sum()}"); foreach(var x in loose.OrderByDescending(x=>x.Value).Take(25)) Console.WriteLine("  loose "+x.Value+" "+x.Key); foreach(var x in stuck.Take(12)) Console.WriteLine("  solid "+x.Key); Console.WriteLine("used: "+string.Join(", ",used.OrderBy(x=>x.Key,StringComparer.Ordinal).Select(x=>x.Key+" "+x.Value)));
+    }
     public static void Run(int part,int parts,bool city)
     {
         var r=new Region(); r.Init(System.IO.Path.Combine(Root,"Town"),1459); var plans=city?new[]{TownPlan.Load(System.IO.Path.Combine(Root,"Town"))}.ToList():TownPlan.LoadEstate(System.IO.Path.Combine(Root,"Estate")).Values.OrderBy(p=>p.Area,StringComparer.Ordinal).Where((p,i)=>i%parts==part).ToList();
-        int people=0,inside=0,bare=0,lost=0,stands=0; long samples=0; double worst=0,total=0; var by=new Dictionary<string,int>(); int late=0; var why=new Dictionary<string,int>();
+        int people=0,inside=0,bare=0,lost=0,stands=0; long samples=0; double worst=0,total=0; var by=new Dictionary<string,int>(); int late=0; var why=new Dictionary<string,int>(); var whom=new Dictionary<string,int>();
         foreach(var plan in plans)
         {
             if(!plan.Measured) plan.Measure(); if(plan.Walk.Tiles==0) bare++;
-            var clock=System.Diagnostics.Stopwatch.StartNew(); var town=new Routine(plan,r); town.Streets.Lost=x=>{ lock(why) { why.TryGetValue(x,out int n); why[x]=n+1; } }; foreach(var c in town.People) town.For(c,1); double ms=clock.Elapsed.TotalMilliseconds; total+=ms; worst=Math.Max(worst,ms); lost+=town.Streets.Unreachable; people+=town.People.Count;
+            var clock=System.Diagnostics.Stopwatch.StartNew(); var town=new Routine(plan,r); town.Streets.Lost=x=>{ lock(why) { why.TryGetValue(x,out int n); why[x]=n+1; var to=x.Substring(x.IndexOf(" > ",StringComparison.Ordinal)+3).Split(' '); string m=to.Length>1?"to "+to[1]:"to ?"; whom.TryGetValue(m,out n); whom[m]=n+1; } }; foreach(var c in town.People) town.For(c,1); double ms=clock.Elapsed.TotalMilliseconds; total+=ms; worst=Math.Max(worst,ms); lost+=town.Streets.Unreachable; people+=town.People.Count;
             foreach(var c in town.People)
             {
                 var day=town.For(c,1); if(day.Stops[day.Stops.Count-1].From>1440 || !day.Stops[day.Stops.Count-1].Spot.Indoors) { late++; Console.WriteLine("  out late "+c.Id+" "+c.Name+" "+c.Job+": "+string.Join(" | ",day.Stops.TakeLast(5).Select(x=>$"{x.From:0}-{x.To:0} {x.Doing}{(x.Spot.Indoors?"":" (outside)")} way {x.Length:0}"))); }
                 for(float m=0;m<1440;m+=city?.31f:.23f)
                 {
                     var s=town.See(c,1,m); if(s.Indoors) continue; samples++; if(s.Piece>=0) continue; /* on top of the city wall: `wall` looks at those */ if(town.Streets.Map.Clear(s.E,s.N)) continue; TownPlan.Site near=null; float best=9; foreach(var x in plan.Sites.Values) { float g=TownPlan.Gap(x.E,x.N,s.E,s.N)-Math.Max(x.Hx,x.Hz); if(g<best) { best=g; near=x; } }
-                    if(near!=null && Footpaths.Doorway(near,s.E,s.N,false)) continue; if(!s.Moving) { stands++; continue; } inside++; string k=(near?.Model??"open")+(near==s.Site?" own":"")+" / "+s.Doing.Replace("on the way: ",""); by.TryGetValue(k,out int n); by[k]=n+1;
+                    if(near!=null && Footpaths.Doorway(near,s.E,s.N,false)) continue; if(!s.Moving) { stands++; string w=$"standing {plan.Area} {c.Id} {c.Job} {near?.Model} {near?.Id} / {s.Doing} at {s.E:0.0},{s.N:0.0}"; if(by.Count<400 || by.ContainsKey(w)) { by.TryGetValue(w,out int sn); by[w]=sn+1; } continue; } inside++; string k=(near?.Model??"open")+(near==s.Site?" own":"")+" / "+s.Doing.Replace("on the way: ",""); by.TryGetValue(k,out int n); by[k]=n+1;
                 }
             }
         }
         Console.WriteLine($"{people} people, {samples} looks outside, walking through something {inside}, standing against something {stands}, unreachable {lost}, places without a map {bare}, out after dark {late}; planning {total:0} ms, worst place {worst:0} ms");
         if(by.Count>0) Console.WriteLine(string.Join("; ",by.OrderByDescending(x=>x.Value).Take(14).Select(x=>x.Key+" "+x.Value)));
-        if(why.Count>0) Console.WriteLine("cannot reach: "+string.Join("; ",why.OrderByDescending(x=>x.Value).Take(8).Select(x=>x.Key+" x"+x.Value)));
+        if(why.Count>0) Console.WriteLine("cannot reach: "+string.Join(", ",whom.OrderByDescending(x=>x.Value).Select(x=>x.Key+" x"+x.Value))+" | "+string.Join("; ",why.OrderByDescending(x=>x.Value).Take(8).Select(x=>x.Key+" x"+x.Value)));
         if(bare>0 || inside>samples/5000) Environment.ExitCode=1;
     }
 }

@@ -10,6 +10,12 @@ namespace Aldermere.Town.Editing.Models
         {
             void Skyline()
             {
+                using(k.In(new V(0,Lift,0))) Roofline();
+                if(!B) Tower();
+                if(C) using(k.In(new V(0,Lift,0))) Gable();
+            }
+            void Roofline()
+            {
                 Hip(0,E,-2.5f,11,6.52f,B?5.35f:4.55f,A?7:5.3f,roof);
                 foreach(int s in pair)
                 {
@@ -60,12 +66,11 @@ namespace Aldermere.Town.Editing.Models
                         k.Box(0,15.7f,1.3f,.16f,1.19f,.2f,Gold);
                     k.Tube(0,17.94f,-2.5f,.13f,.68f,Gold,6,0);
                 }
-                else Tower();
-                if(C) Gable();
+
             }
             void Tower()
             {
-                float x=A?7.55f:-7.81f,z=A?5.68f:5.21f,r=A?2.68f:2.04f,h=A?10.93f:13.46f;
+                float x=A?7.55f:-7.81f,z=A?5.68f:5.21f,r=A?2.68f:2.04f,h=A?10.93f+Lift:13.46f;
                 using(k.In(new V(x,0,z),18))
                 {
                     if(C&&!far)
@@ -101,8 +106,9 @@ namespace Aldermere.Town.Editing.Models
                             Face(0,7.27f,d+.02f,.33f,1.49f,Soot);
                             if(!far)
                             {
-                                k.Box(0,10.19f,d,.43f,.61f,.29f,StonePale,null,1.33f);
-                                if(i==0) Banner(0,9.85f,d+.25f,1.46f,4.11f);
+                                k.Box(0,10.19f+Lift,d,.43f,.61f,.29f,StonePale,null,1.33f);
+                                Face(0,10.98f,d+.022f,.33f,1.42f,Soot);
+                                if(i==0) Banner(0,9.85f+Lift,d+.25f,1.46f,5.67f);
                             }
                         }
                         else
@@ -131,9 +137,9 @@ namespace Aldermere.Town.Editing.Models
                             }
                         }
                     }
-                    k.Box(x,15.07f,z,far?.3f:.105f,2.22f,far?.3f:.105f,Brass);
-                    k.Ball(x,16.21f,z,.29f,.29f,.29f,Gold,6,3);
-                    V a=new V(x,15.1f,z),b=a+V.up*.95f,d=V.right*2.85f;
+                    k.Box(x,15.07f+Lift,z,far?.3f:.105f,2.22f,far?.3f:.105f,Brass);
+                    k.Ball(x,16.21f+Lift,z,.29f,.29f,.29f,Gold,6,3);
+                    V a=new V(x,15.1f+Lift,z),b=a+V.up*.95f,d=V.right*2.85f;
                     V notch=(a+b)*.5f+d*.68f;
                     k.Tri(a,a+d,notch,Rust); k.Tri(a,notch,b,Rust); k.Tri(b,notch,b+d,Rust);
                     k.Tri(notch,a+d,a,Rust); k.Tri(b,notch,a,Rust); k.Tri(b+d,notch,b,Rust);
@@ -198,12 +204,19 @@ namespace Aldermere.Town.Editing.Models
                 if(B)
                 {
                     k.Wall(0,6.97f,5.37f,4.92f,4.2f,.28f,Plaster);
-                    k.Wall(0,4.87f,4.28f,4.92f,.24f,2.2f,Oak);
+                    k.Wall(0,4.87f,4.305f,4.92f,.24f,2.15f,Oak);
+                    if(!far)k.Box(0,U+.021f,3.35f,4.18f,.053f,.36f,Wood);
                     k.Wall(0,8.95f,4.28f,4.92f,.25f,2.2f,Dark);
                     foreach(int s in pair) k.Wall(s*2.32f,6.97f,4.32f,.28f,4.2f,2.01f,Plaster);
                     if(!far)using(k.In(new V(0,0,5.23f),180))Bay(0,5.81f,0,3.96f,2.81f,4);
                     Bay(0,5.81f,5.52f,3.96f,2.81f,4);
-                    Hip(0,9.2f,3.8f,2.96f,2.18f,2.41f,1.5f,roof);
+                    // Half hip ends on the outside face. A full hip would pierce the upper landing.
+                    V a=new V(-2.96f,9.2f,5.98f),b=new V(2.96f,9.2f,5.98f);
+                    V l=new V(-1.5f,11.61f,3.45f),r=new V(1.5f,11.61f,3.45f);
+                    k.Box(0,9.13f,4.74f,5.92f,.19f,2.48f,Dark);
+                    k.Quad(a,b,r,l,roof);
+                    k.Tri(b,new V(2.96f,9.2f,3.45f),r,roof);
+                    k.Tri(new V(-2.96f,9.2f,3.45f),a,l,roof);
                     if(!far)foreach(int s in pair)using(k.In(new V(2.46f*s,0,4.53f),s*90))Bay(0,5.81f,0,1.2f,2.81f,1);
                 }
                 if(A)
@@ -243,3 +256,4 @@ namespace Aldermere.Town.Editing.Models
         }
     }
 }
+

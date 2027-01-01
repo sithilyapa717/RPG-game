@@ -25,9 +25,7 @@ namespace Aldermere.Town.Editing.Models
             k.Box(12.87f, 2.45f, -13.86f, 3.75f, .35f, 1.69f, Timber);
             k.Box(12.87f, 3.5f, -13.86f, 3.4f, 1.88f, 1.62f, Brick, null, .41f);
             k.Box(12.87f, 4.72f, -13.86f, 1.32f, .74f, .81f, Brick);
-            k.Glow = true;
-            for (int i = 0; i < 5; i++) k.Tube(12.06f + i * .41f, 1.02f, -13.51f, .25f, .56f, Fire, 5, 0);
-            k.Glow = false;
+            Fires.Hearth(k, 12.87f, .765f, -13.6f, 1.95f, .85f, .68f);
             k.Tube(12.87f, 1.53f, -13.5f, .42f, .5f, Iron, 8, .52f);
             k.Box(12.87f, 2.08f, -13.51f, .074f, .68f, .074f, Iron);
             k.Box(15.86f, 1.22f, -8, 1.42f, .15f, 4.12f, Plank);

@@ -250,21 +250,25 @@ namespace Aldermere.Town.Editing
                 }
                 if (!exposed && n >= 1 && !far)
                 {
+                    // Flush inlay. Applied battens would enter the adjoining bedroom.
+                    // Keep the inner face and solid in open houses, with the same outside field in both views.
+                    float half = open ? b - .2f : b;
                     if (open)
                     {
-                        using (k.In(V(0, 0, -.1f))) k.Side(2 * b - .4f, H - .17f, .2f, wall);
-                        using (k.In(V(0, H - .17f, -.1f))) k.Side(2 * b - .4f, .17f, .2f, frame);
+                        using (k.In(V(0, 0, -.11f))) k.Side(2 * half, H - .17f, .18f, wall);
+                        using (k.In(V(0, H - .17f, -.11f))) k.Side(2 * half, .17f, .18f, frame);
                     }
-                    else
+                    Face(-half, half, H - .17f, H, 0, frame);
+                    float start = -half;
+                    for (int i = -2; i <= 2; i++)
                     {
-                        Face(-b + .2f, b - .2f, 0, H - .17f, 0, wall);
-                        Face(-b + .2f, b - .2f, H - .17f, H, 0, frame);
-                        Face(-b, -b + .2f, 0, H, 0, wall);
-                        Face(b - .2f, b, 0, H, 0, wall);
+                        float x = (b - .14f) * i / 2;
+                        float a = Max(-half, x - .1f), end = Min(half, x + .1f);
+                        if (a > start) Face(start, a, 0, H - .17f, 0, wall);
+                        if (end > a) Face(a, end, 0, H - .17f, 0, frame);
+                        start = end;
                     }
-                    // Where the house next door is lower, this wall shows above its roof, so its timbers are painted on.
-                    for (int i = 0; i <= 4; i++) { float x = (b - .14f) * (i - 2) / 2; Face(x - .1f, x + .1f, 0, H - .17f, .03f, frame); }
-                    Face(-b, b, H - .17f, H, .035f, frame);
+                    if (start < half) Face(start, half, 0, H - .17f, 0, wall);
                 }
                 else Fill(2 * b - (open ? .4f : 0), wall);
             }

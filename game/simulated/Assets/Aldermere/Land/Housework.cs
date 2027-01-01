@@ -12,9 +12,11 @@ namespace Aldermere.Land
     /// </summary>
     public sealed partial class LivingTown
     {
-        const int Poles = 0, Racks = 4, Shirts = 8, ToolsAt = 14, Broken = 18, Shelves = 22, Pieces = 23;
+        const int Poles = 0, Racks = 4, Shirts = 8, ToolsAt = 14, Broken = 18, Shelves = 22, Yards = 23, Pieces = Yards + Yardwork.Count;
         static readonly Mesh[] pieces = new Mesh[Pieces]; readonly List<Matrix4x4>[] pieceBatch = new List<Matrix4x4>[Pieces]; readonly List<(int Piece, Matrix4x4 At)> chores = new List<(int, Matrix4x4)>();
         readonly List<(Transform Shed, string Worker, int Tool)> sheds = new List<(Transform, string, int)>(); float nextChores; int shedDay = -1; string choreArea;
+        /// <summary>For tests: woodpiles, whole logs and dirty doorsteps around you.</summary>
+        public (int Wood, int Logs, int Dirty) Woodwork => (chores.Count(c => c.Piece >= Yards && c.Piece <= Yards + Yardwork.Full), chores.Count(c => c.Piece == Yards + Yardwork.Log), chores.Count(c => c.Piece >= Yards + Yardwork.Dirt));
         /// <summary>For tests: lines of washing, tools in sheds and goods on show around you.</summary>
         public (int Washing, int Tools, int Goods) Housekeeping => (chores.Count(c => c.Piece < Shirts), chores.Count(c => c.Piece >= Broken - 4 && c.Piece < Shelves), chores.Count(c => c.Piece >= Shirts && c.Piece < ToolsAt));
 
@@ -27,7 +29,7 @@ namespace Aldermere.Land
         }
         static Mesh Piece(int i)
         {
-            if (pieces[i] != null) return pieces[i]; var k = new Kit();
+            if (pieces[i] != null) return pieces[i]; if (i >= Yards) return pieces[i] = Yardwork.Shape(i - Yards).Bake("Yardwork " + (i - Yards)); var k = new Kit();
             if (i < Racks) // a pole out of the window, x across the street front, z away from the house
             {
                 k.Beam(new Vector3(0, 0, -.5f), new Vector3(0, .22f, 2.1f), .045f, Kit.Wood); for (int n = 0; n < 4; n++) { float z = .42f + n * .43f; using (k.In(new Vector3(0, .1f + z * .08f, z), 90)) Garment(k, 0, 0, 0, i + n * 2, cloths[(i * 3 + n) % cloths.Length]); }
@@ -75,6 +77,7 @@ namespace Aldermere.Land
                 if (!s.Shed || !region.Residents.TryGetValue(s.Worker, out var c) || c.GearState == 2 || !folk.ById.TryGetValue(s.Worker, out var w)) continue; bool broken = c.GearState == 1; if (!broken && !(w.Known && w.Inside && w.Sight.Site == Routine.Home(c))) continue;
                 chores.Add(((broken ? Broken : ToolsAt) + s.Tool, s.Shed.localToWorldMatrix * Matrix4x4.TRS(new Vector3(0, .02f, -.86f), Quaternion.Euler(broken ? 0 : -9, 0, 0), Vector3.one)));
             }
+            Yardage(region);
             if (!region.Workshops.TryGetValue(Area, out var shop)) return; Show("weaver", shop.Clothes, Shirts, 6); Show("smith", shop.Tools, ToolsAt, 4);
             void Show(string role, int stock, int first, int kinds)
             {
@@ -85,12 +88,37 @@ namespace Aldermere.Land
                 }
             }
         }
+        // ---------- firewood and doorsteps ----------
+        // Flat on the ground at this place before the house, tilted with the slope.
+        Matrix4x4 Lying(Transform house, float x, float z, float tilt)
+        {
+            Vector3 At(float a, float b) { var p = house.TransformPoint(new Vector3(a, 0, b)); p.y = Surface(p); return p; }
+            var at = At(x, z); if (tilt <= 0) return Matrix4x4.TRS(at, house.rotation, Vector3.one); Vector3 right = At(x + tilt, z) - At(x - tilt, z), ahead = At(x, z + tilt) - At(x, z - tilt), up = Vector3.Cross(ahead, right).normalized; return Matrix4x4.TRS(at, Quaternion.LookRotation(Vector3.ProjectOnPlane(house.forward, up), up), Vector3.one);
+        }
+        readonly HashSet<string> chopping = new HashSet<string>();
+        void Yardage(Region region)
+        {
+            chopping.Clear(); if (folks.TryGetValue(Area, out var folk)) foreach (var w in folk.All) if (w.Known && w.Sight.Act == Act.Chop && !w.Sight.Moving && w.Sight.Site != null) chopping.Add(w.Sight.Site.Id);
+            foreach (var s in Plan.Sites.Values)
+            {
+                bool home = s.Role == "home"; if (!home && s.Role != "temple" && s.Role != "baths" && s.Role != "tavern" && s.Role != "clinic" && s.Role != "school") continue; var far = Flat(Place(s.E, s.N) - eyeAt).sqrMagnitude; if (far > 150 * 150 || HouseOf(s.Id) is not Transform house || home && !HouseMaker.Known(s.Model)) continue;
+                if (home && s.WoodSide != 0 && Routine.Buildings.TryGetValue(s.Id, out var flats) && flats.Count > 0)
+                {
+                    int stack = 0, logs = 0, loose = 0; foreach (var f in flats) if (region.Wood.TryGetValue(f.Family, out var w)) { stack += w.Stack; logs += w.Logs; loose += w.Loose; }
+                    float wood = Frontage.Wood(s), block = Frontage.Block(s), to = Mathf.Sign(wood); bool busy = chopping.Contains(s.Id); chores.Add((Yards + Mathf.Min(Yardwork.Full, (stack + Yardwork.PerLevel - 1) / Yardwork.PerLevel), Lying(house, wood, s.Hz + .38f, 0))); if (far > 90 * 90) continue;
+                    var stump = Lying(house, block, s.Hz + .4f, 0); chores.Add((Yards + Yardwork.Block, stump)); if (!busy) chores.Add((Yards + Yardwork.Axe, stump)); else if (logs > 0) chores.Add((Yards + Yardwork.Log, stump * Matrix4x4.TRS(new Vector3(0, .625f, 0), Quaternion.Euler(0, 0, 90), Vector3.one)));
+                    int lie = busy ? logs - 1 : logs; for (int i = 0; i < Mathf.Min(lie, 2); i++) chores.Add((Yards + Yardwork.Log, Lying(house, block + to * (.55f + i * .5f), s.Hz + .74f, 0))); if (loose > 0) chores.Add((Yards + Yardwork.Loose, Lying(house, block - to * .12f, s.Hz + .82f, 0)));
+                }
+                if (far > 42 * 42) continue; float dust = region.Dust(Area, s.Id); int dirt = dust < .1f ? 0 : dust < .4f ? 1 : dust < .72f ? 2 : 3; if (dirt == 0) continue; int kind = (int)(Trait(s.Id, 17) & 3), first = Yards + Yardwork.Dirt + (dirt - 1) * Yardwork.Kinds;
+                chores.Add((first + kind, Lying(house, s.DoorX, s.Hz + (home ? .86f : 1.1f), .4f))); if (home) chores.Add((first + (kind + 1) % Yardwork.Kinds, house.localToWorldMatrix * Matrix4x4.TRS(new Vector3(s.DoorX, .1f, s.Hz + .38f), Quaternion.identity, new Vector3(.85f, 1, .42f))));
+            }
+        }
         static float ShopRail(TownPlan.Site s) => (s.DoorX > 0 ? -1 : 1) * Mathf.Max(0, s.Hx - 2.3f);
         void Housework(Vector3 eye)
         {
             var art = EstateArt.Get; if (art == null || !daysReady || Plan == null) return; if (Time.unscaledTime > nextChores) { nextChores = Time.unscaledTime + .5f; Tidy(); }
             for (int i = 0; i < Pieces; i++) (pieceBatch[i] ??= new List<Matrix4x4>()).Clear();
-            foreach (var c in chores) { Vector3 at = c.At.GetColumn(3); float reach = c.Piece < Shirts ? 170 : 75; if ((at - eye).sqrMagnitude < reach * reach && InView(at, 3)) pieceBatch[c.Piece].Add(c.At); }
+            foreach (var c in chores) { Vector3 at = c.At.GetColumn(3); float reach = c.Piece < Shirts ? 170 : c.Piece >= Yards && c.Piece <= Yards + Yardwork.Full ? 150 : 75; if ((at - eye).sqrMagnitude < reach * reach && InView(at, 3)) pieceBatch[c.Piece].Add(c.At); }
             var how = new RenderParams(art.paint) { receiveShadows = true, shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, camera = Camera.main };
             for (int i = 0; i < Pieces; i++) if (pieceBatch[i].Count > 0) Graphics.RenderMeshInstanced(how, Piece(i), 0, pieceBatch[i]);
         }

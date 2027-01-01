@@ -95,7 +95,7 @@ namespace Aldermere.Town.Editing.Models
                 }
             }
         }
-        static void Loom(Place p,float x,float z,int cloth)
+        internal static void Loom(Place p,float x,float z,int cloth)
         {
             var k=p.K;
             using(k.In(V(x,0,z)))

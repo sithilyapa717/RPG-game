@@ -208,7 +208,7 @@ namespace Aldermere.Town.Editing.Models
         {
             var k=p.K;
             k.Tube(x,y+h/2,z,.078f,h,White,6);
-            k.Glow=true; k.Tube(x,y+h+.085f,z,.062f,.17f,Lit,5,0); k.Glow=false;
+            Fires.Candle(k,x,y+h,z,2.5f);
             if(light) p.Lamp(x,y+h+.07f,z);
         }
         public static void DawnTemple(Place p)

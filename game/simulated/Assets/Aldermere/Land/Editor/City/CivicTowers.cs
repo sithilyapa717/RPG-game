@@ -50,7 +50,7 @@ namespace Aldermere.Town.Editing.Models
             Arc(k, TowerOut - .05f, TowerOut + .22f, 6.95f, WalkY - .16f, .5f * slice, 14.5f * slice, StoneLight, false, false, -.2f);
             // ---- the door stands open against the wall ----
             using (k.In(Round(3.95f, 180 + slice / 2 - 1.2f, 0), 180 + 62)) { k.Box(.55f, 1.17f, 0, 1.1f, 2.3f, .09f, Oak); foreach (float y in new[] { .45f, 1.85f }) k.Box(.55f, y, .055f, 1.04f, .1f, .03f, Iron); k.Solid(.55f, 1.17f, 0, 1.1f, 2.3f, .12f); }
-            using (k.In(V(0, 0, 0), 180)) { k.Box(0, 2.5f, 3.86f, 1.9f, .2f, .3f, StoneLight); Light(p, 1.25f, 2.35f, 4.15f, .62f); }
+            using (k.In(V(0, 0, 0), 180)) { k.Box(0, 2.5f, 3.86f, 1.9f, .2f, .3f, StoneLight); Light(p, 1.25f, 2.35f, 4.15f, .62f); k.Box(1.25f, 2.05f, 3.8f, .07f, .07f, .78f, Iron); k.Beam(V(1.25f, 1.72f, 3.62f), V(1.25f, 2.03f, 4.1f), .05f, Iron); }
             // ---- ground floor ----
             k.Tube(0, -.49f, 0, TowerIn + .1f, 1, StoneDark, sides); k.Solid(0, -.49f, 0, 5.2f, 1, 5.2f); foreach (int e in Both) k.Solid(0, -.49f, 0, 6.9f, 1, 2.6f, Quaternion.Euler(0, 45 + 45 * e, 0));
             Table(k, 0, 0, 0, 1.3f, .8f, .8f, Oak); Papers(k, .2f, .81f, 0); foreach (int e in Both) k.Wall(e * 1.02f, .23f, 0, .36f, .46f, .36f, Wood);

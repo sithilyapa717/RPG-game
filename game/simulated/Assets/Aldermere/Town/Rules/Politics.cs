@@ -11,7 +11,7 @@ namespace Aldermere.Town
         public bool Alliance,Feuding;
     }
 
-    public sealed class Council
+    public sealed partial class Council
     {
         public bool Patrol;
         public int Weddings,Alliances,Deaths,Trips;

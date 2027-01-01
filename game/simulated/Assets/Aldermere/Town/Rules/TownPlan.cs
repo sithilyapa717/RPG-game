@@ -16,6 +16,7 @@ namespace Aldermere.Town
         {
             public string Id, Model, Role, Label;
             public float E, N, Turn, Hx, Hz, Wide, Deep; // Wide and Deep are the plot a home stands on
+            public int WoodSide; // at which end of its front a home keeps its firewood: -1 or 1, 0 where there is no room for any. Settled with the walking map
             public int Ends = 3; // which sides of a house stand free: 1 the left one, 2 the right one. The others touch a neighbour
             public float FaceE => (float)Math.Sin(Turn * Math.PI / 180);
             public float FaceN => (float)Math.Cos(Turn * Math.PI / 180);
@@ -33,7 +34,7 @@ namespace Aldermere.Town
             // Kept, so that its street is looked up only once. Houses move their front wall when they grow.
             public Spot Door { get { float at = Hz + 1.1f; if (door == null || doorAt != at + DoorX) { door = At(DoorX, at); doorAt = at + DoorX; } return door; } }
         }
-        public sealed class Spot { public Site Site; public float E, N, Turn; public bool Indoors, Seat, Bed, Behind; public Ramparts.Tower Tower; public Link Link; public float Along; }
+        public sealed class Spot { public Site Site; public float E, N, Turn; public bool Indoors, Seat, Bed, Behind; public Ramparts.Tower Tower; public int Cell; public Link Link; public float Along; }
 
         // ---------- rooms you can walk into ----------
         /// A place for one person in a building whose rooms are really there: at the counter, on a chair, in a pew. Behind the curtain ("door") lie the private rooms nobody sees.

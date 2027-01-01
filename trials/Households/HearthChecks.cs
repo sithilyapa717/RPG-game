@@ -42,4 +42,10 @@ static class HearthChecks
         Console.WriteLine($"  unreachable {town.Streets.Unreachable}, no free place {town.FullStops}"); foreach(var k in tell.OrderByDescending(x=>x.Value).Take(8)) Console.WriteLine($"  {k.Key} x{k.Value}");
         Check(near==0,$"{area}: {homes} homes, {none} without room for a woodpile, {near} with too little room at the door or between wood and washing"); Check(blocked==0,$"{blocked} places to chop, stack or sweep that are not free"); Check(through+stops==0,$"{seen} moments outdoors of {town.People.Count} people, {through} walking through wood, {stops} standing in it");
     }
+    /// A game saved before there was any firewood goes on, and everybody finds wood at the door.
+    public static void Old(string file)
+    {
+        var s=LandSession.Load(file); s.Waits=true; s.Wake(LivesChecks.Plans()); var r=s.Town.EstateRegion; int day=r.Days,live=r.List.Count(c=>c.Death==0); s.AdvanceSeconds(1500*60.0); Check(r.Days>day,"an old save goes on"); Check(r.Wood.Count>3000 && r.Wood.Values.All(w=>w.Stack>0),$"{r.Wood.Count} homes have wood"); Check(r.List.Count(c=>c.Death==0)>live-20,"nobody died of it"); Check(r.Steps.Count>500,$"{r.Steps.Count} steps swept");
+        string again=file+".again"; s.Save(again); var t=LandSession.Load(again); Check(t.Town.EstateRegion.Wood.Count==r.Wood.Count && t.Town.EstateRegion.Steps.Count==r.Steps.Count,"saved and loaded once more with all its wood"); System.IO.File.Delete(again);
+    }
 }

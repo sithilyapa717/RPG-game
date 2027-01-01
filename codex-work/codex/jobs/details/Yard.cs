@@ -64,3 +64,33 @@ static class YardPicture
         s.Shadows(); Scene.Png(file, s.Render(new Vector3(wood * .5f + eye, 1.7f, site.Hz + 4.4f), new Vector3(wood * .6f, .55f, site.Hz + .5f), 40, 1100, 720), 1100, 720);
     }
 }
+
+/// Rubbish in the back alleys: does any of it block a door or a way? The whole town walks one day, first without it and then with it.
+static class Alley
+{
+    public static void Go(string game)
+    {
+        string data = System.IO.Path.Combine(game, "Assets", "StreamingAssets", "Town"); TownPlan Load() { var p = TownPlan.Load(data); if (!p.Measured) p.Measure(); return p; }
+        var clock = System.Diagnostics.Stopwatch.StartNew(); var plan = Load(); var loose = Aldermere.Town.Editing.Models.Alleys.Places(plan, new List<float[]>()); var near = loose.Where(h => Spots(h).Any(q => plan.Walk.Solid(q.E, q.N))).ToList(); Console.WriteLine($"{loose.Count} places, {near.Count} of them where a lamp, a cart or something like it may stand: " + string.Join("; ", near.Take(30).Select(h => $"{h.Wall.Id} {h.Wall.Model} {h.E:0},{h.N:0}"))); var heaps = Aldermere.Town.Editing.Models.Alleys.Places(plan, new List<float[]>(), plan.Walk); Console.WriteLine($"{heaps.Count} places in {clock.ElapsedMilliseconds} ms: " + string.Join(", ", heaps.GroupBy(h => h.Model).OrderBy(g => g.Key).Select(g => g.Key + " " + g.Count())));
+        int walls = heaps.Count(h => Spots(h).Any(q => plan.Walk.Solid(q.E, q.N))); Console.WriteLine($"{walls} touch something that is solid already"); foreach (var h in heaps.Where(h => Spots(h).Any(q => plan.Walk.Solid(q.E, q.N))).Take(8)) Console.WriteLine($"  {h.Model} at {h.E:0.0},{h.N:0.0} behind {h.Wall.Id}");
+        var r = new Region(); r.Init(data, 1459); var before = Walk(plan, r, null); var second = Load(); foreach (var h in heaps.Where(h => !h.Flat)) second.Walk.Box(h.E, h.N, h.Turn, h.Hx, h.Hz); var r2 = new Region(); r2.Init(data, 1459); var after = Walk(second, r2, heaps.Where(h => !h.Flat).ToList());
+        Console.WriteLine($"ways that could not be walked: {before.Lost} before, {after.Lost} after; people on foot who touch a heap: {after.Hit}; metres walked {before.Far:0} and {after.Far:0}"); bool ok = after.Lost <= before.Lost && after.Hit == 0 && walls == 0; Console.WriteLine(ok ? "ok  rubbish blocks nobody" : "BAD"); if (!ok) Environment.ExitCode = 1;
+    }
+    static IEnumerable<(float E, float N)> Spots(Aldermere.Town.Editing.Models.Alleys.Heap h) { float fe = Mathf.Sin(h.Turn * Mathf.Deg2Rad), fn = Mathf.Cos(h.Turn * Mathf.Deg2Rad); foreach (float x in new[] { -.9f, -.45f, 0, .45f, .9f }) foreach (float z in new[] { -.4f, .9f }) yield return (h.E + fn * x * h.Hx + fe * z * h.Hz, h.N - fe * x * h.Hx + fn * z * h.Hz); }
+    static (int Lost, int Hit, double Far) Walk(TownPlan plan, Region r, List<Aldermere.Town.Editing.Models.Alleys.Heap> heaps)
+    {
+        Routine.Cores = 4; var t = new Routine(plan, r); while (!t.PlanAll(1)) System.Threading.Thread.Sleep(1); int hit = 0; double far = 0; var grid = new Dictionary<(int, int), List<Aldermere.Town.Editing.Models.Alleys.Heap>>(); if (heaps != null) foreach (var h in heaps) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { var k = ((int)Math.Floor(h.E / 4) + a, (int)Math.Floor(h.N / 4) + b); if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<Aldermere.Town.Editing.Models.Alleys.Heap>(); l.Add(h); }
+        foreach (var c in t.People) { float e = 0, n = 0; for (float m = 0; m < 1440; m += .5f) { var s = t.See(c, 1, m); if (m > 0) { double d = TownPlan.Gap(s.E, s.N, e, n); if (d < 60) far += d; } e = s.E; n = s.N; if (s.Indoors || !grid.TryGetValue(((int)Math.Floor(e / 4), (int)Math.Floor(n / 4)), out var l)) continue; foreach (var h in l) { float de = e - h.E, dn = n - h.N, fe = Mathf.Sin(h.Turn * Mathf.Deg2Rad), fn = Mathf.Cos(h.Turn * Mathf.Deg2Rad); if (Math.Abs(de * fn - dn * fe) < h.Hx && Math.Abs(de * fe + dn * fn) < h.Hz) { hit++; if (hit % 40 == 1) Console.WriteLine($"  {c.Id} {s.Doing} in {h.Model} behind {h.Wall.Id}"); } } } }
+        return (t.Streets.Unreachable, hit, far);
+    }
+}
+
+static class AlleyPicture
+{
+    public static void Go(string file, float x, float y, float z, float ax, float ay, float az)
+    {
+        var s = new Scene(); s.Quad(new Vector3(-20, 0, -20), new Vector3(-20, 0, 20), new Vector3(20, 0, 20), new Vector3(20, 0, -20), 0x9a968c); foreach (var (style, px, turn) in new[] { ("RowA3", -5.6f, 90f), ("RowB5", 6.0f, -90f) }) for (int i = 0; i < 2; i++) { var size = House.Sizes[House.Kind(style)]; var site = new TownPlan.Site { Id = "house:" + i + style, Model = style, Hx = size[0] / 100f, Hz = size[1] / 100f }; Program.Put(s, HouseMaker.House(site, style, 2, 1), new Vector3(px + (px < 0 ? -1.8f : 1.8f), 0, (i - .5f) * 2 * site.Hx), px < 0 ? -90 : 90, 1); }
+        float l = -2.9f, r = 2.8f; void P(string m, float a, float b, float t) => Program.Put(s, TownModels.All[m]().Kit, new Vector3(a, 0, b), t, 1); P("AlleyHeap", l + .5f, 2.6f, 90); P("AlleyCrates", l + .55f, .2f, 90); P("AlleyPlanks", r - .45f, 1.2f, -90); P("AlleyBarrel", r - .55f, 3.9f, -90); P("AlleyPots", l + .45f, 4.6f, 90); P("AlleyStones", r - .5f, -1.6f, -90); P("AlleyDirtA", l + .55f, -2, 90); P("AlleyDirtC", r - .4f, 6, -90); P("AlleyDirtB", l + .45f, 6.3f, 90);
+        s.Shadows(); Scene.Png(file, s.Render(new Vector3(x, y, z), new Vector3(ax, ay, az), 58, 1100, 760), 1100, 760);
+    }
+}

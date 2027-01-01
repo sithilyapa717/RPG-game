@@ -219,6 +219,8 @@ namespace Aldermere.Town.Editing
                     }
                 }
             }
+            // Rubbish at the backs of the houses and in the alleys, never in anybody's way.
+            var dump = Group("Rubbish in the alleys", contents); var kept = posts.Select(p => new[] { p.x, p.y, .35f }).Concat(stood.Select(p => new[] { p.x, p.y, 1.9f })).ToList(); foreach (var h in Models.Alleys.Places(plan, kept)) Put(h.Model, h.Flat ? "Litter" : "Rubbish", dump, h.E, h.N, h.Turn, new Vector2(h.Hx, h.Hz) * .5f);
         }
         /// <summary>The long roads of the estate end at the gates of the city and go on through its streets to the coaching inn, where carriages stop. Only the roads change, never the land.</summary>
         [MenuItem("Aldermere/Town/Lead the long roads through the gates")] public static string LinkRoads()

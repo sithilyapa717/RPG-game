@@ -58,3 +58,13 @@ castle2, noble2, guilds2 and fixes/ now lie in game/simulated/Assets/Aldermere/L
 - New: City/InnRooms.cs. The Lifted Horseshoe keeps its plan, stable and every place for people. Taproom: laid tables with plates, mugs, jugs and candles, kegs, hanging food, notice board, cloaks, target, lute, horseshoes. Kitchen: pans, herbs, chopping block, sacks, buckets, oven shovel. Eight guest rooms: washstand, mirror, night table, curtains, boots, hooks, each with its own things. Lounge: bookshelf, board game, plants. Stable: straw, harness, tools, a shoe for each horse. The two smaller taverns (Tavern2) got laid tables, kegs, food, board and cloaks.
 - Found on the way: the lamp at the door of all six wall towers hung in the air, it has an arm now. The jugs on the round tables were two plain prisms.
 - Proof: `Details.dll check` runs the workshop check on all 62 city models, all passed. 37,656 triangles for the inn, 2,010 from afar.
+
+### 7 | Back alleys, doorsteps and wood complete
+
+- `Town/Rules/Hearths.cs`: every household burns billets (more in winter). When wood for two days is left, somebody fetches a log from the store, splits it on the block in front of the house and stacks it. Whoever cannot gets a split bundle from a neighbour. Woodworkers split logs at the store. Doorsteps get dirty and are clean after sweeping; at least every two days somebody of the house does it.
+- `Land/Yardwork.cs`, `Housework.cs`: stack, block, axe, logs, chips and dirt, all drawn from the rules. New `Act.Chop` with axe, log and bundle in the hand.
+- `Land/Editor/City/Alleys.cs`: nine small models and the rule for where they lie. `BuildTown` sets them down.
+- Found on the way: washing racks could stand in front of a door that is not in the middle; people leaned into the front wall where things stand. Both fixed (`Frontage`).
+- Checks: `trials/Households hearths 3`, `hearths 9 274 40` (winter, one home in forty ill), `hearths C01 1`, `hearths V03 2`, `hearths T01 1`, `oldsave`, `samelives 500`, `details alleys` on the shipped and on the new layout. All ok. Six days with and without the new chores give the same food per person (63.6).
+- `jobs/compile/compare.sh old new` compiles the whole game, editor scripts too, against a stand-in for Unity and lists errors that the old game did not have.
+- Trees: see `jobs/FELLING.md`.
